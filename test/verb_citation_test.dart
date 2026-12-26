@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
+import 'package:mufradat/features/revise/card_place.dart';
 import 'package:mufradat/features/dictionary/occurrence_rows.dart';
 
 /// The dictionary form of verbs, and the glosses, as built by
@@ -22,7 +23,8 @@ void main() {
       sarfOf(repo, lemma).singleWhere((c) => c.label == label);
 
   test('saved keys are those of the first release, in the same order', () {
-    // Never regenerate this file: it is what users have saved.
+    // Never regenerate this file: it is what users have saved. A new dictionary
+    // word may only be added at its end, as دَلَّى was.
     final keys = File('test/support/lemma_keys.txt').readAsLinesSync();
     expect(repo.lemmas.map((l) => l.key).toList(), keys);
     expect(keys.toSet(), hasLength(keys.length));
@@ -181,23 +183,30 @@ void main() {
   test('an entry with verbs of two families says so, and which place is which', () async {
     const expected = {
       'أَغْنَى|غني': (4, '4 places are family I', [(7, 92, 1), (10, 24, 1), (11, 68, 1), (11, 95, 1)]),
-      'رَأَى|رأي': (1, '3 places are family IV', [(3, 152, 4), (8, 43, 4), (79, 20, 4)]),
+      'رَأَى|رأي': (
+        1,
+        '4 places are family IV',
+        [(3, 152, 4), (4, 105, 4), (8, 43, 4), (79, 20, 4)],
+      ),
       'صَبَرَ|صبر': (1, '1 place is family IV', [(2, 175, 4)]),
       'جاءَ|جيأ': (1, '1 place is family IV', [(19, 23, 4)]),
       'هَوَى|هوي': (1, '1 place is family IV', [(53, 53, 4)]),
       'وَدَّ|ودد': (1, '1 place is family III', [(58, 22, 3)]),
       'لَبِثَ|لبث': (1, '1 place is family V', [(33, 14, 5)]),
       'بَقِيَ|بقي': (1, '1 place is family IV', [(53, 51, 4)]),
+      'ضَلَّ|ضلل': (1, '1 place is family IV', [(9, 37, 4)]),
+      'نَذَرْ|نذر': (1, '1 place is family IV', [(21, 45, 4)]),
+      'بَدا|بدو': (1, '2 places are family IV', [(5, 101, 4), (5, 101, 4)]),
       'لَمَسُ|لمس': (1, '2 places are family III', [(4, 43, 3), (5, 6, 3)]),
       'عَمِيَ|عمي': (1, '1 place is family IV', [(47, 23, 4)]),
       'فَطَرَ|فطر': (1, '2 places are family V', [(19, 90, 5), (42, 5, 5)]),
-      'دَلَّ|دلل': (1, '1 place is family II', [(7, 22, 2)]),
       'أَظْهَرَ|ظهر': (4, '1 place is family VI', [(28, 48, 6)]),
       'دَنا|دنو': (1, '1 place is family IV', [(33, 59, 4)]),
       'تَمارَ|مري': (6, '2 places are family III', [(42, 18, 3), (53, 12, 3)]),
       // Places that are nouns have the family 0.
       'أَوْفَى|وفي': (4, '2 places are nouns', [(9, 111, 0), (53, 41, 0)]),
       'أَحْصَى|حصي': (4, '1 place is a noun', [(18, 12, 0)]),
+      'أَرْبَى|ربو': (4, '1 place is a noun', [(16, 92, 0)]),
     };
     expect(repo.lemmas.where((l) => l.otherForms.isNotEmpty).map((l) => l.key).toSet(),
         expected.keys.toSet());
@@ -215,10 +224,115 @@ void main() {
     expect(otherFamilyAt(byKey('أَغْنَى|غني'), const WordLoc(7, 48, 9)), '');
     expect(otherFamilyAt(byKey('أَغْنَى|غني'), const WordLoc(7, 92, 6)), 'Family I');
     expect(otherFamilyAt(byKey('أَوْفَى|وفي'), const WordLoc(9, 111, 25)), 'No verb family');
-    // Its gloss is that of its own places, not of فَدَلَّىٰهُمَا.
-    expect(byKey('دَلَّ|دلل').gloss, 'I show you');
-    // Nor that of a place where it is a noun, "best (in) calculating".
-    expect(byKey('أَحْصَى|حصي').gloss, 'he takes account');
+    // Its gloss is not that of a place where it is a noun, "best (in) calculating".
+    expect(byKey('أَحْصَى|حصي').gloss, 'keep count');
+  });
+
+  test('دَلَّى, "he made fall", is a word of its own and not دَلَّ, "to show"', () async {
+    final dalla = byKey('دَلَّى|دلو');
+    expect((dalla.text, dalla.form, dalla.count), ('دَلَّى', 2, 1));
+    expect(dalla.gloss, 'he made both of them fall');
+    expect(await repo.occurrences(dalla), [const WordLoc(7, 22, 1)]);
+    final word = await repo.wordAt(const WordLoc(7, 22, 1));
+    expect((word.lemmaId, word.tags.verbForm), (dalla.id, 2));
+
+    final showed = byKey('دَلَّ|دلل');
+    expect(showed.count, 6);
+    expect(showed.otherForms, isEmpty);
+    expect(showed.gloss, 'direct you');
+    expect(await repo.occurrences(showed), isNot(contains(const WordLoc(7, 22, 1))));
+    expect(repo.rootByLetters('دلل')!.count, 7);
+    expect(repo.rootByLetters('دلو')!.count, 5);
+
+    // Who collected it at 7:22 before it was moved keeps his card, at a place
+    // that still has the word.
+    final store = await UserStore.open(repo: repo, storage: MemoryStorage(), autosave: false);
+    store.collect(showed, at: const WordLoc(7, 22, 1));
+    expect(await store.cardLocation(store.entryOf(showed)!), const WordLoc(20, 40, 6));
+    expect(cardPlaceIfLoaded(repo, store, showed), isNull);
+    expect((await loadCardPlace(repo, store, showed)).word.lemmaId, showed.id);
+  });
+
+  test('أَرْسَى, "he made firm", is family IV and in the past', () async {
+    final arsa = byKey('أَرْسَى|رسو');
+    expect((arsa.form, arsa.hasPerfect, arsa.imperfect), (4, true, ''));
+    final tags = (await repo.wordAt(const WordLoc(79, 32, 2))).tags;
+    expect((tags.has('PERF'), tags.has('3MS'), tags.verbForm), (true, true, 4));
+  });
+
+  test('wrong tags of the corpus are corrected', () async {
+    const expected = {
+      (79, 32, 2): 'PERF VF:4 3MS', // أَرْسَىٰهَا
+      (4, 105, 10): 'PERF VF:4 3MS', // أَرَىٰكَ
+      (65, 7, 20): 'PERF 3MS', // ءَاتَىٰهَا
+      (79, 22, 3): 'IMPF 3MS', // يَسْعَىٰ
+      (59, 9, 2): 'PERF 3MP', // تَبَوَّءُو
+      (11, 55, 3): 'IMPV 2MP', // فَكِيدُونِى
+      (7, 17, 2): '1S', // لَـَٔاتِيَنَّهُم
+      (36, 54, 3): 'IMPF PASS 3FS MOOD:IND', // تُظْلَمُ
+      (28, 56, 3): '2MS', // تَهْدِى
+      (63, 4, 3): '3FS', // تُعْجِبُكَ
+      (12, 111, 11): 'MOOD:IND', // يُفْتَرَىٰ
+    };
+    for (final MapEntry(key: (s, a, w), value: tags) in expected.entries) {
+      final word = await repo.wordAt(WordLoc(s, a, w));
+      for (final tag in tags.split(' ')) {
+        expect(word.tags.has(tag), isTrue, reason: '$s:$a:$w ${word.text} $tag');
+      }
+    }
+    for (final (s, a, w) in [(17, 97, 26), (23, 82, 3), (3, 159, 5), (18, 13, 10), (6, 80, 4)]) {
+      final word = await repo.wordAt(WordLoc(s, a, w));
+      expect(word.tags.has('PASS'), isFalse, reason: '$s:$a:$w ${word.text}');
+    }
+    // "More numerous": a noun, not "he increased".
+    expect((await repo.wordAt(const WordLoc(16, 92, 18))).tags.pos, 'N');
+  });
+
+  test('participles and verbal nouns have the family of their verb', () async {
+    const participle = 'ACT_PCPL', passive = 'PASS_PCPL', verbal = 'VN';
+    const expected = {
+      'مُعْتَدي|عدو': (8, participle),
+      'مُبارَكَة|برك': (3, passive),
+      'مُخْتال|خيل': (8, participle),
+      'مُؤْصَدَة|وصد': (4, passive),
+      'مُضاعَفَة|ضعف': (3, passive),
+      'مُفَصَّلَة|فصل': (2, passive),
+      'تَذْكِير|ذكر': (2, verbal),
+      'مُتَجاوِرَة|جور': (6, participle),
+      'مُقْنِعِي|قنع': (4, participle),
+      'مُعْتَرّ|عرر': (8, participle),
+      'مُضْطَرّ|ضرر': (8, passive),
+      'مُهْلِكِي|هلك': (4, participle),
+      'مُبَشِّرَة|بشر': (2, participle),
+      'مُسْوَدَّة|سود': (9, participle),
+      'مُرْتاب|ريب': (8, participle),
+      'مُنبَثّ|بثث': (7, participle),
+      'مُهاجِرَة|هجر': (3, participle),
+      'قِتال|قتل': (3, verbal),
+      'ظالِمِي|ظلم': (1, participle),
+      'تَكاثُر|كثر': (6, verbal),
+      'لاقِي|لقي': (1, participle),
+      // Plurals and a name, which are of no family.
+      'ضِعاف|ضعف': (0, 'N'),
+      'سِراع|سرع': (0, 'N'),
+      'حِداد|حدد': (0, 'N'),
+      'رِعاء|رعي': (0, 'N'),
+      'تَراقِي|ترق': (0, 'N'),
+      'مَجُوس|مجس': (0, 'PN'),
+      'مُحَمَّد|حمد': (0, 'PN'),
+    };
+    for (final MapEntry(:key, value: (form, kind)) in expected.entries) {
+      final lemma = byKey(key);
+      expect((lemma.form, lemma.kind), (form, kind), reason: key);
+      // The panel reads the tags of the place.
+      for (final loc in await repo.occurrences(lemma)) {
+        final tags = (await repo.wordAt(loc)).tags;
+        expect(tags.verbForm, form, reason: '$key ${loc.label}');
+        for (final k in [participle, passive, verbal]) {
+          expect(tags.has(k), k == kind, reason: '$key ${loc.label}');
+        }
+      }
+    }
   });
 
   test('a pattern outside the ten families gets none of their numbers', () async {
@@ -280,6 +394,9 @@ void main() {
       'أَحْقاف|حقف': 'in the Al-Ahqaf',
       'نَصْرانِيّ|نصر': 'a Christian',
       'جَهَنَّم|': 'Hell',
+      'تَسْنِيم|سنم': 'Tasneem',
+      'كَوْثَر|كثر': 'Al-Kauthar',
+      'عِلِّيّ|علو': 'Illiyin',
       'رَبّ|ربب': 'Lord',
       'اللَّهُمَّ|أله': 'O Allah',
       // Capitals of reverence, or of a first word.
@@ -292,7 +409,7 @@ void main() {
       expect(byKey(key).gloss, value, reason: key);
     }
     final lower = repo.lemmas.where((l) => l.kind == 'PN' && l.gloss == l.gloss.toLowerCase());
-    // شَيْطان, "devil", and جاهِلِيَّة.
+    // شَيْطان, "devil", and جاهِلِيَّة.
     expect(lower.map((l) => l.gloss), ['devil', 'ignorance']);
   });
 
@@ -308,6 +425,54 @@ void main() {
       'عَذاب|عذب': 'a punishment',
       'اللَّه|أله': 'Allah',
       'لٰكِن|': 'but',
+    };
+    for (final MapEntry(:key, :value) in expected.entries) {
+      expect(byKey(key).gloss, value, reason: key);
+    }
+  });
+
+  test('the gloss is the sense the word has at most places', () {
+    const expected = {
+      'حَبْل|حبل': 'a rope', // not "jugular vein"
+      'بَعْل|بعل': 'her husband', // not "Baal"
+      'قَدَم|قدم': 'a foot',
+      'هَواء|هوي': 'the desire',
+      'زَكاة|زكو': 'zakah',
+      'زُبُر|زبر': 'the scriptures',
+      'خَلْف|خلف': 'behind',
+      'عَيْن|عين': 'eye',
+      'بَرّ|برر': 'the land',
+      'فَتَحَ|فتح': 'we opened',
+      'خَسَفَ|خسف': 'he will cause to swallow',
+      'أَحْيا|حيي': 'gives life',
+      'نَقَضَتْ|نقض': 'break',
+      // The same as ever.
+      'كِتاب|كتب': 'a book',
+      'رَبّ|ربب': 'Lord',
+      'آمَنَ|أمن': 'believed',
+      'عَلِمَ|علم': 'knows',
+      'يَوْم|يوم': 'day',
+      'أَرْض|أرض': 'earth',
+      'سَماء|سمو': 'heaven',
+      'رَحْمَة|رحم': 'mercy',
+      'جَعَلَ|جعل': 'made',
+      'نَفْس|نفس': 'soul',
+    };
+    for (final MapEntry(:key, :value) in expected.entries) {
+      expect(byKey(key).gloss, value, reason: key);
+    }
+  });
+
+  test('a verb shown as active does not have the English of its passive', () {
+    const expected = {
+      'أَشْرَكَ|شرك': 'associates partners', // not "partners (were) associated"
+      'أَطْفَأَ|طفأ': 'extinguish', // not "it (was) extinguished"
+      'تَلَى|تلو': 'recite', // not "are recited"
+      // The gloss of أَضَلَّ ٱللَّهُ is "is let astray (by) Allah".
+      'أَضَلَّ|ضلل': 'led astray',
+      'ادّارَكَ|درك': 'they had overtaken one another', // not "is arrested"
+      // One place only, "it (is) scattered": then all of it.
+      'تَذْرُو|ذرو': 'it is scattered',
     };
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).gloss, value, reason: key);

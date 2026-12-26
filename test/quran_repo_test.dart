@@ -103,8 +103,19 @@ void main() {
     // And it is the word the text has there.
     for (final lemma in repo.lemmas) {
       final word = repo.firstWordIfReady(lemma)!;
-      expect(word.loc, (await repo.occurrences(lemma)).first);
+      final places = await repo.occurrences(lemma);
+      // The first of the verb the entry is listed as, not of another family.
+      expect(word.loc, places.firstWhere((p) => lemma.formAt(p) == lemma.form), reason: lemma.key);
       _expectSame(word, await repo.wordAt(word.loc));
+    }
+    const passed = {
+      'لَمَسُ|لمس': WordLoc(6, 7, 7), // not لَـٰمَسْتُمُ of 4:43
+      'دَلَّ|دلل': WordLoc(20, 40, 6),
+      'دَنا|دنو': WordLoc(53, 8, 2), // not يُدْنِينَ of 33:59
+      'تَمارَ|مري': WordLoc(53, 55, 4), // not يُمَارُونَ of 42:18
+    };
+    for (final MapEntry(:key, value: loc) in passed.entries) {
+      expect(repo.firstWordIfReady(repo.lemmaByKey(key)!)!.loc, loc, reason: key);
     }
   });
 

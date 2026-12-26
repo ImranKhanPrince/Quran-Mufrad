@@ -112,6 +112,7 @@ REVIEWED = {
     ("يَجْأَرُ", "جأر"): "جَأَرَ",
     ("تَضْحَى", "ضحو"): "ضَحِيَ",
     ("يُسْجَرُ", "سجر"): "سَجَرَ",
+    ("تَغْلُو", "غلو"): "غَلا",  # to go too far; no form shows its vowel
     ("يُؤْثَرُ", "أثر"): "أَثَرَ",
 }
 
@@ -137,7 +138,6 @@ NOT_CITED = {
 # the search below cannot see through.
 TRUE_CITATION = {
     ("اشْمَأَزَّتْ", "شمز"): ("اشْمَأَزَّ", 0),  # root of four letters
-    ("أَرْسَى", "رسو"): ("أَرْسَى", 0),  # 79:32, a perfect tagged as an imperfect
     ("أَغْنَى", "غني"): ("أَغْنَى", 4),  # tagged as I, of which it holds four places
     ("يُطاعُ", "طوع"): ("أَطاعَ", 4),  # passive of IV, tagged as I
     ("اقْتَدِهْ", "قدو"): ("اقْتَدَى", 8),  # its هْ is a pause, not a letter of the verb
@@ -170,12 +170,14 @@ FOUR_LETTERS_IN_THREE = {
 # `strays` finds those; the build stops if it finds others.
 OTHER_FAMILY = {
     (2, 175, 9): 4,  # مَا أَصْبَرَهُمْ, under صَبَرَ
-    (3, 152, 18): 4, (8, 43, 8): 4, (79, 20, 1): 4,  # أَرَى, under رَأَى
+    (3, 152, 18): 4, (4, 105, 10): 4, (8, 43, 8): 4, (79, 20, 1): 4,  # أَرَى, under رَأَى
     (4, 43, 33): 3, (5, 6, 35): 3,  # لامَسَ, under لَمَسَ
-    (7, 22, 1): 2,  # دَلَّى, under دَلَّ
+    (5, 101, 9): 4, (5, 101, 18): 4,  # أَبْدَى, under بَدا
     (7, 92, 6): 1, (10, 24, 37): 1, (11, 68, 3): 1, (11, 95, 3): 1,  # غَنِيَ, under أَغْنَى
+    (9, 37, 6): 4,  # أَضَلَّ, under ضَلَّ
     (19, 23, 1): 4,  # أَجاءَ, under جاءَ
     (19, 90, 3): 5, (42, 5, 3): 5,  # تَفَطَّرَ, under فَطَرَ
+    (21, 45, 11): 4,  # أَنذَرَ, under نَذَرَ, "to vow"
     (28, 48, 22): 6,  # تَظاهَرَ, under أَظْهَرَ
     (33, 14, 11): 5,  # تَلَبَّثَ, under لَبِثَ
     (33, 59, 8): 4,  # أَدْنَى, under دَنا
@@ -185,12 +187,12 @@ OTHER_FAMILY = {
     (53, 53, 2): 4,  # أَهْوَى, under هَوَى
     (58, 22, 8): 3,  # وادَّ, under وَدَّ
 }
-# Of these the shape does not tell: دَلَّى is of the root دلو, not دلل, أَرَىٰكَهُمْ is
-# cut after its first pronoun, and تُمارُونَ is tagged as a passive.
-BY_READING = {(7, 22, 1), (8, 43, 8), (53, 12, 1)}
-# These only look like another family: تَأْمَ۫نَّا has two merged ns, and أَغْنَىٰهُمُ,
-# "He enriched them", is tagged as an imperfect.
-NOT_STRAYS = {(12, 11, 6), (9, 74, 20)}
+# Of these the shape does not tell. أَرَىٰكَهُمْ is cut after its first pronoun. The
+# others are passives, alike in I and IV: only the meaning says that تُبْدَ is "to be
+# made clear" and that those who يُنذَرُونَ are warned.
+BY_READING = {(8, 43, 8), (5, 101, 9), (5, 101, 18), (9, 37, 6), (21, 45, 11)}
+# This only looks like another family: تَأْمَ۫نَّا has two merged ns.
+NOT_STRAYS = {(12, 11, 6)}
 
 
 def _by_hand(table: dict) -> dict:

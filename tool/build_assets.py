@@ -24,7 +24,10 @@ import pathlib
 import re
 import unicodedata
 
+import meanings
+import morphology
 import names
+import noun_family
 import search_index
 import verb_citation
 
@@ -66,87 +69,6 @@ def clean_gloss(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
-def bare_gloss(text: str) -> str:
-    """Gloss without the translator's bracketed additions, for dictionary use."""
-    t = re.sub(r"\([^)]*\)", "", text)
-    t = re.sub(r"\[[^\]]*\]", "", t)
-    return re.sub(r"\s+", " ", t).strip(" ,;:-")
-
-
-def without_conjunction(gloss: str, segments: list) -> str:
-    """The gloss of a word that begins with the prefix و or ف, without the
-    English for that prefix: "and grass" -> "grass"."""
-    form, pos, feats = segments[0]
-    if pos != "P" or "PREF" not in feats or form[0] not in "وف":
-        return gloss
-    return re.sub(r"^(and|so|then|but|or)\b[\s,]*(?=\w)", "", gloss, flags=re.IGNORECASE)
-
-
-PLURAL_OR_DUAL = re.compile("[123]?[MF]?[DP]")
-
-
-def plainness(segments: list, main: int) -> int:
-    """How close a word of the text is to the dictionary form of its lemma.
-    0: it is that form: a verb in the active perfect, 3rd person masculine
-    singular, or a word in the singular, with nothing attached. 1: the same
-    after و or ف. 2: a noun like that after the article. 3: some other form
-    with nothing attached. 4: anything else."""
-    _, pos, feats = segments[main]
-    before, after = segments[:main], segments[main + 1:]
-    if pos == "V":
-        plain = "PERF" in feats and "PASS" not in feats and "3MS" in feats
-    else:
-        plain = not (pos == "N" and any(PLURAL_OR_DUAL.fullmatch(f) for f in feats))
-    if after:
-        return 4
-    if not before:
-        return 0 if plain else 3
-    if plain and len(before) == 1 and before[0][1] == "P":
-        if "CONJ" in before[0][2]:
-            return 1
-        if "DET" in before[0][2] and pos == "N":
-            return 2
-    return 4
-
-
-def dictionary_gloss(
-    glosses: list[collections.Counter], words: collections.Counter, is_verb: bool
-) -> str:
-    """The gloss of a dictionary word from those of its places, which are
-    grouped by `plainness`. Where the word stands in its dictionary form the
-    most frequent meaning wins, whether it reads "guided" or "he guided", in
-    its most frequent wording. Of equally frequent ones of a verb it is the one
-    that comes closest to its other places; `words` counts the English words of
-    all of them. A word that never stands in that form has the most frequent
-    gloss of all, first of places with nothing attached to it."""
-    def meaning(gloss):
-        return re.sub(r"^(he|a|an|the|allah) (?=\w)", "", gloss)
-
-    def usual(text):
-        found = search_index.gloss_words(text)
-        return sum(words[w] for w in found) / max(len(found), 1)
-
-    def choose(counter):
-        votes = collections.Counter()
-        for gloss, n in counter.items():
-            votes[meaning(gloss)] += n
-        best = max(votes, key=lambda m: (votes[m], usual(m) if is_verb else 0))
-        gloss = max((g for g in counter if meaning(g) == best), key=counter.get)
-        # The subject of a verb is a word of its own: "Allah extends".
-        return re.sub(r"^allah (?=\w)", "", gloss) if is_verb else gloss
-
-    # "and not he delayed" for لَبِثَ alone: words of its neighbours.
-    joined = re.compile(r"(and|so|but) \w")
-    for counter in glosses[:3]:
-        own = {g: n for g, n in counter.items() if not joined.match(g)}
-        if own:
-            return choose(own)
-    for counter in glosses:
-        if counter:
-            return counter.most_common(1)[0][0]
-    return ""
-
-
 # Marks, signs and the tatweel: what the two texts write differently.
 MARKS = re.compile("[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200F\\s]")
 LETTERS = str.maketrans({"ٱ": "ا", "أ": "ا", "إ": "ا", "آ": "ا", "ؤ": "و", "ئ": "ى", "ي": "ى",
@@ -170,14 +92,7 @@ def madinah_word(place: tuple[int, int, int], word: dict) -> str:
 
 
 def main() -> None:
-    # ---- morphology: (surah, ayah) -> word no -> [segments]
-    morph = collections.defaultdict(lambda: collections.defaultdict(list))
-    for line in (CACHE / "quran-morphology.txt").read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        loc, form, pos, feats = line.split("\t")
-        s, a, w, _ = (int(x) for x in loc.split(":"))
-        morph[(s, a)][w].append((form, pos, feats.split("|")))
+    morph = morphology.read()
 
     roots: dict[str, int] = {}
     root_counts: list[int] = []
@@ -185,7 +100,6 @@ def main() -> None:
     lem_info: list[dict] = []
     feat_table: dict[str, int] = {}
     occ: list[list[int]] = []
-    first: list[list] = []  # by lemma: its first place, with the word there
     written = names.Names()
 
     def feat_id(pos: str, feats: list[str]) -> int:
@@ -195,11 +109,80 @@ def main() -> None:
             feat_table[key] = len(feat_table)
         return feat_table[key]
 
+    def root_number(root: str | None) -> int:
+        if not root:
+            return -1
+        if root not in roots:
+            roots[root] = len(roots)
+            root_counts.append(0)
+        return roots[root]
+
+    def lemma_number(lemma: str, root_id: int) -> int:
+        key = (lemma, root_id)
+        if key not in lemmas:
+            lemmas[key] = len(lem_info)
+            lem_info.append({
+                "text": lemma, "root": root_id, "count": 0,
+                "pos": collections.Counter(), "form": collections.Counter(),
+                "kind": collections.Counter(), "forms": collections.Counter(),
+                "glosses": [], "rows": [],
+                "places": {}, "spelled": {}, "words": collections.Counter(),
+                "others": collections.defaultdict(list), "verbs": [], "nouns": [],
+            })
+            occ.append([])
+        return lemmas[key]
+
+    def add_place(at, lemma, root, here, segs, main) -> int:
+        """Counts a word of the text for its dictionary word; the number of that."""
+        place, text, gloss = here[:3]
+        mform, mpos, mfeats = segs[main]
+        root_id = root_number(root)
+        if root:
+            root_counts[root_id] += 1
+        lemma_id = lemma_number(lemma, root_id)
+        info = lem_info[lemma_id]
+        info["count"] += 1
+        info["pos"][mpos] += 1
+        info["rows"].append(here)
+        vf = next((int(f[3:]) for f in mfeats if f.startswith("VF:")), 0)
+        # A place of another verb than the rest of the entry.
+        other = verb_citation.OTHER_FAMILY.get(at)
+        if other:
+            assert mpos == "V", f"no verb at {at}"
+            info["others"][other].append(place)
+        else:
+            info["form"][vf] += 1
+        if mpos == "V":
+            kind = "V"
+            info["verbs"].append((at, mform, mfeats))
+            if not other:
+                info["forms"][(mform, tuple(mfeats))] += 1
+                info["places"].setdefault((mform, tuple(mfeats)), here)
+        elif mpos == "N":
+            info["nouns"].append(place)
+            kind = next((k for k in NOUN_KINDS if k in mfeats), "N")
+        else:
+            kind = next((f for f in mfeats if not f.startswith(("LEM:", "FAM:"))), "P")
+        info["kind"][kind] += 1
+        written.add(gloss, "PN" in mfeats)
+        said = meanings.Said.of(gloss, segs, main)
+        if not other:
+            info["glosses"].append(said)
+        info["words"].update(search_index.gloss_words(said.gloss or gloss))
+        info["spelled"][text] = None
+        # Not for بِهِ, whose dictionary word is the prefix itself.
+        if "PREF" not in segs[main][2]:
+            info["spelled"].update(dict.fromkeys(search_index.without_prefixes(segs)))
+        occ[lemma_id].append(place)
+        return lemma_id
+
     chapters = json.loads((CACHE / "chapters.json").read_text())["chapters"]
     meta = []
     total_words = 0
     sizes = 0
     madinah = []  # surah -> ayah -> word, in the spelling for the Madinah font
+    surahs = []
+    late = []
 
     for ch in chapters:
         n = ch["id"]
@@ -245,72 +228,30 @@ def main() -> None:
                 pieces = [[sg[0], feat_id(sg[1], sg[2])] for sg in segs]
                 here = [place, text, gloss, translit, main, pieces]
 
-                lemma_id = -1
-                if lemma:
-                    root_id = -1
-                    if root:
-                        if root not in roots:
-                            roots[root] = len(roots)
-                            root_counts.append(0)
-                        root_id = roots[root]
-                        root_counts[root_id] += 1
-                    key = (lemma, root_id)
-                    if key not in lemmas:
-                        lemmas[key] = len(lem_info)
-                        lem_info.append({
-                            "text": lemma, "root": root_id, "count": 0,
-                            "pos": collections.Counter(), "form": collections.Counter(),
-                            "kind": collections.Counter(), "forms": collections.Counter(),
-                            "glosses": [],
-                            "places": {}, "spelled": {}, "words": collections.Counter(),
-                            "others": collections.defaultdict(list), "verbs": [], "nouns": [],
-                        })
-                        occ.append([])
-                        first.append(here)
-                    lemma_id = lemmas[key]
-                    info = lem_info[lemma_id]
-                    info["count"] += 1
-                    info["pos"][mpos] += 1
-                    vf = next((int(f[3:]) for f in mfeats if f.startswith("VF:")), 0)
-                    # A place of another verb than the rest of the entry.
-                    other = verb_citation.OTHER_FAMILY.get((s, a, i))
-                    if other:
-                        assert mpos == "V", f"no verb at {s}:{a}:{i}"
-                        info["others"][other].append(place)
-                    else:
-                        info["form"][vf] += 1
-                    if mpos == "V":
-                        kind = "V"
-                        info["verbs"].append(((s, a, i), mform, mfeats))
-                        if not other:
-                            info["forms"][(mform, tuple(mfeats))] += 1
-                            info["places"].setdefault((mform, tuple(mfeats)), here)
-                    elif mpos == "N":
-                        info["nouns"].append(place)
-                        kind = next((k for k in NOUN_KINDS if k in mfeats), "N")
-                    else:
-                        kind = next((f for f in mfeats if not f.startswith(("LEM:", "FAM:"))), "P")
-                    info["kind"][kind] += 1
-                    written.add(gloss, "PN" in mfeats)
-                    bg = without_conjunction(bare_gloss(gloss), segs)
-                    if bg and not other:
-                        info["glosses"].append((plainness(segs, main), bg.lower(), mpos))
-                    info["words"].update(search_index.gloss_words(bg or gloss))
-                    info["spelled"][text] = None
-                    # Not for بِهِ, whose dictionary word is the prefix itself.
-                    if "PREF" not in segs[main][2]:
-                        info["spelled"].update(dict.fromkeys(search_index.without_prefixes(segs)))
-                    occ[lemma_id].append(place)
-
-                words.append([text, gloss, translit, lemma_id, main, pieces])
+                word = [text, gloss, translit, -1, main, pieces]
+                if (s, a, i) in morphology.MOVED:
+                    # Dictionary words are numbered by their first place in the
+                    # corpus' files. One that a correction adds comes last, so that
+                    # the number of every other stays what it was.
+                    was, was_root = morphology.MOVED[(s, a, i)]
+                    lemma_number(was, root_number(was_root))
+                    late.append((word, ((s, a, i), lemma, root, here, segs, main)))
+                elif lemma:
+                    word[3] = add_place((s, a, i), lemma, root, here, segs, main)
+                words.append(word)
                 total_words += 1
             tr = v["translations"][0]["text"] if v.get("translations") else ""
             ayahs.append({"t": clean_translation(tr), "w": words})
-        sizes += dump(OUT / "surah" / f"{n:03d}.json", {"n": n, "ayahs": ayahs})
+        surahs.append({"n": n, "ayahs": ayahs})
         meta.append([
             n, ch["name_arabic"], ch["name_simple"], ch["translated_name"]["name"],
             ch["verses_count"], ch["revelation_place"], 1 if ch["bismillah_pre"] else 0,
         ])
+
+    for word, added in late:
+        word[3] = add_place(*added)
+    for surah in surahs:
+        sizes += dump(OUT / "surah" / f"{surah['n']:03d}.json", surah)
 
     def top(counter):
         return counter.most_common(1)[0][0] if counter else ""
@@ -359,37 +300,46 @@ def main() -> None:
         return min(found, key=rank)[1] if found else None
 
     root_names = list(roots)
+
+    def key_of(info) -> tuple[str, str]:
+        """The word as the hand-made tables of the tools name it."""
+        root = root_names[info["root"]] if info["root"] >= 0 else ""
+        return unicodedata.normalize("NFC", info["text"]), root
+
     books = verb_citation.Dictionaries()
     how = collections.Counter()
     lemma_rows = []
+    # By lemma: its first place, with the word there. In an entry of two families
+    # the first of the one it is listed under.
+    first = []
+    for info in lem_info:
+        elsewhere = {p for places in info["others"].values() for p in places}
+        if top(info["pos"]) == "V":
+            elsewhere.update(info["nouns"])
+        first.append(next(here for here in info["rows"] if here[0] not in elsewhere))
     first_rows = list(first)
     tenses = {}
     moved = {}
     nouns_in_verbs = {}
-    spelled, meanings = [], []
+    spelled, english = [], []
+    chosen = meanings.Chooser()
     name_spellings = written.spellings()
     in_english = dict(names.IN_ENGLISH)
     outside = {}
     for lemma_id, info in enumerate(lem_info):
         is_verb = top(info["pos"]) == "V"
-        # A noun the corpus files under a verb does not say what the verb means:
-        # أَحْصَىٰ of 18:12, "best calculated".
-        glosses = [collections.Counter() for _ in range(5)]
-        for rank, gloss, pos in info["glosses"]:
-            if not is_verb or pos == "V":
-                glosses[rank][gloss] += 1
-        gloss = dictionary_gloss(glosses, info["words"], is_verb)
-        gloss = names.write(gloss, name_spellings)
         family = top(info["form"]) or 0
         row = [
             info["text"], info["root"], family, top(info["pos"]),
-            top(info["kind"]), info["count"], gloss, "", "", "",
+            top(info["kind"]), info["count"], "", "", "", "",
         ]
-        if row[3] == "V":
+        passive = False
+        if is_verb:
             segments = [(form, list(tags), n) for (form, tags), n in info["forms"].items()]
             root = root_names[info["root"]]
             cited = verb_citation.cite(info["text"], root, family, segments, books)
             row[0] = cited.text
+            passive = "PASS" in cited.kind
             row[7:10] = conjugation(cited, root, info["text"], segments)
             # The corpus files some verbs under a wrong family (تَجَلَّى under I).
             # `cited.family` is 0 where there is none to say.
@@ -428,6 +378,8 @@ def main() -> None:
                     places.append(len(first_rows))
                     first_rows.append(here)
             tenses[lemma_id] = places
+        gloss = chosen.gloss(key_of(info), row[0], info["glosses"], is_verb, passive)
+        row[6] = names.write(gloss, name_spellings)
         family = verb_citation.shown_family(
             info["text"], root_names[info["root"]] if info["root"] >= 0 else "", row[2])
         if family > 10:
@@ -435,19 +387,28 @@ def main() -> None:
             row[2] = family
         lemma_rows.append(row)
         spelled.append(search_index.forms_field([row[0], row[7], row[9]], info["spelled"]))
+    families = collections.defaultdict(set)  # of the verbs of a root
+    for row in lemma_rows:
+        if row[3] == "V":
+            families[row[1]] |= {row[2], *(f for f, _ in row[13])}
+    noun_family.check([
+        (row[0], root_names[row[1]], row[2], row[4], families[row[1]])
+        for row in lemma_rows if row[3] == "N" and row[1] >= 0])
     print("verbs", dict(how))
     print("family corrected", moved)
     print("outside the ten families", outside)
     print("nouns in entries of verbs", nouns_in_verbs)
 
+    chosen.report()
+
     telling = search_index.telling_words(
-        [(info["words"], info["count"], row[6]) for info, row in zip(lem_info, lemma_rows)])
+        [(info["words"], info["count"], row[6], key_of(info)) for info, row in zip(lem_info, lemma_rows)])
     before, after = (sum(map(len, x)) for x in ([i["words"] for i in lem_info], telling))
     print(f"English words {before}, without rare ones {after}")
     for info, words in zip(lem_info, telling):
         for name in in_english.pop(unicodedata.normalize("NFC", info["text"]), "").split():
             words[name] = info["count"]
-        meanings.append(search_index.words_field(words))
+        english.append(search_index.words_field(words))
     assert not in_english, f"no such names: {in_english}"
 
     # The most frequent spelling first, so that most numbers are short.
@@ -471,7 +432,7 @@ def main() -> None:
     oc = dump(OUT / "occ.json", occ)
     fi = dump(OUT / "first.json", {"words": first_rows, "tenses": tenses})
     se = dump(OUT / "search.json", {
-        "forms": spelled, "words": meanings, "skip": sorted(search_index.FUNCTION_WORDS),
+        "forms": spelled, "words": english, "skip": sorted(search_index.FUNCTION_WORDS),
         "names": sorted({
             w for name in [*name_spellings, *names.IN_ENGLISH.values()]
             for w in search_index.gloss_words(name)}),

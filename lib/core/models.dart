@@ -164,7 +164,7 @@ class Lemma {
   final int form;
 
   /// Where the word is not a verb of the family [form], by what it is there:
-  /// packed [WordLoc]s in Quran order. The corpus files 15 verbs together with
+  /// packed [WordLoc]s in Quran order. The corpus files 17 verbs together with
   /// another of their root: أَغْنَى, IV, holds four places of غَنِيَ, I. Under 0 are
   /// places of a noun, which has no family: أَوْفَى at 9:111, "more faithful". Empty
   /// for all other words.
@@ -181,9 +181,11 @@ class Lemma {
   /// How many times it occurs in the Quran.
   final int count;
 
-  /// An English gloss from the Quran: the most common one of the places where
-  /// the word stands in its plain dictionary form, if there are any ("he
-  /// said" for قالَ), or else of all places. A hint, not a definition.
+  /// An English gloss from the Quran, of a sense the word has at many of its
+  /// places: the most common one where it stands in its plain dictionary form, if
+  /// it has that sense there ("he said" for قالَ), or else one of the other
+  /// places. A few are chosen by hand (tool/meanings.py). A hint, not a
+  /// definition.
   final String gloss;
 
   /// An imperfect form attested in the Quran ("يُؤْمِنُ"), or empty. Where only

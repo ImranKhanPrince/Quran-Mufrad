@@ -171,6 +171,13 @@ void main() {
 
     test('a prefix the Quran does not have there, and several words', () {
       expect(first('بالمتقين').root!.letters, 'وقي');
+      // After ل the article has lost its alif.
+      expect(first('للقلم').root!.letters, 'قلم');
+      expect(first('وللقلب').root!.letters, 'قلب');
+      expect(first('للحمد').root!.letters, 'حمد');
+      // A word that begins with ل is not cut.
+      expect(SearchRules.withoutPrefixes('لليل'), ['ليل']);
+      expect(names('لليل'), ['ليل']);
       expect(names('الصراط المستقيم'), ['صرط', 'قوم']);
       // Letters inside a word, only when nothing else fits.
       expect(names('تقون'), ['وقي']);
@@ -250,7 +257,28 @@ void main() {
       // "knew" is 17 of 382 places, "known" 6: both are "know".
       expect(names('knew'), contains('علم'));
       expect((await repo.loadSearchIndex()).meanings[repo.lemmaByKey('عَلِمَ|علم')!.id],
-          allOf(contains(' knew=17 '), contains(' known=6 '), isNot(contains(' evident'))));
+          allOf(contains(' knew=17 '), contains(' known=6 ')));
+    });
+
+    test('a frequent word is found by an English word it has only now and then', () async {
+      // "torment" is 4 of 322 places of عَذاب, and nobody has it more often.
+      const expected = {
+        'torment': 'عذب',
+        'conscious': 'وقي',
+        'god conscious': 'وقي',
+        'God-conscious': 'وقي',
+        'yourself': 'نفس',
+        'self': 'نفس',
+        'master': 'ربب',
+        'day of judgment': 'يوم',
+      };
+      for (final MapEntry(key: query, value: root) in expected.entries) {
+        expect(names(query), contains(root), reason: query);
+      }
+      expect(names('why'), containsAll(['لَوْلا', 'ما']));
+      // Not by the words of its neighbours, however often it stands beside them.
+      final allah = (await repo.loadSearchIndex()).meanings[repo.lemmaByKey('اللَّه|أله')!.id];
+      expect(allah, ' allah=2692 allahs=7 ');
     });
 
     test('nothing a gloss says is out of reach', () async {

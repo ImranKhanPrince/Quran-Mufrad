@@ -82,7 +82,12 @@ List<String> englishWords(String text) =>
 abstract final class SearchRules {
   static final _arabic = RegExp('[\u0621-\u064A]');
   static final _seatAtEnd = RegExp(r'(?<=^.)ئ$');
-  static final _prefixes = [RegExp('^[وف]'), RegExp('^[بكلس]'), RegExp('^ال|^ل(?=ل)')];
+  static final _joined = RegExp('^[وف]');
+  static final _attached = RegExp('^[بكلس]');
+  static final _article = RegExp('^ال|^ل(?=ل)');
+
+  /// The article after ل has lost its alif: للقلم is ل, ال and قلم.
+  static final _articleAfterLam = RegExp('^ا?ل');
 
   /// Fewer letters than this are the start of too many words, and are never
   /// looked for inside one.
@@ -95,13 +100,16 @@ abstract final class SearchRules {
   static String withLastHamza(String typed) => typed.replaceFirst(_seatAtEnd, 'يء');
 
   /// [typed], folded, without one, two or three prefixes, as long as three
-  /// letters are left: "والكتاب", "الكتاب", "كتاب".
+  /// letters are left: "والكتاب", "الكتاب", "كتاب". A caller takes the first that
+  /// is a word: "لليل" gives "ليل" before it could lose its own lam.
   static List<String> withoutPrefixes(String typed) {
     final out = <String>[];
     var rest = typed;
-    for (final prefix in _prefixes) {
-      final next = rest.replaceFirst(prefix, '');
+    var afterLam = false;
+    for (final prefix in [_joined, _attached, null]) {
+      final next = rest.replaceFirst(prefix ?? (afterLam ? _articleAfterLam : _article), '');
       if (next.length < fewLetters) break;
+      afterLam = prefix == _attached && rest.startsWith('ل');
       if (next != rest) out.add(rest = next);
     }
     return out;

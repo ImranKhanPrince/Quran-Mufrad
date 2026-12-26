@@ -199,7 +199,7 @@ String lemmaTextLabel(Lemma lemma) => switch (lemma.textTags) {
 ///
 /// The corpus files a few verbs together with another of their root; then some
 /// places belong to another family than [Lemma.form]: "4 places are family I".
-/// Under two verbs it files a noun as well: "2 places are nouns".
+/// Under three verbs it files a noun as well: "2 places are nouns".
 /// The forms of others it files under two entries, so that the page of a root
 /// lists the same verb twice: "listed twice", "also under family IV". Where
 /// both are true the first is said here, and the second by the other entry.

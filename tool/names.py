@@ -29,6 +29,10 @@ verses watchful we wise
 easts wests
 """.split())
 
+# Names that stand only at the start of a gloss, of words the corpus does not mark
+# as proper nouns: a spring and a river of Paradise, and the record of the good.
+AT_THE_START = {"tasneem": "Tasneem", "al-kauthar": "Al-Kauthar", "illiyin": "Illiyin"}
+
 # The common English name of someone or something the Quran names, for the
 # search alone: "moses" finds مُوسَى, whose gloss is "Musa". Where the gloss has
 # the English name (Ishmael, Isaac, Elijah), the Arabic one in Latin letters.
@@ -101,7 +105,7 @@ class Names:
 
     def spellings(self) -> dict[str, str]:
         """Every name in lower case -> as it is written."""
-        out = {}
+        out = dict(AT_THE_START)
         for word in {**self._inside, **self._first}:
             counts = self._inside.get(word) or self._first[word]
             capital = sum(n for w, n in counts.items() if w[0].isupper())

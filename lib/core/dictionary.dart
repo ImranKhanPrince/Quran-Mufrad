@@ -259,8 +259,8 @@ class RootDictionary {
   /// inside.
   ///
   /// English is looked for in the glosses of every place a word occurs, but for
-  /// words that stand for few of its places and so are mostly about its
-  /// neighbours (tool/search_index.py has the rule); "to", "he" and the like are
+  /// words that stand for few of its places and are usual for another word
+  /// (tool/search_index.py has the rule); "to", "he" and the like are
   /// ignored, and the other words must all be there. Whole words go before
   /// words that start with the query. People and books are found by their
   /// English names as well: "moses", "torah".

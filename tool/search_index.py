@@ -13,6 +13,7 @@ spelling.
 import collections
 import itertools
 import re
+import unicodedata
 
 HAMZA = "ء"
 
@@ -109,9 +110,27 @@ def forms_field(headwords: list[str], forms) -> str:
 # the word's places: one in this many. A word with no more places than that keeps
 # all its glosses.
 SHARE = 20
+# In a frequent word that rule also takes glosses of its own: عَذاب is "torment" only
+# six times in 322, and was then not found by it. So a word counts as well at
+# OFTEN places or more, if no dictionary word has it at more than FAIR times as
+# many. "Said" of the neighbours of قالَ stays out: قالَ has it at hundreds.
+OFTEN, FAIR = 3, 4
+# Not for this one, whose glosses hold the verb before it: "Allah has set a seal".
+_WITH_ITS_VERB = (unicodedata.normalize("NFC", "اللَّه"), "أله")
+# "He" and "from" are no meanings of a frequent word, but "yourself" is one of نَفْس.
+_OF_A_NEIGHBOUR = {w for w in FUNCTION_WORDS if not w.endswith(("self", "selves"))}
+
+# (corpus lemma, root) -> rare words of its glosses that count all the same, for
+# what people look for in two or three words: "day of judgment", "god conscious".
+KEPT = {
+    ("يَوْم", "يوم"): {"judgment"},
+    ("اتَّقَى", "وقي"): {"god"},
+    ("مُتَّقي", "وقي"): {"god", "conscious"},
+}
+KEPT = {tuple(unicodedata.normalize("NFC", s) for s in k): v for k, v in KEPT.items()}
 
 # Forms of one English word that do not begin alike. Their places are added up.
-_IRREGULAR = {form: group.split()[0] for group in """
+IRREGULAR = {form: group.split()[0] for group in """
 know knew known; say said; give gave given; take took taken; bring brought; come came
 go went gone; see saw seen; make made; send sent; hold held; find found; leave left
 forget forgot forgotten; forgive forgave forgiven; forbid forbade forbidden; hide hid hidden
@@ -124,15 +143,20 @@ spend spent; lend lent; build built; bend bent; keep kept; sleep slept; feel fel
 mean meant; lose lost; meet met; lead led; feed fed; flee fled; hear heard; tell told; sell sold
 stand stood; understand understood; win won; strike struck; slay slew slain; die died death dead
 life live lives living lived; man men; woman women; child children; wife wives; foot feet; tooth teeth
-believe belief believer; disbelieve disbelief disbeliever; prostrate prostration
+be is are am was were been being; do does did done doing; sit sat; become became
+overcome overcame; befall befell befallen; beget begot begotten; bind bound; blow blew blown
+cleave clove cloven; cling clung; dig dug; draw drew drawn; dwell dwelt; forsake forsook forsaken
+hang hung; overtake overtook overtaken; pay paid; run ran; shake shook shaken; strive strove striven
+swim swam; tread trod trodden; uphold upheld; weep wept; withdraw withdrew withdrawn
+withhold withheld; believe belief believer; disbelieve disbelief disbeliever; prostrate prostration
 """.replace("\n", ";").split(";") if group.strip() for form in group.split()}
 
 
-def _stem(word: str) -> str:
+def stem(word: str) -> str:
     """The same for the usual forms of an English word: spend, spends,
     spending. Rough, but it only adds up places of one dictionary word."""
-    if word in _IRREGULAR:
-        return _IRREGULAR[word]
+    if word in IRREGULAR:
+        return IRREGULAR[word]
     w = word
     if len(w) > 4 and w.endswith(("ies", "ied")):
         w = w[:-3] + "y"
@@ -147,34 +171,40 @@ def _stem(word: str) -> str:
     if len(w) > 3 and w[-1] == w[-2] and w[-1] not in "ls":
         w = w[:-1]
     w = w.rstrip("e") if len(w) > 3 else w
-    return _IRREGULAR.get(w) or _IRREGULAR.get(w + "e") or w
+    return IRREGULAR.get(w) or IRREGULAR.get(w + "e") or w
 
 
 def telling_words(entries: list) -> list:
     """What is left of the English words of every dictionary word once those
-    are gone that stand for too few of its places (see SHARE). `entries` are
-    (words with their places, places of the word, the gloss the app shows).
+    are gone that stand for too few of its places (see SHARE and OFTEN).
+    `entries` are (words with their places, places of the word, the gloss the
+    app shows, the word as a key of KEPT).
 
     Two kinds of rare word stay: those of the gloss shown, and one that no
     dictionary word has for a larger share of its places, so that nothing the
     glosses say is out of reach."""
-    shares = []
-    best = collections.defaultdict(float)
-    for words, places, _ in entries:
+    counts, best, most = [], collections.defaultdict(float), collections.defaultdict(int)
+    for words, places, _, _ in entries:
         together = collections.Counter()
         for word, n in words.items():
-            together[_stem(word)] += n
-        share = {word: together[_stem(word)] / places for word in words}
-        shares.append(share)
-        for word, s in share.items():
-            best[word] = max(best[word], s)
+            together[stem(word)] += n
+        counts.append({word: together[stem(word)] for word in words})
+        for word, n in counts[-1].items():
+            best[word] = max(best[word], n / places)
+            most[word] = max(most[word], n)
+    kept = dict(KEPT)
     out = []
-    for (words, _, gloss), share in zip(entries, shares):
-        shown = set(gloss_words(gloss))
+    for (words, places, gloss, key), count in zip(entries, counts):
+        stays = {*gloss_words(gloss), *kept.pop(key, ())}
+        assert stays - set(gloss_words(gloss)) <= set(words), f"{key} has no such words"
         out.append(collections.Counter({
             word: n for word, n in words.items()
-            if share[word] * SHARE >= 1 or share[word] == best[word] or word in shown
+            if count[word] * SHARE >= places or count[word] / places == best[word]
+            or word in stays or (
+                count[word] >= OFTEN and count[word] * FAIR >= most[word]
+                and word not in _OF_A_NEIGHBOUR and key != _WITH_ITS_VERB)
         }))
+    assert not kept, f"no such words: {list(kept)}"
     return out
 
 
