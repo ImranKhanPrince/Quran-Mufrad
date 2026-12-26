@@ -182,7 +182,11 @@ def telling_words(entries: list) -> list:
 
     Two kinds of rare word stay: those of the gloss shown, and one that no
     dictionary word has for a larger share of its places, so that nothing the
-    glosses say is out of reach."""
+    glosses say is out of reach.
+
+    The gloss shown may be worded by hand ("sin", where the places say "sins").
+    What it says and the places do not is added, with the places of the same word
+    in another form, or as one place."""
     counts, best, most = [], collections.defaultdict(float), collections.defaultdict(int)
     for words, places, _, _ in entries:
         together = collections.Counter()
@@ -197,13 +201,18 @@ def telling_words(entries: list) -> list:
     for (words, places, gloss, key), count in zip(entries, counts):
         stays = {*gloss_words(gloss), *kept.pop(key, ())}
         assert stays - set(gloss_words(gloss)) <= set(words), f"{key} has no such words"
-        out.append(collections.Counter({
+        kept_words = collections.Counter({
             word: n for word, n in words.items()
             if count[word] * SHARE >= places or count[word] / places == best[word]
             or word in stays or (
                 count[word] >= OFTEN and count[word] * FAIR >= most[word]
                 and word not in _OF_A_NEIGHBOUR and key != _WITH_ITS_VERB)
-        }))
+        })
+        for word in gloss_words(gloss):
+            if word not in kept_words:
+                kept_words[word] = max((
+                    n for other, n in count.items() if stem(other) == stem(word)), default=1)
+        out.append(kept_words)
     assert not kept, f"no such words: {list(kept)}"
     return out
 

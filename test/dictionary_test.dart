@@ -149,10 +149,17 @@ void main() {
       }
     });
 
+    test('the word he typed, if the glosses put it in another', () {
+      expect(matchedMeaning(matchOf('village', 'قري'), 'village'), (gloss: 'a town', also: 'village'));
+      expect(matchedMeaning(matchOf('taqwa', 'وقي'), 'taqwa').also, 'taqwa');
+      // "Favor" is no other word.
+      expect(matchedMeaning(matchOf('favour', 'نعم'), 'favour').also, isEmpty);
+    });
+
     test('a name, in either language', () {
       final moses = dictionary.search('moses').single;
       expect(matchedMeaning(moses, 'moses'), (gloss: 'Musa', also: 'Moses'));
-      expect(matchedMeaning(dictionary.search('musa').last, 'musa').also, isEmpty);
+      expect(matchedMeaning(dictionary.search('musa').first, 'musa').also, isEmpty);
     });
 
     test('the other glosses of the root, never twice', () {

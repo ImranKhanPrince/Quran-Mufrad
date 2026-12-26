@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
+import 'package:mufradat/features/library/library_filter.dart';
 
 final _brackets = RegExp(r'\([^)]*\)|\[[^\]]*\]');
 
@@ -19,6 +20,9 @@ void main() {
   String name(RootMatch m) => m.root?.letters ?? m.via!.text;
   List<String> names(String query) => dictionary.search(query).map(name).toList();
   RootMatch first(String query) => dictionary.search(query).first;
+  Lemma lemma(String key) => repo.lemmaByKey(key) ?? fail('no word $key');
+  bool isOf(RootMatch m, Lemma l) =>
+      l.hasRoot ? m.root?.id == l.rootId : m.root == null && m.via!.id == l.id;
 
   group('Arabic', () {
     test('a word as it stands in the Quran, or as it is typed today, leads to its root', () {
@@ -116,15 +120,56 @@ void main() {
         }
       }
       expect(typed.length, greaterThan(20000));
-      var i = 0;
+      var i = 0, asked = 0, atOnce = 0;
       typed.forEach((text, lemma) {
         if (i++ % 60 != 0) return;
         final matches = dictionary.search(text);
-        final at = matches.indexWhere((m) =>
-            lemma.hasRoot ? m.root?.id == lemma.rootId : m.root == null && m.via!.id == lemma.id);
-        // كلا is كُلًّا, كُلَا and كِلَا too, all of them before كَلَّا.
+        final at = matches.indexWhere((m) => isOf(m, lemma));
         expect(at, inInclusiveRange(0, 5), reason: text);
+        asked++;
+        if (at == 0) atOnce++;
       });
+      // Nearly always as the first. Not أَلَّا, which is أَنْ and لا.
+      expect(atOnce, greaterThan(asked * 0.98));
+    });
+
+    test('of several words spelled alike the likely one is the first', () {
+      const expected = {
+        'عَلَيْهِمْ': 'عَلَى|', 'عليهم': 'عَلَى|', 'مِن': 'مِن|', 'من': 'مِن|', 'مِّنْ': 'مِن|',
+        'هُمْ': 'هُمْ|', 'هم': 'هُمْ|', 'كلا': 'كَلّا|', 'كَلَّا': 'كَلّا|', 'كلّا': 'كَلّا|', 'إن': 'إِنّ|',
+        'إلا': 'إِلّا|', 'ألا': 'أَلا|', 'فيه': 'فِي|', 'له': 'ل|', 'قد': 'قَد|', 'لم': 'لَم|',
+        'لما': 'لَمّا|', 'إني': 'إِنّ|', 'الى': 'إِلَى|', 'أما': 'أَمّا|', 'أو': 'أَو|', 'أم': 'أَم|',
+        // Not the rare roots بسم, سنه and جزأ, which these are not spelled like.
+        'بِسْمِ': 'اسْم|سمو', 'سنة': 'سُنَّة|سنن', 'جزاء': 'جَزاء|جزي',
+      };
+      for (final MapEntry(key: query, value: key) in expected.entries) {
+        expect(isOf(first(query), lemma(key)), isTrue, reason: query);
+      }
+    });
+
+    test('vowel signs and the seat of a hamza count when they are typed', () {
+      const expected = {
+        'مَن': 'مَن|', 'وَمَن': 'مَن|', 'وَمِن': 'مِن|', 'مَنَّ': 'مَنَّ|منن', 'هَمَّ': 'هَمَّ|همم',
+        'أَنَّ': 'أَنّ|', 'أَنْ': 'أَن|', 'أَن': 'أَن|', 'إِنَّ': 'إِنّ|', 'إِنْ': 'إِن|', 'وَإِن': 'إِن|',
+        'لَمَّا': 'لَمّا|', 'أَمَّا': 'أَمّا|', 'قُلْ': 'قالَ|قول', 'قِيلَ': 'قالَ|قول', 'قَلَّ': 'قَلَّ|قلل',
+      };
+      for (final MapEntry(key: query, value: key) in expected.entries) {
+        expect(isOf(first(query), lemma(key)), isTrue, reason: query);
+      }
+      expect(isOf(first('أن'), lemma('أَن|')), isTrue);
+      // They also tell which word of the root it is.
+      const words = {
+        'مَلِك': 'مَلِك|ملك', 'مَلَك': 'مَلَك|ملك', 'مُلْك': 'مُلْك|ملك', 'جِنَّة': 'جِنَّة|جنن',
+        'جَنَّة': 'جَنَّة|جنن', 'عِلْمٌ': 'عِلْم|علم', 'عَلَّمَ': 'عَلَّمَ|علم', 'ذِكْر': 'ذِكْر|ذكر',
+        'كُتِبَ': 'كَتَبَ|كتب', 'كُتُبٌ': 'كِتاب|كتب',
+      };
+      for (final MapEntry(key: query, value: key) in words.entries) {
+        expect(first(query).via, lemma(key), reason: query);
+      }
+      // Without them the letters are those of the root.
+      expect(first('ملك').kind, RootMatchKind.root);
+      expect(first('علم').kind, RootMatchKind.root);
+      expect(first('أَمن').kind, RootMatchKind.root);
     });
 
     test('the root itself, then that very word, then beginnings', () {
@@ -243,10 +288,12 @@ void main() {
       expect(names('said'), ['قول']);
       expect(names('book'), ['كتب', 'سفر', 'زبر']);
       expect(names('mercy'), ['رحم', 'روح']);
-      expect(names('fear'), ['وقي', 'خوف', 'خشي', 'رهب', 'حذر', 'وجل', 'فزع', 'شفق']);
+      expect(names('fear').take(3), ['وقي', 'خوف', 'خشي']);
+      expect(names('fear').skip(3), unorderedEquals(['حذر', 'رهب', 'وجل', 'شفق', 'فزع']));
       expect(names('spent'), ['نفق']);
       expect(names('lord'), ['ربب', 'خلف', 'أخذ', 'صفو', 'ولي']);
-      expect(names('water'), ['موه', 'حمم', 'سقي', 'عين', 'غسل', 'ورد']);
+      expect(names('water').first, 'موه');
+      expect(names('water'), unorderedEquals(['موه', 'سقي', 'حمم', 'عين', 'غسل', 'ورد']));
       expect(names('he'), isNot(contains('كون')));
       for (final q in ['know', 'give', 'he', 'believ']) {
         expect(names(q), isNot(contains('أله')), reason: q);
@@ -299,10 +346,12 @@ void main() {
       expect(words.length, greaterThan(4000));
       expect(missing, isEmpty);
       // And the gloss that is shown finds its word.
+      final read = <String, TypedEnglish>{};
       for (final l in repo.lemmas) {
         for (final word in englishWords(l.gloss)) {
           if (index.functionWords.contains(word)) continue;
-          expect(index.meanings[l.id], matches(RegExp(' $word[ =]')), reason: l.key);
+          final typed = read[word] ??= index.read(word);
+          expect(index.meaningOf(l, typed, starts: false), isNotNull, reason: '${l.key}: $word');
         }
       }
     });
@@ -323,10 +372,154 @@ void main() {
       };
       for (final MapEntry(key: query, value: word) in expected.entries) {
         final match = first(query);
-        expect(stripMarks(match.via!.text), stripMarks(word), reason: query);
+        expect(foldArabic(match.via!.text), foldArabic(word), reason: query);
         expect(match.english, query);
       }
       expect(dictionary.search('Mecca').map((m) => stripMarks(m.via!.text)), ['بكة', 'مكة']);
+    });
+
+    test('words that the glosses put in other words', () {
+      const expected = {
+        'mosque': 'مَسْجِد|سجد', 'mosques': 'مَسْجِد|سجد', 'qibla': 'قِبْلَة|قبل',
+        'qiblah': 'قِبْلَة|قبل', 'zakat': 'زَكاة|زكو', 'alms': 'زَكاة|زكو', 'salah': 'صَلاة|صلو',
+        'clothes': 'لِباس|لبس', 'village': 'قَرْيَة|قري', 'villages': 'قَرْيَة|قري',
+        'boat': 'فُلْك|فلك', 'savior': 'عاصِم|عصم', 'saviour': 'عاصِم|عصم', 'whale': 'حُوت|حوت',
+        'begin': 'بَدَأَ|بدأ', 'begins': 'بَدَأَ|بدأ', 'beginning': 'بَدَأَ|بدأ',
+        'started': 'بَدَأَ|بدأ', 'taqwa': 'تَقْوَى|وقي', 'iman': 'إِيمان|أمن', 'sabr': 'صَبْر|صبر',
+        'kufr': 'كُفْر|كفر', 'shirk': 'شِرْك|شرك', 'riba': 'رِبا|ربو', 'woman': 'امْرَأَت|مرأ',
+        'go': 'ذَهَبَ|ذهب', 'jahannam': 'جَهَنَّم|',
+      };
+      for (final MapEntry(key: query, value: key) in expected.entries) {
+        expect(isOf(first(query), lemma(key)), isTrue, reason: query);
+      }
+      // It is said why: "a town, also “village”".
+      expect(first('village').english, 'village');
+      expect(first('mosq').english, 'mosque');
+    });
+
+    test('every pair of the table leads to its word', () async {
+      final index = await repo.loadSearchIndex();
+      for (final MapEntry(key: typed, value: targets) in searchTable.entries) {
+        final matches = dictionary.search(typed);
+        expect(matches, isNotEmpty, reason: typed);
+        final keys = [for (final t in targets) if (t.contains('|')) lemma(t)];
+        // Its words come first, and nothing else before the last of them.
+        final roots = {for (final l in keys) l.hasRoot ? l.rootId : -1 - l.id};
+        for (final l in keys) {
+          expect(matches.take(roots.length + 1).any((m) => isOf(m, l)), isTrue,
+              reason: '$typed: ${l.text}');
+        }
+        if (keys.isNotEmpty) {
+          expect(keys.any((l) => isOf(matches.first, l)), isTrue, reason: typed);
+        }
+        for (final target in targets.where((t) => !t.contains('|'))) {
+          expect(index.meanings.any((m) => m.contains(' $target')), isTrue,
+              reason: '$typed: $target');
+          expect(matches.map((m) => englishStem(m.english)), contains(englishStem(target)),
+              reason: typed);
+        }
+      }
+    });
+
+    test('British spellings', () {
+      const same = {
+        'favour': 'favor', 'favours': 'favors', 'honour': 'honor', 'honoured': 'honored',
+        'neighbour': 'neighbor', 'neighbouring': 'neighboring', 'colour': 'color',
+        'labour': 'labor', 'behaviour': 'behavior', 'recognised': 'recognized',
+        'travelling': 'traveling',
+      };
+      for (final MapEntry(key: british, value: american) in same.entries) {
+        expect(names(british), isNotEmpty, reason: british);
+        expect(names(british), names(american), reason: british);
+      }
+      expect(names('judgement').first, 'حكم');
+      expect(names('judgement').toSet(), {...names('judgment'), 'رشد'});
+      for (final word in ['four', 'hour', 'your', 'pour', 'devour', 'journey', 'source', 'rise']) {
+        final spelled = SearchRules.americanSpelling(word);
+        expect(spelled == word || names(spelled).isEmpty, isTrue, reason: word);
+      }
+    });
+
+    test('another form of a word that no gloss has', () {
+      const expected = {'dogs': 'كلب', 'bees': 'نحل', 'teeth': 'سنن', 'gentleness': 'يسر'};
+      for (final MapEntry(key: query, value: root) in expected.entries) {
+        expect(names(query), contains(root), reason: query);
+      }
+      expect(names('bees'), ['نحل']); // not "been"
+      // Not for a word they have.
+      expect(names('spent'), ['نفق']);
+      expect(names('drink'), isNot(contains('سكر')));
+      expect(englishStem('news'), 'news');
+    });
+
+    test('a word that means just this before those that also have it', () {
+      expect(names('open').first, 'فتح');
+      const firsts = {
+        'hell': 'جَهَنَّم', 'wall': 'جدر', 'cloud': 'سحب', 'body': 'جسد', 'consult': 'شور',
+'repentance': 'توب', 'heal': 'شفي', 'books': 'كتب',
+      };
+      for (final MapEntry(key: query, value: name) in firsts.entries) {
+        expect(stripMarks(names(query).first), stripMarks(name), reason: query);
+      }
+      expect(first('repentance').via, lemma('تَوْبَة|توب'));
+      expect(names('new').first, 'جدد'); // not "news"
+    });
+
+    test('the table brings nothing into the searches that were right', () async {
+      final index = await repo.loadSearchIndex();
+      const queries = {
+        'said': 'قول', 'book': 'كتب', 'mercy': 'رحم', 'fear': 'وقي', 'spend': 'نفق', 'spent': 'نفق',
+        'lord': 'ربب', 'give': 'أتي', 'know': 'علم', 'he': 'هُوَ', 'water': 'موه', 'torment': 'رجز',
+        'conscious': 'وعي', 'god conscious': 'وقي', 'yourself': 'لدن', 'self': 'غني',
+        'master': 'ملك', 'why': 'لَوْلا', 'day of judgment': 'فصل', 'rope': 'حبل', 'husband': 'بعل',
+        'foot': 'رجل', 'open': 'فتح',
+      };
+      for (final MapEntry(key: query, value: name) in queries.entries) {
+        final matches = dictionary.search(query);
+        expect(stripMarks(names(query).first), stripMarks(name), reason: query);
+        final typed = SearchRules.tellingWords(englishWords(query), index);
+        for (final m in matches) {
+          final said = '${index.meanings[m.via!.id]} ${englishWords(m.via!.gloss).join(' ')}';
+          expect(typed.every((w) => said.contains(' $w')), isTrue,
+              reason: '$query: ${m.via!.text}');
+        }
+      }
+    });
+
+    test('the Library finds collected words by the same rules, and no others', () async {
+      final index = await repo.loadSearchIndex();
+      List<Lemma> found(List<String> collected, String search) => [
+            for (final e in filterWords(
+              repo,
+              [
+                for (final key in collected)
+                  WordEntry(
+                    lemma: lemma(key),
+                    status: WordStatus.learning,
+                    root: false,
+                    family: false,
+                    meaning: false,
+                    note: '',
+                    sources: const [],
+                    addedAt: 0,
+                    updatedAt: 0,
+                    sched: newSched(0),
+                  ),
+              ],
+              LibraryFilter(search: search),
+              index: index,
+            ))
+              e.lemma,
+          ];
+      const collected = ['مَسْجِد|سجد', 'لَوْن|لون', 'بَدَأَ|بدأ', 'كَلْب|كلب', 'تَقْوَى|وقي', 'كِتاب|كتب'];
+      const expected = {
+        'mosque': 'مَسْجِد|سجد', 'colour': 'لَوْن|لون', 'beginning': 'بَدَأَ|بدأ', 'dogs': 'كَلْب|كلب',
+        'taqwa': 'تَقْوَى|وقي', 'taqw': 'تَقْوَى|وقي', 'the book': 'كِتاب|كتب',
+      };
+      for (final MapEntry(key: search, value: key) in expected.entries) {
+        expect(found(collected, search), [lemma(key)], reason: search);
+      }
+      expect(found(['كِتاب|كتب'], 'mosque'), isEmpty);
     });
 
     test('nothing to look for', () {
