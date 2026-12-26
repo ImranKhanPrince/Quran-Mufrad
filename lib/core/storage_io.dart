@@ -16,10 +16,15 @@ Storage createStorage() => IoStorage();
 /// without permission), the app's own external folder is used instead.
 class IoStorage implements Storage {
   /// The folders are found through the platform; tests pass their own, with
-  /// [backupFolders] in the order to try them.
-  IoStorage({Directory? documents, List<Directory>? backupFolders})
-      : _documents = documents,
-        _backupFolders = backupFolders;
+  /// [backupFolders] in the order to try them, or [external] in place of what
+  /// Android answers.
+  IoStorage({
+    Directory? documents,
+    List<Directory>? backupFolders,
+    Future<Directory?> Function()? external,
+  })  : _documents = documents,
+        _backupFolders = backupFolders,
+        _external = external ?? (Platform.isAndroid ? getExternalStorageDirectory : null);
 
   static const _fileName = 'mufradat.json';
   static const _settingsName = 'mufradat-settings.json';
@@ -36,12 +41,17 @@ class IoStorage implements Storage {
   Directory? _documents;
   List<Directory>? _backupFolders;
 
+  /// Finds the app's own folder on the shared storage. Null where there is no
+  /// such storage: anywhere but on Android.
+  final Future<Directory?> Function()? _external;
+
   /// The file the last backup went to. Null at the start, and again when it
   /// can no longer be written.
   File? _backup;
   String? _backupError;
 
-  /// The backup file that was read last, the only one a backup may replace.
+  /// The backup file that was read or written last, the only one a backup may
+  /// replace.
   String? _backupRead;
 
   /// A name that could not be taken when the next one could, although no file
@@ -57,16 +67,18 @@ class IoStorage implements Storage {
     return File('${dir.path}/$name');
   }
 
+  Future<File?> _fileOf(DataCopy copy) => switch (copy) {
+        DataCopy.primary => _file(_fileName),
+        DataCopy.previous => _previousFile(),
+        DataCopy.backup => _ownBackup(),
+      };
+
   /// The previous copy: the primary with `.bak` behind its name.
   Future<File> _previousFile() => _file('$_fileName.bak');
 
   @override
   Future<String?> read([DataCopy copy = DataCopy.primary]) async {
-    final file = switch (copy) {
-      DataCopy.primary => await _file(_fileName),
-      DataCopy.previous => await _previousFile(),
-      DataCopy.backup => await _ownBackup(),
-    };
+    final file = await _fileOf(copy);
     if (file == null || !await file.exists()) return null;
     if (copy == DataCopy.backup) _backupRead = file.path;
     return file.readAsString();
@@ -110,11 +122,7 @@ class IoStorage implements Storage {
   @override
   Future<String?> setAside(DataCopy copy, String name) async {
     if (copy != DataCopy.backup) _damaged[copy] = name;
-    final file = switch (copy) {
-      DataCopy.primary => await _file(_fileName),
-      DataCopy.previous => await _previousFile(),
-      DataCopy.backup => await _ownBackup(),
-    };
+    final file = await _fileOf(copy);
     String? kept;
     if (file != null && await file.exists()) {
       if (await file.length() == 0) {
@@ -125,6 +133,19 @@ class IoStorage implements Storage {
     }
     _damaged.remove(copy);
     return kept;
+  }
+
+  @override
+  Future<String?> placeAside(DataCopy copy, String name) async {
+    final file = await _fileOf(copy);
+    if (file == null || !await file.exists() || await file.length() == 0) return null;
+    return (await _freeName(file.parent, name)).path;
+  }
+
+  @override
+  Future<bool> isThere(String path) async {
+    await _folders(); // throws if the shared storage is not there
+    return File(path).exists();
   }
 
   /// A copy, since the folder may be on another volume; the original goes only
@@ -170,21 +191,22 @@ class IoStorage implements Storage {
     return file;
   }
 
-  /// Folders to try for the backup, best first.
+  /// Folders to try for the backup, best first. Throws if Android does not give
+  /// the shared storage, as it may just after the phone was switched on: there
+  /// may be a backup there that nobody has seen. The next call asks again.
   Future<List<Directory>> _folders() async => _backupFolders ??= await _findFolders();
 
   Future<List<Directory>> _findFolders() async {
     final out = <Directory>[];
-    if (Platform.isAndroid) {
-      final ext = await getExternalStorageDirectory();
-      if (ext != null) {
-        // ext is /storage/emulated/0/Android/data/<package>/files
-        final cut = ext.path.indexOf('/Android/');
-        if (cut > 0) {
-          out.add(Directory('${ext.path.substring(0, cut)}/Documents/$_backupDir'));
-        }
-        out.add(Directory('${ext.path}/backup'));
+    if (_external != null) {
+      final ext = await _external();
+      if (ext == null) throw const FileSystemException('The shared storage is not there');
+      // ext is /storage/emulated/0/Android/data/<package>/files
+      final cut = ext.path.indexOf('/Android/');
+      if (cut > 0) {
+        out.add(Directory('${ext.path.substring(0, cut)}/Documents/$_backupDir'));
       }
+      out.add(Directory('${ext.path}/backup'));
     }
     out.add(Directory((await _file('backup')).path));
     return out;
@@ -288,13 +310,15 @@ class IoStorage implements Storage {
           }
           await _replace(file, data);
           _hidden = refused;
-          _backupError = i > 0 && Platform.isAndroid
+          _backupError = i > 0 && _external != null
               ? 'The shared Documents folder could not be written, so the backup is kept in '
                   'the app folder. It will not survive uninstalling the app; use Export too.'
               : null;
           return _result(_backup = file);
         } on FileSystemException catch (e) {
-          // Try the next name.
+          // There is no room for another name either, but perhaps in the next
+          // folder.
+          if (e.osError?.errorCode == _diskFull) break;
           if (_refusals.contains(e.osError?.errorCode) && !await file.exists()) refused = file;
         }
       }
@@ -308,8 +332,10 @@ class IoStorage implements Storage {
     await file.rename((await _freeName(file.parent, 'mufradat-backup-$day')).path);
   }
 
-  BackupResult _result(File file) =>
-      BackupResult(path: file.path, savedAt: DateTime.now(), error: _backupError);
+  BackupResult _result(File file) {
+    _backupRead = file.path;
+    return BackupResult(path: file.path, savedAt: DateTime.now(), error: _backupError);
+  }
 
   /// Puts [data] in place of [file] in one step, so that a crash or a full
   /// disk half way leaves the old backup as it was.

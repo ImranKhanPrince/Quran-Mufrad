@@ -276,7 +276,7 @@ void main() {
     expect(line(DataCopy.previous), _restored);
     expect(line(DataCopy.backup), _restored);
     expect(line(DataCopy.primary, 1), 'Some of your words or notes are damaged.');
-    expect(line(DataCopy.primary), 'The backup has words or notes that are not here.');
+    expect(line(DataCopy.primary), 'The backup has changes that are not here.');
     expect(line(null), 'Your saved words could not be read.');
     for (final from in [DataCopy.primary, null]) {
       expect(

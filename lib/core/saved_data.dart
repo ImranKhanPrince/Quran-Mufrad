@@ -43,8 +43,8 @@ class RecoveryNotice {
 
   /// The copy the words were read from instead: [DataCopy.previous] or
   /// [DataCopy.backup]. [DataCopy.primary] if the save itself was fine except
-  /// for some [records], or except that the backup, now at [backupAt], was
-  /// newer and has more or, with [backupUnread], could not be read. Null if no
+  /// for some [records], or except that the backup, now at [backupAt], has
+  /// changes that are not here or, with [backupUnread], could not be read. Null if no
   /// copy could be read, so that the app started without any words.
   final DataCopy? from;
 

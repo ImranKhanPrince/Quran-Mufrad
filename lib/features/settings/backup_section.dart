@@ -37,6 +37,10 @@ const _importedBefore =
     1 => '1 record could not be read. It stays in the saved file as it is.',
     final n => '${grouped(n)} records could not be read. They stay in the saved file as they are.',
   };
+  // What was set aside may have all his words.
+  final useImport = notice.backupAt == null
+      ? 'use Import with a copy you exported'
+      : 'try Import with the old backup, or with a copy you exported';
   return switch (notice.from) {
     DataCopy.primary when notice.backupUnread => (
       title: 'The backup could not be read',
@@ -44,9 +48,8 @@ const _importedBefore =
           'missing, try Import with the old file.',
     ),
     DataCopy.primary when notice.records == 0 => (
-      title: 'The backup has words or notes that are not here',
-      text: 'It is newer than the last save. To add what it has, tap Import and pick this file. '
-          '$_importedBefore',
+      title: 'The backup has changes that are not here',
+      text: 'To add them, tap Import and pick this file. $_importedBefore',
     ),
     DataCopy.primary => (
       title: 'Some of your words or notes are damaged',
@@ -67,13 +70,11 @@ const _importedBefore =
     ),
     null when notice.backupUnread => (
       title: 'The backup could not be read',
-      text: 'The app started without it. If words are missing, use Import with a copy you '
-          'exported.',
+      text: 'The app started without it. If words are missing, $useImport.',
     ),
     null => (
       title: 'Your saved words could not be read',
-      text: 'The app started without them. If you have a copy you exported, use Import to bring '
-          'them back.',
+      text: 'The app started without them. To bring them back, $useImport.',
     ),
   };
 }

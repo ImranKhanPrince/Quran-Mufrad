@@ -360,6 +360,242 @@ void main() {
       expect(File('${documents.path}/mufradat-damaged.json').readAsStringSync(), '{"app":"mufr');
     });
 
+    test('a full disk leaves the backup of this run where it is', () async {
+      final own = Directory('${documents.path}/backup');
+      final store = await open(IoStorage(documents: documents, backupFolders: [public, own]));
+      store.collect(amana);
+      await store.flush();
+      expect(store.backup.value.written, isTrue);
+      final old = backup.readAsStringSync();
+
+      Future<void> withoutRoom(Future<void> Function() action) => IOOverrides.runZoned(
+            action,
+            createFile: (path) {
+              final file = Zone.root.run(() => File(path));
+              return path.endsWith('.tmp') ? _NoRoom(file) : file;
+            },
+          );
+      for (final lemma in [kitab, mumin]) {
+        store.collect(lemma);
+        await withoutRoom(store.flush);
+        expect(names(public), ['mufradat-backup.json']);
+        expect(backup.readAsStringSync(), old);
+        expect(names(own), isEmpty);
+        expect(store.backup.value.error, isNotNull);
+        expect(store.backup.value.written, isFalse, reason: 'it is older than the words');
+      }
+      await store.flush();
+      expect(names(public), ['mufradat-backup.json']);
+      expect(wordsIn(backup.readAsStringSync()), {amana.key, kitab.key, mumin.key});
+      expect(store.backup.value.error, isNull);
+      expect(store.backup.value.path, backup.path);
+    });
+
+    test('whether a file is there: nobody knows without the shared folder', () async {
+      final storage = IoStorage(documents: documents, external: () async => null);
+      await expectLater(storage.isThere('${public.path}/kept.json'),
+          throwsA(isA<FileSystemException>()));
+    });
+
+    test('no room in the shared folder only: the backup there is not written over', () async {
+      final own = Directory('${documents.path}/backup');
+      final store = await open(IoStorage(documents: documents, backupFolders: [public, own]));
+      store.collect(amana);
+      await store.flush();
+      final old = backup.readAsStringSync();
+      store.collect(kitab);
+      final file = _FullFile(backup, _HalfWay.fails);
+      await IOOverrides.runZoned(
+        store.flush,
+        createFile: (path) {
+          if (path == backup.path) return file;
+          final other = Zone.root.run(() => File(path));
+          return path == '${backup.path}.tmp' ? _NoRoom(other) : other;
+        },
+      );
+      expect(file.halfWay.isCompleted, isFalse);
+      expect(backup.readAsStringSync(), old);
+      expect(wordsIn(File('${own.path}/mufradat-backup.json').readAsStringSync()),
+          {amana.key, kitab.key});
+    });
+
+    test('no room for a new backup in one folder: it goes to the next, complete', () async {
+      final own = Directory('${documents.path}/backup');
+      Directory('${backup.path}.tmp').createSync(recursive: true);
+      final store = await open(IoStorage(documents: documents, backupFolders: [public, own]));
+      store.collect(amana);
+      final file = _FullFile(backup, _HalfWay.fails);
+      await IOOverrides.runZoned(
+        store.flush,
+        createFile: (path) => path == backup.path ? file : Zone.root.run(() => File(path)),
+      );
+      expect(file.halfWay.isCompleted, isTrue);
+      expect(names(public), ['mufradat-backup.json.tmp'], reason: 'half a backup is none');
+      expect(wordsIn(File('${own.path}/mufradat-backup.json').readAsStringSync()), {amana.key});
+    });
+
+    test('the old text is kept in a file of its own while the backup is written over', () async {
+      final own = Directory('${documents.path}/backup')..createSync();
+      final other = File('${own.path}/mufradat-backup.json');
+      other.writeAsStringSync(await documentOf(3));
+      final before = other.readAsStringSync();
+      now = now.add(const Duration(minutes: 1));
+      public.createSync(recursive: true);
+      backup.writeAsStringSync(await documentOf(5));
+      Directory('${backup.path}.tmp').createSync();
+      final store = await open(IoStorage(documents: documents, backupFolders: [public, own]));
+      now = now.add(const Duration(minutes: 1));
+      store.collect(repo.lemmas[20]);
+      await store.flush();
+      expect(wordsIn(backup.readAsStringSync()), hasLength(6));
+      expect(names(own), ['mufradat-backup.json'], reason: 'and is gone afterwards');
+      expect(other.readAsStringSync(), before);
+    });
+
+    test('a damaged copy that could not be moved gets nothing newer in its place', () async {
+      await study();
+      previous.writeAsStringSync('{"app":"mufr');
+      final place = storage();
+      // There is no such folder.
+      await expectLater(place.setAside(DataCopy.previous, 'gone/mufradat-damaged'),
+          throwsA(isA<FileSystemException>()));
+      await place.write('{"new":1}');
+      expect(primary.readAsStringSync(), '{"new":1}');
+      expect(previous.readAsStringSync(), '{"app":"mufr');
+
+      // It is tried again before every save.
+      Directory('${documents.path}/gone').createSync();
+      await place.write('{"new":2}');
+      expect(File('${documents.path}/gone/mufradat-damaged.json').readAsStringSync(),
+          '{"app":"mufr');
+      expect(previous.readAsStringSync(), '{"new":1}');
+    });
+
+    test('a damaged file moves to the backup folder under a name that is free', () async {
+      public.createSync(recursive: true);
+      // A file that is there and cannot be seen.
+      Link('${public.path}/bad.json').createSync('${root.path}/nowhere');
+      final bad = File('${documents.path}/bad.json')..writeAsStringSync('bad');
+      expect(await storage().makeReachable(bad.path), '${public.path}/bad-2.json');
+      expect(File('${public.path}/bad-2.json').readAsStringSync(), 'bad');
+      expect(bad.existsSync(), isFalse);
+
+      // One that cannot be copied stays, and leaves no empty file there.
+      final locked = File('${documents.path}/locked.json')..writeAsStringSync('locked');
+      Process.runSync('chmod', ['000', locked.path]);
+      expect(await storage().makeReachable(locked.path), locked.path);
+      expect(File('${public.path}/locked.json').existsSync(), isFalse);
+      expect(locked.existsSync(), isTrue);
+    });
+
+    group('on Android', () {
+      late Directory shared;
+      late File backup;
+      var ready = false;
+      setUp(() {
+        shared = Directory('${root.path}/shared')..createSync();
+        backup = File('${shared.path}/Documents/Mufradat/mufradat-backup.json');
+        ready = false;
+      });
+
+      /// The shared storage is there only once it is [ready].
+      IoStorage storage({bool throws = false}) => IoStorage(
+            documents: documents,
+            external: () async => ready
+                ? Directory('${shared.path}/Android/data/app/files')
+                : throws ? throw Exception('not mounted') : null,
+          );
+
+      for (final throws in [false, true]) {
+        test('no shared folder yet ${throws ? '(an error)' : ''}: he is told, and it is tried '
+            'again', () async {
+          final store = await open(storage(throws: throws));
+          store.dismissNotice();
+          store.collect(amana);
+          await store.flush();
+          expect(wordsIn(primary.readAsStringSync()), {amana.key});
+          expect(store.saveFailed.value, isFalse);
+          final status = store.backup.value;
+          expect(status.error, isNotNull);
+          expect((status.supported, status.path, status.written), (true, null, false));
+          expect(shared.listSync(), isEmpty);
+          expect(Directory('${documents.path}/backup').existsSync(), isFalse);
+
+          ready = true;
+          store.collect(kitab);
+          await store.flush();
+          expect(store.backup.value.path, backup.path);
+          expect(store.backup.value.error, isNull);
+          expect(store.backup.value.written, isTrue);
+          expect(wordsIn(backup.readAsStringSync()), {amana.key, kitab.key});
+          expect(store.notice.value, isNull);
+        });
+      }
+
+      test('the shared folder is off limits: he is told that the backup is elsewhere', () async {
+        ready = true;
+        File('${shared.path}/Documents').writeAsStringSync('no folder');
+        final store = await open(storage());
+        store.collect(amana);
+        await store.flush();
+        final status = store.backup.value;
+        expect(status.path, '${shared.path}/Android/data/app/files/backup/mufradat-backup.json');
+        expect(status.error, contains('is kept in the app folder'));
+        expect(status.written, isTrue);
+      });
+
+      test('the backup in it has not been seen, and is no missing one', () async {
+        ready = true;
+        final first = await open(storage());
+        repo.lemmas.take(5).forEach(first.collect);
+        await first.flush();
+        now = now.add(const Duration(minutes: 1));
+        Process.runSync('chmod', ['555', documents.path]);
+        first
+          ..collect(repo.lemmas[8])
+          ..remove(repo.lemmas[2]);
+        await first.flush();
+        Process.runSync('chmod', ['755', documents.path]);
+        expect(wordsIn(primary.readAsStringSync()), hasLength(5));
+
+        ready = false;
+        now = now.add(const Duration(minutes: 1));
+        final store = await open(storage());
+        store.collect(repo.lemmas[9]);
+        await store.flush();
+        expect(store.backup.value.error, isNotNull);
+        ready = true;
+        await store.backupNow();
+        expect(store.entries.map((e) => e.lemma),
+            unorderedEquals([for (final i in [0, 1, 3, 4, 8, 9]) repo.lemmas[i]]));
+        expect(store.notice.value, isNull);
+        expect(names(backup.parent), ['mufradat-backup.json']);
+        expect(wordsIn(backup.readAsStringSync()), hasLength(6));
+
+        // Without a save it may be the only copy.
+        primary.deleteSync();
+        previous.deleteSync();
+        ready = false;
+        final last = await open(storage());
+        expect(last.notice.value!.toJson(), {'from': null, 'backupUnread': true});
+        ready = true;
+        last.collect(repo.lemmas[30]);
+        await last.flush();
+        expect(last.collectedCount, 7);
+        expect(last.notice.value!.from, DataCopy.backup);
+      });
+
+      testWidgets('it is there a moment later: Settings knows the place', (tester) async {
+        final storage = _Shared()..locations = [null];
+        final store = await open(storage, autosave: true);
+        await tester.pump();
+        expect((store.backup.value.supported, store.backup.value.path), (true, null));
+        await tester.pump(const Duration(seconds: 2));
+        expect(store.backup.value.path, 'memory');
+        store.dispose();
+      });
+    });
+
     test('a damaged settings file costs neither words nor settings', () async {
       final first = await open(storage());
       first
@@ -574,6 +810,62 @@ void main() {
       await store.flush();
       expect(store.notice.value, isNull);
       expect(names(public), ['mufradat-backup.json']);
+    });
+
+    test('a backup of 1.0.0+2 is no news after a word is removed, whatever the clock says',
+        () async {
+      // It is dated a moment later than its save. The clock was set back, so
+      // that the next saves are only one apart.
+      final storage = MemoryStorage(await documentOf(6));
+      final at = decode(storage.data)['savedAt'] as int;
+      storage.backup = storage.data!.replaceFirst('$at', '${at + 3}');
+      now = now.subtract(const Duration(hours: 1));
+      final disk = _Shared()
+        ..data = storage.data
+        ..backup = storage.backup;
+      final store = await open(disk);
+      store.remove(repo.lemmas[2]);
+      disk.brokenBackup = true;
+      await store.flush();
+      expect(wordsIn(disk.data), hasLength(5));
+      expect(wordsIn(disk.backup), hasLength(6));
+      disk.brokenBackup = false;
+      final next = await open(disk);
+      next.collect(repo.lemmas[10]);
+      await next.flush();
+      expect(next.notice.value, isNull);
+      expect(disk.kept, isEmpty);
+      expect(wordsIn(disk.backup), hasLength(6));
+    });
+
+    test('everything replaced, and it could not be saved: he is told of the old backup',
+        () async {
+      final disk = _Shared();
+      final store = await open(disk);
+      repo.lemmas.take(5).forEach(store.collect);
+      await store.flush();
+      now = now.add(const Duration(minutes: 1));
+      disk.brokenWords = true;
+      store.collect(repo.lemmas[8]);
+      await store.flush();
+      expect(wordsIn(disk.backup), hasLength(6));
+      store.importJson(await documentOf(1), merge: false);
+      await store.flush();
+      // Only this file has the sixth word now, and the save has five.
+      expect(wordsIn(disk.kept.values.single), hasLength(6));
+      expect(store.notice.value!.backupAt, disk.kept.keys.single);
+
+      // Where that word was saved, he took it away himself.
+      now = now.add(const Duration(days: 1));
+      final other = _Shared();
+      final second = await open(other);
+      repo.lemmas.take(5).forEach(second.collect);
+      await second.flush();
+      other.brokenWords = true;
+      second.importJson(await documentOf(1), merge: false);
+      await second.flush();
+      expect(other.kept, hasLength(1));
+      expect(second.notice.value, isNull);
     });
 
     test('a backup dated in the future takes no words away', () async {
@@ -1228,8 +1520,8 @@ void main() {
         ..backup = text;
     }
 
-    /// Six words, the last of which reached only the backup.
-    Future<_Shared> ahead() async {
+    /// Six words, the last of which reached only the backup, as did [also] more.
+    Future<_Shared> ahead({int also = 0}) async {
       final storage = _Shared();
       final store = await open(storage);
       repo.lemmas.take(5).forEach(store.collect);
@@ -1237,13 +1529,14 @@ void main() {
       now = now.add(const Duration(minutes: 1));
       storage.brokenWords = true;
       store.collect(repo.lemmas[7]);
+      repo.lemmas.skip(12).take(also).forEach(store.collect);
       await store.flush();
       storage
         ..brokenWords = false
         ..log.clear();
       now = now.add(const Duration(minutes: 1));
       expect(wordsIn(storage.data), hasLength(5));
-      expect(wordsIn(storage.backup), hasLength(6));
+      expect(wordsIn(storage.backup), hasLength(6 + also));
       return storage;
     }
 
@@ -1358,6 +1651,56 @@ void main() {
       }
     });
 
+    testWidgets('the save is lost and the clock was set back: no later save is taken for it',
+        (tester) async {
+      final storage = _Shared();
+      var store = await open(storage);
+      store.collect(repo.lemmas[0]);
+      await store.flush();
+      now = now.subtract(const Duration(hours: 1));
+      store.collect(repo.lemmas[1]);
+      await store.flush();
+      // Only the backup gets this one: it follows the save that will be lost.
+      storage.brokenWords = true;
+      store.collect(repo.lemmas[2]);
+      await store.flush();
+      storage
+        ..brokenWords = false
+        ..data = storage.data!.substring(0, 20)
+        ..stuckFor('read');
+      final opening = open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 13));
+      store = await opening;
+      expect(store.entries, hasLength(1));
+      repo.lemmas.skip(10).take(3).forEach(store.collect);
+      await tester.pump(const Duration(seconds: 10));
+      expect(wordsIn(storage.data), hasLength(4));
+      store.dispose();
+      storage.takes.clear();
+      store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.entries.map((e) => e.lemma),
+          unorderedEquals([for (final i in [0, 1, 2, 10, 11, 12]) repo.lemmas[i]]));
+      expect(storage.kept.keys, everyElement(contains('damaged')));
+      store.dispose();
+    });
+
+    testWidgets('words taken from the backup and words removed: the backup has no more',
+        (tester) async {
+      final storage = await ahead(also: 4);
+      storage.takes['read'] = [const Duration(seconds: 3)];
+      final store = await open(storage, autosave: true);
+      for (var i = 0; i < 4; i++) {
+        store.remove(repo.lemmas[i]);
+      }
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.entries, hasLength(6));
+      expect(storage.kept, isEmpty);
+      expect(store.notice.value, isNull);
+      expect(wordsIn(storage.backup), hasLength(6));
+      store.dispose();
+    });
+
     testWidgets('a slow look at a newer backup of unknown origin: he is told', (tester) async {
       final storage = await saved(5);
       now = now.add(const Duration(minutes: 1));
@@ -1372,25 +1715,154 @@ void main() {
       store.dispose();
     });
 
-    testWidgets('killed before a slow look has ended: the next start tells him', (tester) async {
-      final storage = await ahead();
-      final newer = storage.backup;
+    /// A run in which the backup cannot be seen, with [change] made in it.
+    Future<void> blind(
+      WidgetTester tester,
+      _Shared storage,
+      void Function(UserStore store) change,
+    ) async {
+      now = now.add(const Duration(minutes: 1));
       storage.stuckFor('read');
       final store = await open(storage, autosave: true);
-      store.collect(repo.lemmas[20]);
+      change(store);
       await tester.pump(const Duration(seconds: 10));
-      expect(wordsIn(storage.data), hasLength(6));
       store.dispose();
-
-      // Once more, with other words again.
-      now = now.add(const Duration(minutes: 1));
-      final second = await open(storage, autosave: true);
-      second.collect(repo.lemmas[21]);
-      await tester.pump(const Duration(seconds: 10));
-      second.dispose();
-
       storage.takes.clear();
       now = now.add(const Duration(minutes: 1));
+    }
+
+    testWidgets('a folder that never answers does not make the save grow for ever',
+        (tester) async {
+      final storage = await ahead();
+      for (var i = 0; i < 40; i++) {
+        await blind(tester, storage, (store) => store.collect(repo.lemmas[10 + i]));
+      }
+      final document = jsonDecode(storage.data!) as Map<String, dynamic>;
+      expect(document['words'], hasLength(45));
+      expect(document['unseen'], hasLength(30));
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.entries, hasLength(46), reason: 'also the one only the backup had');
+      expect(wordsIn(storage.backup), hasLength(46));
+      store.collect(repo.lemmas[60]);
+      await tester.pump(const Duration(minutes: 2));
+      expect(jsonDecode(storage.data!), isNot(contains('unseen')));
+      expect(storage.kept, isEmpty);
+      expect(store.notice.value, isNull);
+      store.dispose();
+    });
+
+    testWidgets('put together, then everything replaced, and nothing could be saved',
+        (tester) async {
+      final storage = await ahead();
+      await blind(tester, storage, (store) => store.collect(repo.lemmas[20]));
+      storage.brokenWords = true;
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 5));
+      expect(store.entries, hasLength(7));
+      store.importJson(await documentOf(1), merge: false);
+      await tester.pump(const Duration(minutes: 1));
+      // The save has six words and does not know the seventh.
+      expect(wordsIn(storage.data), hasLength(6));
+      expect(wordsIn(storage.kept.values.single), contains(repo.lemmas[7].key));
+      expect(store.notice.value!.backupAt, storage.kept.keys.single);
+      store.dispose();
+    });
+
+    testWidgets('everything replaced before the backup was seen: the next start puts nothing back',
+        (tester) async {
+      final storage = await ahead();
+      final file = await documentOf(1);
+      await blind(tester, storage, (store) => store.importJson(file, merge: false));
+      final newer = storage.backup;
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.entries.single.lemma, repo.lemmas[0]);
+      expect(storage.kept.values, [newer]);
+      expect(store.notice.value!.backupAt, storage.kept.keys.single);
+      store.dispose();
+    });
+
+    testWidgets('the backup is imported by hand before it answers: it has no more',
+        (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      storage.takes['read'] = [const Duration(seconds: 6)];
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 2));
+      store.importJson(newer);
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.entries, hasLength(8));
+      expect(store.notice.value, isNull);
+      expect(storage.kept, isEmpty);
+      store.dispose();
+    });
+
+    testWidgets('killed before a slow look has ended: later starts put both together',
+        (tester) async {
+      final storage = await ahead();
+      final root = repo.rootOf(amana)!;
+      // What only the backup has: a word (7), a removal, and notes.
+      await tester.runAsync(() async {
+        final store = await open(storage);
+        store
+          ..setNote(repo.lemmas[3], 'old')
+          ..setRootNote(root, 'old')
+          ..setFamilyNote(4, 'old');
+        await store.flush();
+        now = now.add(const Duration(minutes: 1));
+        storage.brokenWords = true;
+        store
+          ..remove(repo.lemmas[2])
+          ..setNote(repo.lemmas[3], 'only in the backup')
+          ..setRootNote(root, 'safety')
+          ..setFamilyNote(4, 'to cause');
+        await store.flush();
+        storage.brokenWords = false;
+      });
+      final had = decode(storage.data)['words'] as Map;
+      expect(had, contains(repo.lemmas[2].key));
+
+      await blind(tester, storage, (store) {
+        store
+          ..collect(repo.lemmas[20])
+          ..remove(repo.lemmas[1])
+          ..setFamilyNote(3, 'mine');
+      });
+      await blind(tester, storage, (store) {
+        final undone = store.entryOf(repo.lemmas[0]);
+        store
+          ..collect(repo.lemmas[21])
+          ..remove(repo.lemmas[0])
+          ..restore(repo.lemmas[0], undone)
+          ..setRootNote(repo.rootOf(kitab)!, 'mine')
+          ..remove(repo.lemmas[20]);
+      });
+      expect(decode(storage.data)['unseen'], hasLength(2));
+
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(next.entries.map((e) => e.lemma),
+          unorderedEquals([for (final i in [0, 3, 4, 7, 21]) repo.lemmas[i]]));
+      expect(next.entryOf(repo.lemmas[3])!.note, 'only in the backup');
+      expect(next.rootNote(root), 'safety');
+      expect(next.rootNote(repo.rootOf(kitab)!), 'mine');
+      expect((next.familyNote(3), next.familyNote(4)), ('mine', 'to cause'));
+      expect(next.notice.value, isNull, reason: 'nothing is missing');
+      expect(storage.kept, isEmpty);
+      expect(decode(storage.data), isNot(contains('unseen')));
+      next.dispose();
+    });
+
+    testWidgets('killed before a slow look at a backup of unknown origin: he is told, once',
+        (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      for (final n in [20, 21]) {
+        await blind(tester, storage, (store) => store.collect(repo.lemmas[n]));
+      }
       final next = await open(storage, autosave: true);
       await tester.pump(const Duration(minutes: 2));
       expect(next.collectedCount, 7);
@@ -1405,6 +1877,393 @@ void main() {
       expect(last.notice.value, isNull, reason: 'once');
       expect(storage.kept, hasLength(1));
       last.dispose();
+    });
+
+    testWidgets('seen, and killed before it is set aside: it is still news', (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      now = now.add(const Duration(minutes: 1));
+      final store = await open(storage, autosave: true);
+      store.collect(repo.lemmas[20]);
+      await tester.pump(const Duration(seconds: 5));
+      expect(wordsIn(storage.data), hasLength(6));
+      store.dispose();
+      now = now.add(const Duration(minutes: 1));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(storage.kept.values, [newer]);
+      expect(next.notice.value!.backupAt, isNotNull);
+      next.dispose();
+    });
+
+    testWidgets('a removal that only the backup has outlives a start that did not see it',
+        (tester) async {
+      final storage = await saved(5);
+      await tester.runAsync(() async {
+        final store = await open(storage);
+        now = now.add(const Duration(minutes: 1));
+        storage.brokenWords = true;
+        store.remove(repo.lemmas[2]);
+        await store.flush();
+        storage.brokenWords = false;
+      });
+      expect(wordsIn(storage.data), hasLength(5));
+      expect(wordsIn(storage.backup), hasLength(4));
+      await blind(tester, storage, (store) => store.collect(repo.lemmas[20]));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(next.entryOf(repo.lemmas[2]), isNull, reason: 'he removed it');
+      expect(next.collectedCount, 5);
+      expect(next.notice.value, isNull);
+      next.dispose();
+    });
+
+    testWidgets('a word removed while the folder is slow is no news in a sound backup',
+        (tester) async {
+      final storage = await saved(5);
+      // The folder is slow. A word is collected at once, and all ends well.
+      storage.takes['read'] = [const Duration(seconds: 4)];
+      now = now.add(const Duration(minutes: 1));
+      final first = await open(storage, autosave: true);
+      first.collect(repo.lemmas[10]);
+      await tester.pump(const Duration(minutes: 1));
+      first.dispose();
+      expect(wordsIn(storage.backup), hasLength(6));
+      expect(decode(storage.data), contains('unseen'));
+      await blind(tester, storage, (store) => store.remove(repo.lemmas[2]));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(next.collectedCount, 5);
+      expect(next.notice.value, isNull);
+      expect(storage.kept, isEmpty);
+      expect(wordsIn(storage.backup), hasLength(5));
+      next.dispose();
+    });
+
+    testWidgets('nor in one of 1.0.0+2, which is dated a moment later', (tester) async {
+      final storage = await saved(5);
+      final at = decode(storage.data)['savedAt'] as int;
+      storage.backup = storage.data!.replaceFirst('$at', '${at + 3}');
+      await blind(tester, storage, (store) => store.remove(repo.lemmas[2]));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(next.collectedCount, 4);
+      expect(next.notice.value, isNull);
+      expect(storage.kept, isEmpty);
+      next.dispose();
+    });
+
+    testWidgets('what a save says of the past is unreadable: the backup is not dropped',
+        (tester) async {
+      for (final past in ['[7]', '[{"savedAt":1,"words":{"${amana.key}":3}}]', '"x"']) {
+        final storage = await saved(5);
+        now = now.add(const Duration(minutes: 1));
+        final newer = storage.backup = await documentOf(8);
+        await blind(tester, storage, (store) => store.collect(repo.lemmas[20]));
+        final document = decode(storage.data)..['unseen'] = jsonDecode(past);
+        storage.data = jsonEncode(document);
+        final next = await open(storage, autosave: true);
+        await tester.pump(const Duration(minutes: 1));
+        expect(next.collectedCount, 6);
+        expect(storage.kept.values, [newer], reason: past);
+        expect(next.notice.value!.backupAt, isNotNull);
+        next.dispose();
+      }
+    });
+
+    testWidgets('killed just after the backup was moved: the next start tells him',
+        (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      // It is moved, and the call never returns.
+      storage
+        ..stuckFor('aside')
+        ..first.add('aside');
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.kept.values, [newer]);
+      expect(store.notice.value, isNull);
+      store.dispose();
+
+      // The first start after that cannot find out, and the next one can.
+      storage
+        ..takes.clear()
+        ..stuckFor('there');
+      final blind = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(blind.notice.value, isNull);
+      expect(wordsIn(storage.backup), hasLength(5), reason: 'the backup does not wait for it');
+      blind.dispose();
+      storage.takes.clear();
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 2));
+      expect(next.notice.value!.toJson(),
+          {'from': 'primary', 'backupAt': 'mufradat-backup-2026-01-01.json'});
+      next.dismissNotice();
+      await tester.pump(const Duration(minutes: 1));
+      next.dispose();
+      final last = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(last.notice.value, isNull, reason: 'once');
+      last.dispose();
+    });
+
+    testWidgets('killed just before the backup is moved: nothing is said until it is',
+        (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      storage.stuckFor('aside');
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(jsonDecode(storage.settings!), contains('moving'));
+      store.dispose();
+
+      storage.takes.clear();
+      now = now.add(const Duration(days: 1));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(next.notice.value, isNull);
+      expect(jsonDecode(storage.settings!), isNot(contains('moving')));
+      expect(storage.kept, isEmpty);
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.kept, {'mufradat-backup-2026-01-02.json': newer});
+      expect(next.notice.value!.backupAt, 'mufradat-backup-2026-01-02.json');
+      next.dispose();
+    });
+
+    testWidgets('a second backup is not moved before the first move is known',
+        (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final first = storage.backup = await documentOf(8);
+      storage
+        ..stuckFor('aside')
+        ..first.add('aside');
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.kept.values, [first]);
+      store.dispose();
+
+      now = now.add(const Duration(minutes: 1));
+      final second = storage.backup = await documentOf(9);
+      storage
+        ..takes.clear()
+        ..stuckFor('there');
+      final blind = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.backup, second);
+      expect(blind.backup.value.error, isNotNull);
+      blind.dispose();
+
+      storage.takes.clear();
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 2));
+      expect(next.notice.value!.backupAt, 'mufradat-backup-2026-01-01.json');
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.kept.values, [first, second]);
+      next.dispose();
+    });
+
+    test('moved, although the call says it failed: he is told all the same', () async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      storage
+        ..backup = await documentOf(8)
+        ..failsAfter = true;
+      final store = await open(storage);
+      await store.flush();
+      expect(storage.kept, hasLength(1));
+      expect(store.notice.value, isNull);
+      expect(store.backup.value.error, isNotNull);
+      storage.failsAfter = false;
+      await store.flush();
+      expect(store.notice.value!.backupAt, storage.kept.keys.single);
+      expect(wordsIn(storage.backup), hasLength(5));
+    });
+
+    testWidgets('everything replaced: a backup that comes late brings nothing back',
+        (tester) async {
+      final file = await documentOf(1);
+      final late = await documentOf(6);
+      now = now.add(const Duration(minutes: 1));
+      for (final killed in [false, true]) {
+        final storage = _Shared()
+          ..backup = late
+          ..takes['read'] = [null, if (killed) null else const Duration(seconds: 9)];
+        UserStore? opened;
+        unawaited(open(storage, autosave: true).then((s) => opened = s));
+        await tester.pump(const Duration(seconds: 13));
+        var store = opened!;
+        expect(store.collectedCount, 0);
+        store.importJson(file, merge: false);
+        await tester.pump(const Duration(seconds: 15));
+        if (killed) {
+          store.dispose();
+          storage.takes.clear();
+          now = now.add(const Duration(minutes: 1));
+          store = await open(storage, autosave: true);
+        }
+        await tester.pump(const Duration(minutes: 2));
+        expect(store.collectedCount, 1);
+        expect(storage.kept.values, [late], reason: 'it may have been a mistake');
+        expect(wordsIn(storage.data), hasLength(1));
+        store.dispose();
+      }
+    });
+
+    testWidgets('a late backup that is older than what was taken changes nothing',
+        (tester) async {
+      final old = await documentOf(6);
+      now = now.add(const Duration(minutes: 1));
+      final storage = _Shared()
+        ..data = '{"app":"mufr'
+        ..previous = await documentOf(4)
+        ..backup = old
+        ..takes['read'] = [null];
+      UserStore? store;
+      unawaited(open(storage, autosave: true).then((s) => store = s));
+      await tester.pump(const Duration(seconds: 13));
+      await tester.pump(const Duration(minutes: 1));
+      expect(store!.collectedCount, 4, reason: 'he removed two');
+      expect(store!.notice.value!.from, DataCopy.previous);
+      expect(wordsIn(storage.data), hasLength(4));
+      store!.dispose();
+    });
+
+    testWidgets('the words of a start without a backup join it at a later start',
+        (tester) async {
+      final storage = _Shared()
+        ..backup = await documentOf(6)
+        ..stuckFor('read');
+      now = now.add(const Duration(minutes: 1));
+      UserStore? store;
+      unawaited(open(storage, autosave: true).then((s) => store = s));
+      await tester.pump(const Duration(seconds: 13));
+      store!.collect(repo.lemmas[30]);
+      await tester.pump(const Duration(seconds: 15));
+      store!.dispose();
+      expect(wordsIn(storage.data), hasLength(1));
+      storage.takes.clear();
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 1));
+      expect(next.collectedCount, 7);
+      expect(next.notice.value!.toJson(), {'from': 'backup'});
+      expect(storage.kept, isEmpty);
+      next.dispose();
+    });
+
+    testWidgets('a look that never returns is given up, and the next one works', (tester) async {
+      final storage = await saved(5);
+      storage.takes['read'] = [null];
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 12));
+      expect(store.backup.value.error, isNull, reason: 'nothing is waited for any more');
+      store.collect(repo.lemmas[10]);
+      await tester.pump(const Duration(minutes: 1));
+      expect(wordsIn(storage.backup), hasLength(6));
+      expect(storage.kept, isEmpty);
+      store.dispose();
+    });
+
+    test('a backup that was set aside is not looked at again', () async {
+      final storage = await saved(5)
+        ..badReads = 9;
+      final store = await open(storage);
+      await store.flush();
+      expect(storage.kept, hasLength(1));
+      storage
+        ..badReads = 0
+        ..reads = 0;
+      store.collect(repo.lemmas[10]);
+      await store.flush();
+      expect(storage.reads, 0);
+      expect(store.notice.value!.backupUnread, isTrue);
+    });
+
+    test('the last session comes along with the words of the backup', () async {
+      final storage = await saved(5);
+      final store = await open(storage);
+      storage.brokenWords = true;
+      SessionStats session(int at) => SessionStats(
+            words: 9, rootKnown: 7, rootOf: 9, familyKnown: 3, familyOf: 6,
+            meaningKnown: 8, meaningOf: 9, at: at,
+          );
+      now = now.add(const Duration(minutes: 1));
+      store.saveSession(session(5));
+      await store.flush();
+      storage.brokenWords = false;
+      now = now.add(const Duration(minutes: 1));
+      final next = await open(storage);
+      expect(next.lastSession, isNull);
+      await next.flush();
+      expect(next.lastSession!.at, 5);
+    });
+
+    test('a newer notice about the backup takes the place of an older one', () async {
+      final storage = await saved(5)
+        ..badReads = 9;
+      final store = await open(storage);
+      await store.flush();
+      expect(store.notice.value!.backupUnread, isTrue);
+      storage.badReads = 0;
+      now = now.add(const Duration(days: 1));
+      storage.backup = await documentOf(8);
+      final next = await open(storage);
+      await next.flush();
+      expect(next.notice.value!.toJson(),
+          {'from': 'primary', 'backupAt': 'mufradat-backup-2026-01-02.json'});
+    });
+
+    testWidgets('where the backup goes is found out late', (tester) async {
+      // Meanwhile it was set aside and the next one is on its way.
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      storage
+        ..backup = await documentOf(8)
+        ..stuckFor('backup');
+      final place = storage.location = Completer<String?>();
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 35));
+      expect(storage.kept, hasLength(1));
+      place.complete('/somewhere');
+      await tester.pump();
+      expect((store.backup.value.path, store.backup.value.written), ('/somewhere', false));
+      await tester.pump(const Duration(seconds: 10));
+      store.dispose();
+
+      // Meanwhile writing it failed.
+      final second = await saved(5)
+        ..brokenBackup = true;
+      final other = second.location = Completer<String?>();
+      final next = await open(second);
+      next.collect(repo.lemmas[10]);
+      await tester.runAsync(next.flush);
+      final error = next.backup.value.error;
+      expect(error, isNotNull);
+      other.complete('/somewhere');
+      await tester.pump();
+      expect((next.backup.value.path, next.backup.value.error), ('/somewhere', error));
+    });
+
+    test('the only copy could not be read for a while: he is told where it is', () async {
+      final storage = _Shared()
+        ..backup = await documentOf(50)
+        ..badReads = 3;
+      final store = await open(storage);
+      store.collect(repo.lemmas[60]);
+      await store.flush();
+      expect(wordsIn(storage.kept.values.single), hasLength(50));
+      expect(store.notice.value!.toJson(), {
+        'from': null,
+        'backupAt': storage.kept.keys.single,
+        'backupUnread': true,
+      });
+      store.importJson(storage.kept.values.single);
+      expect(store.collectedCount, 51);
+      expect(store.notice.value, isNull);
     });
 
     test('a backup that cannot be read at first is looked at again', () async {
@@ -1505,9 +2364,37 @@ void main() {
         expect(wordsIn(storage.backup), hasLength(7));
         expect(store!.notice.value!.from, DataCopy.backup);
         expect(store!.notice.value!.backupAt, isNull);
+        expect(jsonDecode(storage.settings!)['notice'], store!.notice.value!.toJson());
         expect(storage.kept, hasLength(data == null ? 0 : 1));
         store!.dispose();
       }
+    });
+
+    testWidgets('a late backup is taken, and damage in the save is still told', (tester) async {
+      final storage = await ahead()
+        ..stuckFor('read');
+      storage
+        ..previous = storage.data
+        ..data = '{"app":"mufr';
+      final opening = open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 13));
+      final store = await opening;
+      store.collect(repo.lemmas[20]);
+      await tester.pump(const Duration(seconds: 10));
+      store.dispose();
+      final document = jsonDecode(storage.data!) as Map<String, dynamic>;
+      (document['words'] as Map<String, dynamic>)[repo.lemmas[20].key] = 'broken';
+      storage
+        ..data = jsonEncode(document)
+        ..settings = null
+        ..takes.clear();
+      now = now.add(const Duration(minutes: 1));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(next.entries, hasLength(6), reason: 'five, and the one only the backup had');
+      expect(next.notice.value!.from, DataCopy.primary);
+      expect(next.notice.value!.records, 1);
+      next.dispose();
     });
 
     testWidgets('no backup after all: nothing is said to be wrong', (tester) async {
@@ -1794,6 +2681,7 @@ class _Recorder extends MemoryStorage {
   bool slow = false;
   bool broken = false;
   bool brokenWords = false;
+  bool brokenBackup = false;
 
   /// [setAside] does not work.
   bool stuck = false;
@@ -1808,7 +2696,9 @@ class _Recorder extends MemoryStorage {
     mostAtOnce = math.max(mostAtOnce, running);
     try {
       if (slow) await Future<void>.delayed(const Duration(milliseconds: 5));
-      if (broken || (brokenWords && what == 'words')) throw Exception('no space');
+      if (broken || (brokenWords && what == 'words') || (brokenBackup && what == 'backup')) {
+        throw Exception('no space');
+      }
       await write();
       log.add(what);
     } finally {
@@ -1847,8 +2737,18 @@ class _Shared extends _Recorder {
   /// back. After those they answer at once.
   final Map<String, List<Duration?>> takes = {};
 
+  /// The kinds of calls that do their work first and take their time then.
+  final Set<String> first = {};
+
   /// The next reads of the backup that fail.
   int badReads = 0;
+  int reads = 0;
+
+  /// [setAside] moves the backup and fails all the same.
+  bool failsAfter = false;
+
+  /// What the next calls of [backupLocation] answer; null for an error.
+  List<String?> locations = [];
 
   /// The most calls that may change something there and were under way at the
   /// same time.
@@ -1858,25 +2758,40 @@ class _Shared extends _Recorder {
   void stuckFor(String kind) => takes[kind] = List.filled(99, null, growable: true);
 
   Future<T> _after<T>(String kind, Future<T> Function() call) async {
-    final writes = kind != 'read' && kind != 'earlier';
+    final writes = kind == 'backup' || kind == 'aside';
     if (writes) mostInFolder = math.max(mostInFolder, ++_inFolder);
+    final done = first.contains(kind) ? await call() : null;
     if (takes[kind] case final List<Duration?> next when next.isNotEmpty) {
       final time = next.removeAt(0);
       await (time == null ? Completer<void>().future : Future<void>.delayed(time));
     }
     if (writes) _inFolder--;
-    return call();
+    return first.contains(kind) ? done as T : call();
   }
 
   @override
   Future<String?> read([DataCopy copy = DataCopy.primary]) => copy != DataCopy.backup
       ? super.read(copy)
-      : _after('read', () => badReads-- > 0 ? throw Exception('no answer') : super.read(copy));
+      : _after('read', () {
+          reads++;
+          return badReads-- > 0 ? throw Exception('no answer') : super.read(copy);
+        });
 
   @override
   Future<String?> setAside(DataCopy copy, String name) => copy != DataCopy.backup
       ? super.setAside(copy, name)
-      : _after('aside', () => super.setAside(copy, name));
+      : _after('aside', () async {
+          final path = await super.setAside(copy, name);
+          return failsAfter ? throw Exception('no answer') : path;
+        });
+
+  @override
+  Future<bool> isThere(String path) => _after('there', () => super.isThere(path));
+
+  @override
+  Future<String?> backupLocation() async => locations.isEmpty
+      ? super.backupLocation()
+      : locations.removeAt(0) ?? (throw Exception('not there yet'));
 
   @override
   Future<BackupResult?> writeBackup(String data) =>
@@ -1884,6 +2799,33 @@ class _Shared extends _Recorder {
 
   @override
   Future<String?> earlierBackup() => _after('earlier', super.earlierBackup);
+}
+
+/// A file on a disk that is full: writing it ends after a few letters.
+class _NoRoom implements File {
+  _NoRoom(this.file);
+
+  final File file;
+
+  @override
+  String get path => file.path;
+  @override
+  Future<bool> exists() => file.exists();
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) => file.delete();
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) async {
+    file.writeAsStringSync(contents.substring(0, 9)); // the start still finds room
+    throw FileSystemException('full', path, const OSError('No space left', 28));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A shared folder in which nothing new can be made: the call never returns.
@@ -1927,6 +2869,8 @@ class _FullFile implements File {
   Directory get parent => file.parent;
   @override
   Future<bool> exists() => file.exists();
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) => file.delete();
   @override
   Future<int> length() => file.length();
   @override

@@ -74,6 +74,12 @@ class WebStorage implements Storage {
   }
 
   @override
+  Future<String?> placeAside(DataCopy copy, String name) async => null;
+
+  @override
+  Future<bool> isThere(String path) async => _get(path) != null;
+
+  @override
   Future<String> makeReachable(String path) async => path;
 
   @override

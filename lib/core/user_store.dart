@@ -462,13 +462,22 @@ class UserStore {
     final words = saved.words;
     var notice = saved.notice;
     var damaged = false;
-    if (words != null) {
+    if (words == null) {
+      _past = [_Past(_Content()..savedAt = -1, missed: saved.backupUnread)];
+    } else {
       final content = _Content.of(repo, words);
       _replaceWords(content);
-      _loaded = content;
-      _loadedAt = _savedAt = content.savedAt;
-      _unseen = content.unseen ?? content.savedAt;
-      if (!saved.recovered) _startedAt = _primaryAt = content.savedAt;
+      _past = [...content.past, _Past(content, missed: saved.backupUnread)];
+      // The first one says how old a backup must be to have nothing new.
+      if (_past.length > _pastLimit) _past.removeAt(1);
+      _savedAt = content.savedAt;
+      if (saved.recovered) {
+        // With a clock that was set back, the lost save was only a little later
+        // than this copy. No other save may get its time: a backup may name it.
+        _savedAt += 1000;
+      } else {
+        _primaryAt = content.savedAt;
+      }
       _settings.value = _sane(content.settings);
       if (content.damaged > 0) {
         damaged = true;
@@ -483,12 +492,12 @@ class UserStore {
       _settings.value = _sane(Settings._fromJson(own['settings']));
       notice ??= RecoveryNotice.fromJson(own['notice']);
       _earlierDone = _as(own['earlierDone']);
+      _moving = RecoveryNotice.fromJson(own['moving']);
     }
     _notice.value = notice;
     _wordsAtStart = _wordCount;
     // It may still have what is damaged here.
     _keepBackup = damaged;
-    _backupMissed = saved.backupUnread;
 
     // Put things right on disk soon.
     if (saved.recovered || damaged) _scheduleSave();
@@ -507,15 +516,17 @@ class UserStore {
     _locateBackup();
   }
 
-  /// Finds out where the backup goes, for Settings. Nothing waits for it.
+  /// Finds out where the backup goes, for Settings. Nothing waits for it. If
+  /// nobody can say it now, the first look at the backup asks again.
   Future<void> _locateBackup() async {
     final before = _backup.value;
-    BackupStatus status;
+    final BackupStatus status;
     try {
       final path = await _storage.backupLocation();
       status = BackupStatus(supported: path != null, path: path, written: _backupThere);
-    } catch (_) {
-      status = const BackupStatus(supported: false);
+    } catch (e) {
+      debugPrint('Mufradat: the place of the backup is not known: $e');
+      return;
     }
     final now = _backup.value;
     if (identical(now, before)) {
@@ -856,7 +867,6 @@ class UserStore {
   Timer? _backupTimer;
   Timer? _retryTimer;
   Timer? _lookTimer;
-  Timer? _slowTimer;
   bool _disposed = false;
   StreamSubscription<ChangedElsewhere>? _elsewhere;
 
@@ -892,25 +902,22 @@ class UserStore {
   int _savedAt = 0;
   bool _savedAtStale = false;
 
+  /// The `savedAt` of the backup that was read. What is written from then on
+  /// gets a later one, or this backup would be news again to the next start.
+  int _backupAt = 0;
+
   /// The `savedAt` of the app's own copy as it is in the storage. Null if
   /// there is none that can be read.
   int? _primaryAt;
 
-  /// [_primaryAt] at the start.
-  int? _startedAt;
+  /// A shared folder that never answers must not make every save longer.
+  static const _pastLimit = 30;
 
-  /// What the store started from, until the backup has been seen.
-  _Content? _loaded;
-  int _loadedAt = 0;
-
-  /// The `savedAt` of the last save whose words came from a start that saw the
-  /// backup. A backup that is newer than this may have changes that no save
-  /// has, even if the save at hand is newer still.
-  int _unseen = 0;
-
-  /// The start wanted to read the backup and could not: it would have been
-  /// taken if it is newer than what the store started from.
-  bool _backupMissed = false;
+  /// What the words were at every start since the backup was last seen, the
+  /// start of this run last. A backup that is not older than the first of them
+  /// may have changes that no save has. Empty once it has been seen and has
+  /// nothing more, or has been set aside.
+  List<_Past> _past = [];
 
   /// The first look at the backup has begun, and completes this when it is
   /// over, whether or not the backup could be read. See [_lookAtBackup].
@@ -922,6 +929,8 @@ class UserStore {
   bool _seen = false;
   bool _backupThere = false;
 
+  /// How many words this store has known: at the start, or in a backup that
+  /// was merged.
   int _wordsAtStart = 0;
   bool _backupChecked = false;
 
@@ -929,6 +938,11 @@ class UserStore {
   /// if it was not [_seen]; with [_backupHasMore] the user must hear of it.
   bool _keepBackup = false;
   bool _backupHasMore = false;
+
+  /// What to tell once the backup has been moved to `backupAt`. It is saved
+  /// before the move, so that the next start can tell it if this run ends
+  /// first. See [_finishMove].
+  RecoveryNotice? _moving;
 
   /// The last earlier backup that is done with, and whether something was
   /// imported in this run, which settles one that is found later.
@@ -1066,19 +1080,17 @@ class UserStore {
 
   /// Tells Settings while [step] takes too long.
   Future<void> _watched(Future<void> Function() step) async {
-    String? before;
-    _slowTimer = Timer(_slowAfter, () {
+    final slow = Timer(_slowAfter, () {
       final status = _backup.value;
-      before = status.error;
       _backup.value = status._with(written: status.written, error: _slowError);
     });
     try {
       await step();
     } finally {
-      _slowTimer?.cancel();
+      slow.cancel();
       final status = _backup.value;
       if (status.error == _slowError) {
-        _backup.value = status._with(written: status.written, error: before);
+        _backup.value = status._with(written: status.written, error: null);
       }
     }
   }
@@ -1088,7 +1100,7 @@ class UserStore {
       await _takeChanged();
       if (!_wordsDirty) return;
       _wordsDirty = false;
-      final document = _document(unseen: _seen && !_backupHasMore ? null : _unseen);
+      final document = _document(past: _past);
       final savedAt = _savedAt;
       await _storage.write(document);
       _primaryAt = savedAt;
@@ -1110,6 +1122,7 @@ class UserStore {
         'savedAt': _now,
         'settings': _settings.value._toJson(),
         if (_notice.value case final notice?) 'notice': notice.toJson(),
+        if (_moving case final notice?) 'moving': notice.toJson(),
         if (_earlierDone != null) 'earlierDone': _earlierDone,
       }));
       _settingsFailed = false;
@@ -1165,7 +1178,7 @@ class UserStore {
       debugPrint('Mufradat: backup failed: $e');
       _backupDirty = true;
       _backup.value = _backup.value._with(
-        written: _backupThere,
+        written: false, // or older than the words
         error: 'The backup file could not be written. Use Export to save a copy.',
       );
     }
@@ -1181,11 +1194,13 @@ class UserStore {
     _firstLook.complete();
     _earlierDue = true;
     final status = _backup.value;
-    if (_backupThere) {
-      if (status.path != null) _backup.value = status._with(written: true, error: status.error);
-    } else if (status.supported && !(_seen && isEmpty)) {
-      _scheduleBackup();
+    if (status.path == null) {
+      if (status.supported) unawaited(_locateBackup());
+    } else if (_backupThere) {
+      _backup.value = status._with(written: true, error: status.error);
     }
+    if (!_backupThere && status.supported) _scheduleBackup();
+    await _finishMove();
   }
 
   /// Reads the backup and decides about it, however long after the start that
@@ -1200,7 +1215,7 @@ class UserStore {
         dismissNotice(); // there is none, so nothing was wrong at the start
       }
       _seen = true;
-      _loaded = null;
+      if (!_backupHasMore) _past = [];
     } catch (e) {
       debugPrint('Mufradat: the backup is unreadable: $e');
     }
@@ -1209,47 +1224,65 @@ class UserStore {
   /// Whether the backup with this [text] needs no writing; takes over what it
   /// has. Throws [FormatException] if it is damaged.
   ///
-  /// If the backup follows the very save the store started from ([_startedAt],
-  /// see [_document]), the changes it has are put together with those made
-  /// since. So they are if the start would have taken it, had it been readable
-  /// in time. One that is newer for no known reason might bring back words that
-  /// the user has removed: it is kept, and he is told.
+  /// If it is known which of the [_past] states the backup follows, the changes
+  /// it has are put together with those made since. One that is newer for no
+  /// known reason might bring back words that the user has removed: if it has
+  /// anything that never was here, it is kept, and he is told.
   bool _isUpToDate(String text) {
+    final loaded = _past.last.words;
     // Nearly always: the two are written with the same words.
-    if (savedAtOf(text) == _loadedAt) return true;
+    if (_past.length == 1 && savedAtOf(text) == loaded.savedAt) return true;
     final backup = _Content.of(repo, decodeDocument(text));
-    final loaded = _loaded;
-    final follows = loaded != null && backup.after != null && backup.after == _startedAt;
-    final missed = _backupMissed && (loaded == null || backup.savedAt > _loadedAt);
-    if (follows || missed) {
-      _merge(backup, base: loaded ?? _Content());
+    _backupAt = backup.savedAt;
+    if (_followedBy(backup) case final base?) {
+      _merge(backup, base: base.words);
+      _wordsAtStart = math.max(_wordsAtStart, backup.count);
       _takeSession(backup);
       _refresh();
       _scheduleSave();
-      if (_notice.value case final notice? when missed) {
+      if (_notice.value case final notice?
+          when base.missed && notice.from != DataCopy.primary) {
         _tell(RecoveryNotice(
           from: DataCopy.backup,
           keptAt: notice.keptAt,
+          backupAt: notice.backupAt,
           records: backup.damaged,
         ));
       }
       return true;
     }
-    if (backup.savedAt < _loadedAt && backup.savedAt <= _unseen) return false;
-    final start = loaded ?? _Content();
-    if (backup.hasMoreThan(start)) {
+    if (backup.savedAt <= _past.first.words.savedAt) return false;
+    if (backup.hasMoreThan([_present, for (final past in _past) past.words])) {
       _backupHasMore = true;
       return false;
     }
-    return backup.savedAt >= _loadedAt && !start.hasMoreThan(backup);
+    return backup.savedAt >= loaded.savedAt && !loaded.hasMoreThan([backup]);
+  }
+
+  /// The state that the last changes in [backup] were made to: it says so
+  /// itself (see [_document]), or the start with that state would have taken
+  /// the backup, had it been readable in time. Null if that is not known or
+  /// the backup has the words of one of these states.
+  _Past? _followedBy(_Content backup) {
+    final past = _past.reversed.where((past) => !past.replaced);
+    for (final state in past) {
+      if (backup.after == state.words.savedAt) return state;
+    }
+    if (_past.any((state) => state.words.savedAt == backup.savedAt)) return null;
+    for (final state in past) {
+      if (state.missed && backup.savedAt > state.words.savedAt) return state;
+    }
+    return null;
   }
 
   void _tell(RecoveryNotice notice) {
     _notice.value = notice;
-    _noticeChanged = _settingsDirty = _settingsDue = true;
-    _write();
+    _noticeChanged = true;
+    _scheduleSettings();
   }
 
+  /// A field that every word has. Counting it works for a damaged file too, and
+  /// does not hold up the screen as decoding it would.
   static final _record = RegExp(r'"src"\s*:');
 
   /// Before the first backup of a run (and the first after everything was
@@ -1261,36 +1294,89 @@ class UserStore {
   Future<void> _keepNeededBackup() async {
     if (_backupChecked) return;
     var unread = !_seen;
-    var keep = unread || _keepBackup || _backupHasMore;
+    var hasMore = _backupHasMore;
+    var keep = unread || hasMore || _keepBackup;
     if (!keep) {
-      final had = await _wordsInBackup();
-      final known = math.max(_wordCount, _wordsAtStart);
-      unread = had == null;
-      keep = had == null || (had - known >= 2 && known < had * 0.9);
+      final text = await _backupText();
+      final had = _record.allMatches(text ?? '').length;
+      final here = math.max(_wordCount, _wordsAtStart);
+      unread = text == null;
+      keep = unread || (had - here >= 2 && here < had * 0.9);
+      if (keep && !unread) {
+        // He may have replaced everything, and that could not be saved: after
+        // the next start the words are back as they were saved last, without
+        // what only the backup had.
+        final (backup, own) = (_parsed(text), _parsed(await _storage.read()));
+        final known = [for (final past in own.past) past.words, own];
+        hasMore = backup.savedAt > known.first.savedAt && backup.hasMoreThan(known);
+      }
     }
     if (keep) {
-      final path =
-          await _storage.setAside(DataCopy.backup, 'mufradat-backup-${dayStamp(_clock())}');
-      if (path != null) {
-        final notice = _notice.value;
-        if (notice != null && !(notice.from == DataCopy.primary && notice.records == 0)) {
-          _tell(notice.withBackupAt(path));
-        } else if (notice != null || unread || _backupHasMore) {
-          _tell(RecoveryNotice(from: DataCopy.primary, backupAt: path, backupUnread: unread));
+      await _finishMove();
+      if (_moving?.backupAt case final earlier?) {
+        // There is one intention only: the earlier file would never be told of.
+        throw StateError('nobody can say yet whether $earlier is there');
+      }
+      final name = 'mufradat-backup-${dayStamp(_clock())}';
+      final place = await _storage.placeAside(DataCopy.backup, name);
+      if (place != null) {
+        _moving = _noticeWith(place) ??
+            (unread || hasMore
+                ? RecoveryNotice(
+                    from: DataCopy.primary, backupAt: place, backupUnread: unread)
+                : null);
+        if (_moving != null) {
+          _settingsDirty = _settingsDue = true;
+          await _write();
         }
       }
+      final path = await _storage.setAside(DataCopy.backup, name);
+      _moved(path);
       _seen = true;
+      _past = [];
       _keepBackup = _backupHasMore = _backupThere = false;
     }
     _backupChecked = true;
   }
 
-  /// The words in the backup file, counted in its text by a field that every
-  /// record has. That works for a damaged file too, and does not hold up the
-  /// screen as decoding it would. Null if the file cannot even be read.
-  Future<int?> _wordsInBackup() async {
+  /// Tells where the backup is now, if there is something to tell. Null if it
+  /// was not moved after all.
+  void _moved(String? path) {
+    final moving = _moving;
+    if (moving == null) return;
+    _moving = null;
+    if (path == null) {
+      _scheduleSettings();
+    } else {
+      _tell(_noticeWith(path) ?? moving.withBackupAt(path));
+    }
+  }
+
+  /// The present notice with the backup at [path], if it is one about the
+  /// words. Null if there is none, or only one about an earlier backup.
+  RecoveryNotice? _noticeWith(String path) => switch (_notice.value) {
+        null || RecoveryNotice(from: DataCopy.primary, records: 0) => null,
+        final notice => notice.withBackupAt(path),
+      };
+
+  /// If the last run ended while it was setting the backup aside, or if that
+  /// failed, nobody knows whether the file was moved: looks, and tells it if
+  /// so. If it cannot be known now, the next start tries again.
+  Future<void> _finishMove() async {
+    final path = _moving?.backupAt;
+    if (path == null) return;
     try {
-      return _record.allMatches(await _storage.read(DataCopy.backup) ?? '').length;
+      _moved(await _storage.isThere(path).timeout(_slowAfter) ? path : null);
+    } catch (e) {
+      debugPrint('Mufradat: nobody can say whether $path is there: $e');
+    }
+  }
+
+  /// The backup file as it is, or an empty text if there is none. Null if it
+  /// cannot even be read.
+  Future<String?> _backupText() async {
+    try {
+      return await _storage.read(DataCopy.backup) ?? '';
     } catch (_) {
       return null;
     }
@@ -1302,8 +1388,7 @@ class UserStore {
       if (path == null || path == _earlierDone) return;
       if (_imported) {
         _earlierDone = path;
-        _settingsDirty = _settingsDue = true;
-        unawaited(_write());
+        _scheduleSettings();
       } else {
         _earlierBackup.value = path;
       }
@@ -1388,7 +1473,6 @@ class UserStore {
   void dispose() {
     _disposed = true;
     _cancelTimers();
-    _slowTimer?.cancel();
     _elsewhere?.cancel();
   }
 
@@ -1424,8 +1508,8 @@ class UserStore {
       // Replacing everything by mistake should not cost the backup as well.
       _wordsAtStart = 0;
       _backupChecked = false;
-      _backupMissed = false;
-      _loaded = null;
+      // A backup that comes late must not bring any of it back.
+      _past = [for (final past in _past) _Past(past.words, replaced: true)];
     }
     _refresh();
     _scheduleSave();
@@ -1446,8 +1530,8 @@ class UserStore {
   /// they changed, also after the clock was set back: the copy with the
   /// highest is the last. Copies of the same words have the same.
   Map<String, Object?> _head() {
-    if (_savedAtStale || _savedAt == 0) {
-      _savedAt = math.max(_now, _savedAt + 1);
+    if (_savedAtStale || _savedAt < _backupAt || _savedAt == 0) {
+      _savedAt = math.max(_now, math.max(_savedAt, _backupAt) + 1);
       _savedAtStale = false;
     }
     return {'app': 'mufradat', 'schema': schema, 'savedAt': _savedAt};
@@ -1466,10 +1550,18 @@ class UserStore {
   /// records that are encoded already. A backup of changes that are not in the
   /// app's own copy names the one they come [after] by its `savedAt`. A save
   /// that was made before the backup could be read, or while it still has more,
-  /// says since when it is [unseen]: if the app is killed now, the next start
-  /// must not take the backup for an old one.
-  String _document({int? after, int? unseen}) {
-    final head = jsonEncode({..._head(), 'after': ?after, 'unseen': ?unseen});
+  /// has the [past] in `unseen`: if the app is killed now, the next start must
+  /// not take the backup for an old one, and can put both sides together.
+  String _document({int? after, List<_Past> past = const []}) {
+    final head = jsonEncode({
+      ..._head(),
+      'after': ?after,
+      if (past.isNotEmpty)
+        'unseen': [
+          for (final (i, state) in past.indexed)
+            state.toJson(i + 1 < past.length ? past[i + 1].words : _present),
+        ],
+    });
     final rest = jsonEncode(_rest());
     final out = StringBuffer(head.substring(0, head.length - 1))..write(',"words":{');
     var separator = '';
@@ -1523,6 +1615,14 @@ class UserStore {
         'lr': e.sched.last,
       };
 
+
+  /// The words and notes as they are. Not a copy.
+  _Content get _present => _Content(
+        entries: _entries,
+        orphans: _orphans,
+        rootNotes: _rootNotes,
+        familyNotes: _familyNotes,
+      );
 
   /// Puts [content] in place of all words, notes and the last session.
   void _replaceWords(_Content content) {
@@ -1705,7 +1805,15 @@ class UserStore {
 /// A words document matched with the Quran data. A record that cannot be read
 /// does not stop the others: it is counted and kept as it is.
 class _Content {
-  _Content();
+  _Content({
+    Map<int, WordEntry>? entries,
+    Map<String, Object?>? orphans,
+    Map<String, String>? rootNotes,
+    Map<int, String>? familyNotes,
+  })  : entries = entries ?? {},
+        orphans = orphans ?? {},
+        rootNotes = rootNotes ?? {},
+        familyNotes = familyNotes ?? {};
 
   factory _Content.of(QuranRepo repo, Map<String, dynamic> document) {
     final content = _Content();
@@ -1752,15 +1860,15 @@ class _Content {
       ..lastSession = SessionStats._fromJson(document['lastSession'])
       ..savedAt = savedAtIn(document)
       ..after = _as(document['after'])
-      ..unseen = _as(document['unseen']);
+      ..past = _Past.read(repo, document['unseen'], content);
     return content;
   }
 
-  final Map<int, WordEntry> entries = {};
-  final Map<String, Object?> orphans = {};
+  final Map<int, WordEntry> entries;
+  final Map<String, Object?> orphans;
   final Map<String, Map<String, Object?>> unreadable = {};
-  final Map<String, String> rootNotes = {};
-  final Map<int, String> familyNotes = {};
+  final Map<String, String> rootNotes;
+  final Map<int, String> familyNotes;
   Settings settings = const Settings();
   SessionStats? lastSession;
   int savedAt = 0;
@@ -1769,7 +1877,7 @@ class _Content {
   int? after;
 
   /// In a save: see [UserStore._document].
-  int? unseen;
+  List<_Past> past = const [];
 
   /// The words in the document, unknown and damaged ones included.
   int count = 0;
@@ -1777,15 +1885,28 @@ class _Content {
   /// The records found unreadable just now.
   int damaged = 0;
 
-  /// Whether a word or a note here is missing or different in [other].
-  bool hasMoreThan(_Content other) =>
-      entries.entries.any((e) => switch (other.entries[e.key]) {
-            null => true,
-            final entry => UserStore._encode(entry) != UserStore._encode(e.value),
-          }) ||
-      rootNotes.entries.any((e) => other.rootNotes[e.key] != e.value) ||
-      familyNotes.entries.any((e) => other.familyNotes[e.key] != e.value) ||
-      orphans.keys.any((key) => !other.orphans.containsKey(key));
+  /// Whether there is a word or a note here that is missing or different in
+  /// every one of the [others].
+  bool hasMoreThan(List<_Content> others) {
+    bool nowhere(bool Function(_Content other) has) => !others.any(has);
+    return entries.values.any((e) => nowhere((other) => other._has(e))) ||
+        rootNotes.entries.any((e) => nowhere((other) => other.rootNotes[e.key] == e.value)) ||
+        familyNotes.entries.any((e) => nowhere((other) => other.familyNotes[e.key] == e.value)) ||
+        orphans.keys.any((key) => nowhere((other) => other.orphans.containsKey(key)));
+  }
+
+  bool _has(WordEntry entry) => switch (entries[entry.lemma.id]) {
+        null => false,
+        final own => identical(own, entry) || UserStore._encode(own) == UserStore._encode(entry),
+      };
+
+  /// The same words and notes with another [savedAt].
+  _Content _savedAs(int savedAt) => _Content(
+        entries: entries,
+        orphans: orphans,
+        rootNotes: rootNotes,
+        familyNotes: familyNotes,
+      )..savedAt = savedAt;
 
   void _keep(String section, String key, Object? value) {
     damaged++;
@@ -1812,6 +1933,94 @@ class _Content {
           last: (j['lr'] as int?) ?? 0,
         ),
       );
+}
+
+/// The words and notes as they were at an earlier start.
+class _Past {
+  _Past(this.words, {this.missed = false, this.replaced = false});
+
+  /// With the `savedAt` they had.
+  final _Content words;
+
+  /// That start wanted to read the backup and could not: one that is newer
+  /// than these words follows them.
+  final bool missed;
+
+  /// Everything was replaced since, or the words are not known: nothing may be
+  /// put together with them.
+  final bool replaced;
+
+  static const _sections = ['words', 'rootNotes', 'familyNotes'];
+
+  /// The way back from the [next] state: the old record of whatever is
+  /// different there, and null for what was not here yet.
+  Map<String, Object?> toJson(_Content next) => {
+        'savedAt': words.savedAt,
+        if (missed) 'missed': true,
+        if (replaced) 'replaced': true,
+        'words': {
+          for (final e in words.entries.values)
+            if (!next._has(e)) e.lemma.key: UserStore._entryToJson(e),
+          for (final e in next.entries.values)
+            if (!words.entries.containsKey(e.lemma.id)) e.lemma.key: null,
+          ..._changed(words.orphans, next.orphans, (key) => key),
+        },
+        'rootNotes': _changed(words.rootNotes, next.rootNotes, (key) => key),
+        'familyNotes': _changed(words.familyNotes, next.familyNotes, (key) => '$key'),
+      };
+
+  static Map<String, Object?> _changed<K>(
+          Map<K, Object?> was, Map<K, Object?> next, String Function(K) name) =>
+      {
+        for (final key in {...was.keys, ...next.keys})
+          if (was[key] != next[key]) name(key): was[key],
+      };
+
+  /// Reads the `unseen` of the save with these [words].
+  static List<_Past> read(QuranRepo repo, Object? unseen, _Content words) {
+    if (unseen == null) return const [];
+    // Build 4 only wrote the time.
+    if (unseen is int) return [_Past(words._savedAs(unseen), replaced: true)];
+    try {
+      final past = <_Past>[];
+      var next = words;
+      for (final step in (unseen as List).reversed.cast<Map<String, dynamic>>()) {
+        next = _undo(repo, step, next);
+        past.add(_Past(next, missed: step['missed'] == true, replaced: step['replaced'] == true));
+      }
+      return past.reversed.toList();
+    } catch (e) {
+      debugPrint('Mufradat: what came before the save is unreadable: $e');
+      return [_Past(words._savedAs(-1), replaced: true)];
+    }
+  }
+
+  /// The state from which [step] was made against [next].
+  static _Content _undo(QuranRepo repo, Map<String, dynamic> step, _Content next) {
+    final changed = {
+      for (final section in _sections) section: step[section] as Map<String, dynamic>,
+    };
+    final was = _Content.of(repo, {
+      'savedAt': step['savedAt'],
+      for (final MapEntry(:key, :value) in changed.entries)
+        key: <String, dynamic>{...value}..removeWhere((_, record) => record == null),
+    });
+    if (was.damaged > 0) throw const FormatException('A record is damaged.');
+    final [words, rootNotes, familyNotes] = changed.values.toList();
+    for (final e in next.entries.entries) {
+      if (!words.containsKey(e.value.lemma.key)) was.entries[e.key] = e.value;
+    }
+    for (final e in next.orphans.entries) {
+      if (!words.containsKey(e.key)) was.orphans[e.key] = e.value;
+    }
+    for (final e in next.rootNotes.entries) {
+      if (!rootNotes.containsKey(e.key)) was.rootNotes[e.key] = e.value;
+    }
+    for (final e in next.familyNotes.entries) {
+      if (!familyNotes.containsKey('${e.key}')) was.familyNotes[e.key] = e.value;
+    }
+    return was;
+  }
 }
 
 class _Signal extends ChangeNotifier {

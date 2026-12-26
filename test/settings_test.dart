@@ -186,6 +186,7 @@ void main() {
     await tester.runAsync(store.backupNow);
     await _pump(tester, store);
     expect(find.text('The last backup did not work'), findsOneWidget);
+    expect(find.text('Documents/a.json'), findsNothing);
     storage.broken = false;
     await _tap(tester, 'Try again');
     expect(find.text('The last backup did not work'), findsNothing);
@@ -248,9 +249,9 @@ void main() {
     final kept = const RecoveryNotice(from: DataCopy.primary, records: 2).withBackupAt('kept.json');
     expect(recoveryText(kept).text, contains('The backup from before may still have what is'));
     expect(tell(DataCopy.primary), (
-      title: 'The backup has words or notes that are not here',
+      title: 'The backup has changes that are not here',
       text:
-          'It is newer than the last save. To add what it has, tap Import and pick this file. '
+          'To add them, tap Import and pick this file. '
           'If you have imported it before, tap OK: words you removed since would come back.',
     ));
     for (final (from, text) in [
@@ -269,8 +270,22 @@ void main() {
         text: text,
       ));
     }
-    expect(tell(null).title, 'Your saved words could not be read');
-    expect(tell(null).text, contains('use Import'));
+    expect(tell(null), (
+      title: 'Your saved words could not be read',
+      text:
+          'The app started without them. To bring them back, use Import with a copy you exported.',
+    ));
+    // The backup beside them may be the only file that has them.
+    for (final (unread, start) in [
+      (false, 'The app started without them. To bring them back, '),
+      (true, 'The app started without it. If words are missing, '),
+    ]) {
+      final kept = RecoveryNotice(from: null, backupUnread: unread).withBackupAt('kept.json');
+      expect(
+        recoveryText(kept).text,
+        '${start}try Import with the old backup, or with a copy you exported.',
+      );
+    }
   });
 
   testWidgets('from 600 wide the column is centred, and the licences line up', (tester) async {

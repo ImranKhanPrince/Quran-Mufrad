@@ -72,7 +72,7 @@ class ShellMessages extends ChangeNotifier {
 String recoveryLine(RecoveryNotice notice) => switch (notice.from) {
   DataCopy.previous || DataCopy.backup => 'Your words were restored from a backup copy.',
   DataCopy.primary || null when notice.backupUnread => 'The backup could not be read.',
-  DataCopy.primary when notice.records == 0 => 'The backup has words or notes that are not here.',
+  DataCopy.primary when notice.records == 0 => 'The backup has changes that are not here.',
   DataCopy.primary => 'Some of your words or notes are damaged.',
   null => 'Your saved words could not be read.',
 };

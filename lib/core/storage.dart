@@ -52,8 +52,9 @@ enum DataCopy {
 /// A caller waits for one write to finish before it starts the next. Only the
 /// backup goes its own way: reading, moving and writing it ([DataCopy.backup],
 /// [writeBackup], [earlierBackup]) may go on beside what is done with the
-/// private copies. These calls, [makeReachable] and [backupLocation] go to a
-/// folder that other apps share, which may be slow or never answer at all.
+/// private copies. These calls, [placeAside], [isThere], [makeReachable] and
+/// [backupLocation] go to a folder that other apps share, which may be slow or
+/// never answer at all.
 abstract class Storage {
   /// The platform's storage: files on Android, localStorage on the web.
   static Storage platform() => impl.createStorage();
@@ -78,6 +79,13 @@ abstract class Storage {
   /// it to keep. Throws if it cannot be moved.
   Future<String?> setAside(DataCopy copy, String name);
 
+  /// Where [setAside] would put that copy now. Changes nothing.
+  Future<String?> placeAside(DataCopy copy, String name);
+
+  /// Whether there is a file at [path], which [placeAside] has named. Throws if
+  /// that cannot be known now.
+  Future<bool> isThere(String path);
+
   /// Moves a file that [setAside] has put away in private storage to where
   /// the user can reach it, and returns its new path, or [path] if there is no
   /// such place.
@@ -88,7 +96,7 @@ abstract class Storage {
   Future<BackupResult?> writeBackup(String data);
 
   /// Where the backup is or will be written, for Settings. Null if there is
-  /// no such place.
+  /// no such place. Throws if that cannot be known now.
   Future<String?> backupLocation();
 
   /// The newest backup file in the place of the backups that this install may
@@ -125,7 +133,9 @@ class MemoryStorage implements Storage {
   final Map<String, String> kept = {};
 
   @override
-  Future<String?> read([DataCopy copy = DataCopy.primary]) async => switch (copy) {
+  Future<String?> read([DataCopy copy = DataCopy.primary]) async => _text(copy);
+
+  String? _text(DataCopy copy) => switch (copy) {
         DataCopy.primary => data,
         DataCopy.previous => previous,
         DataCopy.backup => backup,
@@ -145,11 +155,7 @@ class MemoryStorage implements Storage {
 
   @override
   Future<String?> setAside(DataCopy copy, String name) async {
-    final text = switch (copy) {
-      DataCopy.primary => data,
-      DataCopy.previous => previous,
-      DataCopy.backup => backup,
-    };
+    final text = _text(copy);
     switch (copy) {
       case DataCopy.primary:
         data = null;
@@ -159,13 +165,27 @@ class MemoryStorage implements Storage {
         backup = null;
     }
     if (text == null || text.isEmpty) return null;
+    final free = _freeName(name);
+    kept[free] = text;
+    return free;
+  }
+
+  String _freeName(String name) {
     var free = '$name.json';
     for (var n = 2; kept.containsKey(free); n++) {
       free = '$name-$n.json';
     }
-    kept[free] = text;
     return free;
   }
+
+  @override
+  Future<String?> placeAside(DataCopy copy, String name) async {
+    final text = _text(copy);
+    return text == null || text.isEmpty ? null : _freeName(name);
+  }
+
+  @override
+  Future<bool> isThere(String path) async => kept.containsKey(path);
 
   @override
   Future<String> makeReachable(String path) async => path;
