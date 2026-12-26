@@ -44,7 +44,8 @@ python3 tool/fetch_quran.py    # downloads the sources into tool/.cache
 python3 tool/build_assets.py   # writes assets/data from that cache
 ```
 
-`tool/build_assets.py` is the only writer of `assets/data`. The sources and
+`tool/build_assets.py` is the only writer of `assets/data`. The app icon is
+drawn by `python3 tool/make_icons.py` (needs Pillow). The sources and
 their licences are listed in the app under Settings, Text, fonts and licences,
 and at the top of `tool/fetch_quran.py`. Some of them are share-alike or GPL,
 which matters if the app is ever given to other people.
