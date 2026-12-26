@@ -1,0 +1,209 @@
+import 'package:flutter/widgets.dart';
+
+import '../../core/core.dart';
+import '../../ui/shell/shell.dart';
+import '../../ui/theme/theme.dart';
+import '../../ui/widgets/widgets.dart';
+import 'revise_text.dart';
+import 'session_plan.dart';
+
+/// Revise before a session: what is waiting, how much of it to take, and
+/// "Start" (design spec 9.2).
+class StartView extends StatefulWidget {
+  const StartView({super.key, required this.onStart});
+
+  /// Starts a session of at most this many words.
+  final ValueChanged<int> onStart;
+
+  @override
+  State<StartView> createState() => _StartViewState();
+}
+
+class _StartViewState extends State<StartView> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Words become due while the app is away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Words become due with time alone, so look again when the tab comes back.
+    TickerMode.valuesOf(context);
+    final store = AppScope.of(context).store;
+    return VisibleBuilder(
+      listenable: Listenable.merge([store.changes, store.settings]),
+      builder: (context, _) => StandingRoom(child: _build(context, store)),
+    );
+  }
+
+  Widget _build(BuildContext context, UserStore store) {
+    final compact = WindowClass.of(context).isCompact;
+    final plan = SessionPlan.of(store);
+    final title = Padding(
+      padding: compact
+          ? const EdgeInsets.fromLTRB(20, 12, 20, 0)
+          : const EdgeInsets.fromLTRB(48, 20, 48, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Semantics(header: true, child: Text('Revise', style: AppType.title)),
+      ),
+    );
+
+    if (!plan.canPractise) {
+      return SafeArea(
+        child: Column(
+          children: [
+            title,
+            Expanded(
+              child: CentredScroll(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EmptyState(
+                      'Collect a word while reading, and revise it here.',
+                      action: 'Open the reader',
+                      onAction: () => AppNav.of(context).go(AppTab.read),
+                    ),
+                    if (store.collectedCount == 0) const _ImportPointer(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final length = plan.lengthFrom(store.settings.value.sessionLength);
+    final block = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (plan.preview.isNotEmpty) _WaitingWords(plan.preview),
+        ReviseHeadline(plan.headline, explanation: plan.explanationFor(length)),
+        if (plan.lengths.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          SegmentedControl<int>(
+            segments: plan.lengths,
+            value: length,
+            minWidth: 220,
+            onChanged: (n) =>
+                store.updateSettings((s) => s.copyWith(sessionLength: plan.remembered(n))),
+          ),
+        ],
+      ],
+    );
+    final button = plan.due > 0
+        ? AppButton.primary('Start', onTap: () => widget.onStart(length))
+        : AppButton.primary('Practise', onTap: () => widget.onStart(SessionPlan.practiceLength));
+
+    if (compact) {
+      return SafeArea(
+        child: Column(
+          children: [
+            title,
+            Expanded(
+              child: CentredScroll(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: block,
+              ),
+            ),
+            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), child: button),
+          ],
+        ),
+      );
+    }
+    return SafeArea(
+      child: Column(
+        children: [
+          title,
+          Expanded(
+            child: CentredScroll(
+              padding: const EdgeInsets.fromLTRB(48, 0, 48, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  block,
+                  const SizedBox(height: 28),
+                  SizedBox(width: 320, child: button),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The way back for someone who had words before a new install: one quiet
+/// line, as under the empty Library.
+class _ImportPointer extends StatelessWidget {
+  const _ImportPointer();
+
+  static const String _question = 'Used Mufradat before?';
+  static const String _answer = 'Import your words in Settings.';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Tappable.builder(
+        onTap: () => AppNav.of(context).go(AppTab.settings),
+        radius: 4,
+        semanticLabel: '$_question $_answer',
+        builder: (context, state) => Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            Text('$_question ', style: AppType.meta.on(c.t3)),
+            Underlined(
+              color: state.active ? c.t1 : c.outline,
+              child: Text(_answer, style: AppType.meta.on(c.t2)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The words that wait, in Arabic only.
+class _WaitingWords extends StatelessWidget {
+  const _WaitingWords(this.words);
+
+  final List<Lemma> words;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 26),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: Wrap(
+        textDirection: TextDirection.rtl,
+        alignment: WrapAlignment.center,
+        spacing: 22,
+        children: [
+          for (final lemma in words)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6.3),
+              child: ArabicText(lemma.text, size: 29, color: AppColors.of(context).t2),
+            ),
+        ],
+      ),
+    ),
+  );
+}

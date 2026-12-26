@@ -1,0 +1,190 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../core/core.dart';
+import '../../ui/shell/shell.dart';
+import '../../ui/theme/theme.dart';
+import '../../ui/widgets/widgets.dart';
+
+/// The bar above the text: which surah this is, and the switches for
+/// translations and glosses (design spec 7.2).
+class ReaderBar extends StatelessWidget {
+  const ReaderBar({
+    super.key,
+    required this.surah,
+    required this.settings,
+    required this.gutter,
+    required this.isCut,
+    this.isVisit = false,
+    required this.onSurahs,
+    required this.onTranslation,
+    required this.onGloss,
+  });
+
+  final SurahMeta surah;
+  final Settings settings;
+
+  /// Side padding of the text below.
+  final double gutter;
+
+  /// Shows a link back to where the user came from, which closes the page.
+  final bool isVisit;
+
+  /// Whether text is cut off under the bar. On a phone the line appears only
+  /// then.
+  final ValueListenable<bool> isCut;
+
+  /// Opens the surah list; null where the list is always open.
+  final VoidCallback? onSurahs;
+  final VoidCallback onTranslation;
+  final VoidCallback onGloss;
+
+  /// Inside each toggle, on both sides of its word.
+  static const double _togglePadding = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final window = WindowClass.of(context);
+    return Stack(
+      children: [
+        Container(
+          height: scaled(context, window.isCompact ? 52 : 56).roundToDouble(),
+          padding: EdgeInsets.only(left: gutter, right: gutter - _togglePadding),
+          child: Row(
+            children: [
+              if (isVisit) ...[
+                // The chevron has 6 of air inside its box.
+                Transform.translate(offset: const Offset(-6, 0), child: const BackLink('Back')),
+                SizedBox(width: window.isCompact ? AppSpace.s2 : AppSpace.s10),
+              ],
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _SurahName(surah: surah, onTap: onSurahs),
+                ),
+              ),
+              _Toggle('Translation', on: settings.showTranslation, onTap: onTranslation),
+              _Toggle('Gloss', on: settings.showGloss, onTap: onGloss),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: window.isCompact
+              ? ValueListenableBuilder(
+                  valueListenable: isCut,
+                  builder: (context, cut, line) => Visibility(visible: cut, child: line!),
+                  child: const Hairline(),
+                )
+              : const Hairline(),
+        ),
+      ],
+    );
+  }
+}
+
+class _SurahName extends StatelessWidget {
+  const _SurahName({required this.surah, required this.onTap});
+
+  final SurahMeta surah;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final button = onTap != null;
+    final name = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('${surah.number}', style: AppType.bar.weight(400).on(c.t3)),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(
+            surah.nameEn,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            // Room for descenders, which the line height of 1 cuts at the "…".
+            style: AppType.bar.copyWith(height: 1.3),
+          ),
+        ),
+        if (button) ...[
+          const SizedBox(width: 7),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: AppIcon(AppIcons.chevronDown, color: c.t3),
+          ),
+        ],
+      ],
+    );
+    if (button) {
+      return Tappable.builder(
+        onTap: onTap,
+        radius: AppRadius.row,
+        semanticLabel: 'Surah ${surah.number}, ${surah.nameEn}. Choose a surah',
+        builder: (context, _) => SizedBox(height: AppSpace.minTarget, child: name),
+      );
+    }
+    return Row(
+      children: [
+        Flexible(child: name),
+        const SizedBox(width: 14),
+        Flexible(
+          child: Text(
+            '${surah.meaning} · ${surah.ayahCount} ayahs',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.meta.on(c.t3),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A word that is underlined while its setting is on.
+class _Toggle extends StatelessWidget {
+  const _Toggle(this.label, {required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Tappable.builder(
+      onTap: onTap,
+      radius: AppRadius.row,
+      focusOffset: -4,
+      isButton: false,
+      toggled: on,
+      semanticLabel: label,
+      builder: (context, state) => Container(
+        height: AppSpace.minTarget,
+        padding: const EdgeInsets.symmetric(horizontal: ReaderBar._togglePadding),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 2),
+            IntrinsicWidth(
+              child: Column(
+                children: [
+                  Text(
+                    label,
+                    softWrap: false,
+                    style: AppType.action.on(on || state.active ? c.t1 : c.t3),
+                  ),
+                  Container(height: 2, color: on ? c.t1 : null),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

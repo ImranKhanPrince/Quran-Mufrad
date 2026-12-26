@@ -1,0 +1,14 @@
+/// The app's data layer: Quran data, grammar labels, the user's words and
+/// their autosave. UI code imports only this file.
+library;
+
+export 'backup_actions.dart';
+export 'dictionary.dart';
+export 'grammar.dart';
+export 'models.dart';
+export 'quran_repo.dart';
+export 'saved_data.dart' show RecoveryNotice, SavedData;
+export 'scheduler.dart';
+export 'search_index.dart';
+export 'storage.dart' show BackupResult, ChangedElsewhere, DataCopy, MemoryStorage, Storage;
+export 'user_store.dart';

@@ -1,0 +1,1414 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import 'models.dart';
+import 'quran_repo.dart';
+import 'saved_data.dart';
+import 'scheduler.dart';
+import 'storage.dart';
+
+/// Where a dictionary word stands for the user.
+enum WordStatus {
+  /// Never touched.
+  none,
+
+  /// Collected and in the revision queue.
+  learning,
+
+  /// Retired from the queue by the user.
+  remembered,
+}
+
+/// The three things the user tracks about a word.
+enum Flag { root, family, meaning }
+
+/// Everything the UI needs to draw the state of one dictionary word.
+/// Immutable and cheap to compare.
+@immutable
+class WordMark {
+  const WordMark({
+    this.status = WordStatus.none,
+    this.root = false,
+    this.family = false,
+    this.meaning = false,
+    this.rootApplicable = false,
+    this.familyApplicable = false,
+    this.familiarRoot = false,
+  });
+
+  /// State of a word that cannot be collected (no dictionary form).
+  static const WordMark empty = WordMark();
+
+  final WordStatus status;
+
+  /// "I can tell which root this word comes from."
+  final bool root;
+
+  /// "I know its family (verb form)."
+  final bool family;
+
+  /// "I know what it means."
+  final bool meaning;
+
+  /// False for words with no root (particles, pronouns): show the root flag
+  /// as not applicable.
+  final bool rootApplicable;
+
+  /// False for words with no verb form: show the family flag as not
+  /// applicable.
+  final bool familyApplicable;
+
+  /// True when the user has the root flag on some word of this root. On an
+  /// uncollected word this is the quiet "you have met this root" hint.
+  final bool familiarRoot;
+
+  bool get collected => status != WordStatus.none;
+  bool get learning => status == WordStatus.learning;
+  bool get remembered => status == WordStatus.remembered;
+
+  bool knows(Flag f) => switch (f) {
+        Flag.root => root,
+        Flag.family => family,
+        Flag.meaning => meaning,
+      };
+
+  bool applicable(Flag f) => switch (f) {
+        Flag.root => rootApplicable,
+        Flag.family => familyApplicable,
+        Flag.meaning => true,
+      };
+
+  /// True when every applicable flag is set.
+  bool get allKnown =>
+      meaning && (root || !rootApplicable) && (family || !familyApplicable);
+
+  @override
+  bool operator ==(Object other) =>
+      other is WordMark &&
+      other.status == status &&
+      other.root == root &&
+      other.family == family &&
+      other.meaning == meaning &&
+      other.rootApplicable == rootApplicable &&
+      other.familyApplicable == familyApplicable &&
+      other.familiarRoot == familiarRoot;
+
+  @override
+  int get hashCode => Object.hash(
+      status, root, family, meaning, rootApplicable, familyApplicable, familiarRoot);
+}
+
+/// The saved record of one collected dictionary word. Immutable snapshot.
+@immutable
+class WordEntry {
+  const WordEntry({
+    required this.lemma,
+    required this.status,
+    required this.root,
+    required this.family,
+    required this.meaning,
+    required this.note,
+    required this.sources,
+    required this.addedAt,
+    required this.updatedAt,
+    required this.sched,
+  });
+
+  final Lemma lemma;
+  final WordStatus status;
+  final bool root;
+  final bool family;
+  final bool meaning;
+
+  /// The user's "how it morphed" note for this word.
+  final String note;
+
+  /// Where the user collected it, most recent first (at most five).
+  final List<WordLoc> sources;
+
+  /// Milliseconds since the epoch.
+  final int addedAt;
+  final int updatedAt;
+  final Sched sched;
+
+  WordEntry _copy({
+    WordStatus? status,
+    bool? root,
+    bool? family,
+    bool? meaning,
+    String? note,
+    List<WordLoc>? sources,
+    int? updatedAt,
+    Sched? sched,
+  }) =>
+      WordEntry(
+        lemma: lemma,
+        status: status ?? this.status,
+        root: root ?? this.root,
+        family: family ?? this.family,
+        meaning: meaning ?? this.meaning,
+        note: note ?? this.note,
+        sources: sources ?? this.sources,
+        addedAt: addedAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        sched: sched ?? this.sched,
+      );
+}
+
+enum AppTheme { system, light, dark }
+
+/// User preferences. Immutable; change through [UserStore.updateSettings].
+@immutable
+class Settings {
+  const Settings({
+    this.theme = AppTheme.system,
+    this.arabicScale = 1.0,
+    this.showTranslation = true,
+    this.showGloss = false,
+    this.selfTest = true,
+    this.collectOnTap = true,
+    this.sessionLength = 5,
+    this.lastSurah = 1,
+    this.lastAyah = 1,
+  });
+
+  final AppTheme theme;
+
+  /// Multiplier on Arabic text size, 0.8 – 1.6.
+  final double arabicScale;
+
+  /// Show the verse translation under each ayah.
+  final bool showTranslation;
+
+  /// Show the English gloss under each word.
+  final bool showGloss;
+
+  /// Hide root, family and meaning in the word panel until tapped.
+  final bool selfTest;
+
+  /// Tapping an uncollected word in the reader also collects it.
+  final bool collectOnTap;
+
+  /// The session length last chosen on the Revise start screen.
+  final int sessionLength;
+
+  /// Where the reader was last left.
+  final int lastSurah;
+  final int lastAyah;
+
+  Settings copyWith({
+    AppTheme? theme,
+    double? arabicScale,
+    bool? showTranslation,
+    bool? showGloss,
+    bool? selfTest,
+    bool? collectOnTap,
+    int? sessionLength,
+    int? lastSurah,
+    int? lastAyah,
+  }) =>
+      Settings(
+        theme: theme ?? this.theme,
+        arabicScale: (arabicScale ?? this.arabicScale).clamp(0.8, 1.6),
+        showTranslation: showTranslation ?? this.showTranslation,
+        showGloss: showGloss ?? this.showGloss,
+        selfTest: selfTest ?? this.selfTest,
+        collectOnTap: collectOnTap ?? this.collectOnTap,
+        sessionLength: sessionLength ?? this.sessionLength,
+        lastSurah: lastSurah ?? this.lastSurah,
+        lastAyah: lastAyah ?? this.lastAyah,
+      );
+
+  Map<String, Object?> _toJson() => {
+        'theme': theme.name,
+        'arabicScale': arabicScale,
+        'showTranslation': showTranslation,
+        'showGloss': showGloss,
+        'selfTest': selfTest,
+        'collectOnTap': collectOnTap,
+        'sessionLength': sessionLength,
+        'lastSurah': lastSurah,
+        'lastAyah': lastAyah,
+      };
+
+  /// Reads what it can: a value that is missing or of the wrong type keeps
+  /// its default.
+  static Settings _fromJson(Object? j) {
+    if (j is! Map<String, dynamic>) return const Settings();
+    return const Settings().copyWith(
+      theme: AppTheme.values.asNameMap()[j['theme']],
+      arabicScale: _as<num>(j['arabicScale'])?.toDouble(),
+      showTranslation: _as(j['showTranslation']),
+      showGloss: _as(j['showGloss']),
+      selfTest: _as(j['selfTest']),
+      collectOnTap: _as(j['collectOnTap']),
+      sessionLength: _as(j['sessionLength']),
+      lastSurah: _as(j['lastSurah']),
+      lastAyah: _as(j['lastAyah']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Settings &&
+      other.theme == theme &&
+      other.arabicScale == arabicScale &&
+      other.showTranslation == showTranslation &&
+      other.showGloss == showGloss &&
+      other.selfTest == selfTest &&
+      other.collectOnTap == collectOnTap &&
+      other.sessionLength == sessionLength &&
+      other.lastSurah == lastSurah &&
+      other.lastAyah == lastAyah;
+
+  @override
+  int get hashCode => Object.hash(theme, arabicScale, showTranslation, showGloss, selfTest,
+      collectOnTap, sessionLength, lastSurah, lastAyah);
+}
+
+/// [value] if it is a [T], otherwise null.
+T? _as<T extends Object>(Object? value) => value is T ? value : null;
+
+/// What one revision session achieved, for the summary's "compared with
+/// last time" line. Each pair is "recalled" out of "words the flag applies to".
+@immutable
+class SessionStats {
+  const SessionStats({
+    required this.words,
+    required this.rootKnown,
+    required this.rootOf,
+    required this.familyKnown,
+    required this.familyOf,
+    required this.meaningKnown,
+    required this.meaningOf,
+    required this.at,
+  });
+
+  /// Words graded (skipped words are not counted).
+  final int words;
+  final int rootKnown;
+  final int rootOf;
+  final int familyKnown;
+  final int familyOf;
+  final int meaningKnown;
+  final int meaningOf;
+
+  /// When the session ended, milliseconds since the epoch.
+  final int at;
+
+  /// Share of all applicable flags recalled, 0 – 1.
+  double get score {
+    final total = rootOf + familyOf + meaningOf;
+    return total == 0 ? 0 : (rootKnown + familyKnown + meaningKnown) / total;
+  }
+
+  Map<String, Object?> _toJson() => {
+        'w': words, 'r': rootKnown, 'ro': rootOf, 'f': familyKnown, 'fo': familyOf,
+        'm': meaningKnown, 'mo': meaningOf, 'at': at,
+      };
+
+  static SessionStats? _fromJson(Object? j) => j is! Map<String, dynamic>
+      ? null
+      : SessionStats(
+          words: _as(j['w']) ?? 0,
+          rootKnown: _as(j['r']) ?? 0,
+          rootOf: _as(j['ro']) ?? 0,
+          familyKnown: _as(j['f']) ?? 0,
+          familyOf: _as(j['fo']) ?? 0,
+          meaningKnown: _as(j['m']) ?? 0,
+          meaningOf: _as(j['mo']) ?? 0,
+          at: _as(j['at']) ?? 0,
+        );
+}
+
+/// State of the autosaved backup, for Settings.
+@immutable
+class BackupStatus {
+  const BackupStatus({this.supported = true, this.path, this.savedAt, this.error});
+
+  /// False on the web, where there is no file to autosave to.
+  final bool supported;
+
+  /// Where the backup file is (or will be) written.
+  final String? path;
+
+  /// When it was last written in this session, or null if not yet.
+  final DateTime? savedAt;
+
+  /// A problem the user should know about, or null.
+  final String? error;
+}
+
+/// The user's words, notes and settings, with autosave.
+///
+/// Reads are synchronous. Every change is saved to the app's private storage
+/// a moment later, and changed words are mirrored to a backup file the user
+/// can reach.
+///
+/// The words document holds everything and is written when words or notes
+/// change. The settings, with the reading place, also have a small document
+/// of their own, so that reading on never rewrites the words. All writes run
+/// one after another; see [_write].
+class UserStore {
+  UserStore._(this.repo, this._storage, this._clock, this._autosave);
+
+  static const int schema = 1;
+
+  static const Duration _saveDelay = Duration(milliseconds: 1500);
+  static const Duration _settingsDelay = Duration(milliseconds: 800);
+  static const Duration _backupDelay = Duration(seconds: 30);
+  static const Duration _retryDelay = Duration(seconds: 15);
+
+  final QuranRepo repo;
+  final Storage _storage;
+  final DateTime Function() _clock;
+  final bool _autosave;
+
+  final Map<int, WordEntry> _entries = {};
+  final Map<String, Object?> _orphans = {}; // saved words this data build lacks
+  final Map<String, Map<String, Object?>> _unreadable = {}; // damaged records, by section
+  final Map<String, String> _rootNotes = {};
+  final Map<int, String> _familyNotes = {};
+  final Map<int, int> _rootKnown = {}; // root id -> words with the root flag
+  final Map<int, ValueNotifier<WordMark>> _marks = {};
+  final _changes = _Signal();
+  final ValueNotifier<Settings> _settings = ValueNotifier(const Settings());
+  final ValueNotifier<BackupStatus> _backup = ValueNotifier(const BackupStatus());
+  final ValueNotifier<bool> _saveFailed = ValueNotifier(false);
+  final ValueNotifier<RecoveryNotice?> _notice = ValueNotifier(null);
+
+  SessionStats? _lastSession;
+
+  /// When the words last changed, as far as known: decides whose note comes
+  /// first when two are joined.
+  int _changedAt = 0;
+
+  // Read by lists on every build, so kept until the next change.
+  List<WordEntry>? _sorted;
+  List<({RootInfo root, List<WordEntry> words})>? _byRoot;
+  ({int learning, int remembered})? _counts;
+
+  /// Reads the saved data. [autosave] off means nothing is saved until
+  /// [flush] is called (use that in tests: no timers are created).
+  ///
+  /// If the last save is damaged, the next best copy is taken and [notice]
+  /// says so. [saved] is for a caller that has started [SavedData.read] on
+  /// the same [storage] earlier.
+  static Future<UserStore> open({
+    required QuranRepo repo,
+    Storage? storage,
+    Future<SavedData>? saved,
+    DateTime Function()? clock,
+    bool autosave = true,
+  }) async {
+    final store =
+        UserStore._(repo, storage ?? Storage.platform(), clock ?? DateTime.now, autosave);
+    store._start(await (saved ?? SavedData.read(store._storage, clock: store._clock)));
+    return store;
+  }
+
+  void _start(SavedData saved) {
+    final words = saved.words;
+    var notice = saved.notice;
+    var damaged = false;
+    if (words != null) {
+      final content = _Content.of(repo, words);
+      _replaceWords(content);
+      _settings.value = _sane(content.settings);
+      if (content.damaged > 0) {
+        damaged = true;
+        notice = RecoveryNotice(
+          from: notice == null ? DataCopy.primary : notice.from,
+          keptAt: notice?.keptAt,
+          records: content.damaged,
+        );
+      }
+    }
+    if (saved.settings case final own?) {
+      _settings.value = _sane(Settings._fromJson(own['settings']));
+      notice ??= RecoveryNotice.fromJson(own['notice']);
+    }
+    _notice.value = notice;
+    _wordsAtStart = _wordCount;
+
+    // Put things right on disk soon.
+    if (saved.recovered || damaged) _scheduleSave();
+    if (saved.notice != null || damaged) _scheduleSettings();
+    _elsewhere = _storage.changedElsewhere.listen(_onChangedElsewhere);
+    _locateBackup();
+  }
+
+  /// Finds out where the backup goes, for Settings. Nothing waits for it.
+  Future<void> _locateBackup() async {
+    final before = _backup.value;
+    BackupStatus status;
+    try {
+      final path = await _storage.backupLocation();
+      status = BackupStatus(supported: path != null, path: path);
+    } catch (_) {
+      status = const BackupStatus(supported: false);
+    }
+    // A backup written in the meantime knows better.
+    if (identical(_backup.value, before)) _backup.value = status;
+  }
+
+  /// [settings] with a reading place that exists.
+  Settings _sane(Settings settings) {
+    final surah = settings.lastSurah.clamp(1, repo.surahs.length);
+    return settings.copyWith(
+      lastSurah: surah,
+      lastAyah: surah == settings.lastSurah
+          ? settings.lastAyah.clamp(1, repo.meta(surah).ayahCount)
+          : 1,
+    );
+  }
+
+  int get _now => _clock().millisecondsSinceEpoch;
+
+  // ---------------------------------------------------------------- reading
+
+  /// Fires on any change to words or notes. Listen here for lists and
+  /// counts; for a single word in the reader use [watch], which is cheaper.
+  Listenable get changes => _changes;
+
+  ValueListenable<Settings> get settings => _settings;
+
+  ValueListenable<BackupStatus> get backup => _backup;
+
+  /// True while the last changes could not be saved. The store keeps trying
+  /// by itself; [backupNow] tries at once.
+  ValueListenable<bool> get saveFailed => _saveFailed;
+
+  /// Tells that the app started from a backup copy, or found damage in the
+  /// saved words. Null when all is well or after [dismissNotice].
+  ValueListenable<RecoveryNotice?> get notice => _notice;
+
+  /// The user has read [notice].
+  void dismissNotice() {
+    if (_notice.value == null) return;
+    _notice.value = null;
+    _scheduleSettings();
+  }
+
+  /// The saved record of [lemma], or null if it is not collected.
+  WordEntry? entryOf(Lemma lemma) => _entries[lemma.id];
+
+  /// The drawable state of [lemma]. Null (a word with no dictionary form)
+  /// gives [WordMark.empty].
+  WordMark markOf(Lemma? lemma) {
+    if (lemma == null) return WordMark.empty;
+    final e = _entries[lemma.id];
+    return WordMark(
+      status: e?.status ?? WordStatus.none,
+      root: e?.root ?? false,
+      family: e?.family ?? false,
+      meaning: e?.meaning ?? false,
+      rootApplicable: lemma.hasRoot,
+      familyApplicable: lemma.hasFamily,
+      familiarRoot: lemma.hasRoot && (_rootKnown[lemma.rootId] ?? 0) > 0,
+    );
+  }
+
+  /// A listenable that changes only when the state of [lemma] changes.
+  /// Safe to call in build methods: the notifier is created once and reused.
+  ValueListenable<WordMark> watch(Lemma lemma) =>
+      _marks[lemma.id] ??= ValueNotifier(markOf(lemma));
+
+  /// All collected words, most recently added first. Sorted once per change;
+  /// the list cannot be modified.
+  List<WordEntry> get entries => _sorted ??= List.unmodifiable(
+      _entries.values.toList()..sort((a, b) => b.addedAt.compareTo(a.addedAt)));
+
+  int get collectedCount => _entries.length;
+
+  /// Whether there is nothing to save: no words and no notes of any kind.
+  /// Words this version does not know and damaged records count as well.
+  bool get isEmpty =>
+      _wordCount == 0 && _unreadable.isEmpty && _rootNotes.isEmpty && _familyNotes.isEmpty;
+
+  int get learningCount => _statusCounts.learning;
+
+  int get rememberedCount => _statusCounts.remembered;
+
+  ({int learning, int remembered}) get _statusCounts {
+    if (_counts case final counts?) return counts;
+    var learning = 0;
+    for (final e in _entries.values) {
+      if (e.status == WordStatus.learning) learning++;
+    }
+    return _counts = (learning: learning, remembered: _entries.length - learning);
+  }
+
+  /// Roots that have at least one collected word, with those words.
+  /// Ordered by the most recently added word. Grouped once per change.
+  List<({RootInfo root, List<WordEntry> words})> get collectedRoots {
+    if (_byRoot case final roots?) return roots;
+    final byRoot = <int, List<WordEntry>>{};
+    for (final e in entries) {
+      if (e.lemma.hasRoot) byRoot.putIfAbsent(e.lemma.rootId, () => []).add(e);
+    }
+    return _byRoot = List.unmodifiable([
+      for (final r in byRoot.entries) (root: repo.roots[r.key], words: r.value),
+    ]);
+  }
+
+  /// The user's note on the meaning of [root] (shared by all its words).
+  String rootNote(RootInfo root) => _rootNotes[root.letters] ?? '';
+
+  /// The user's own note on the family [form]: 1–10, or 11–13 for a pattern
+  /// outside the ten families (see `familyInfo` in `grammar.dart`).
+  String familyNote(int form) => _familyNotes[form] ?? '';
+
+  // --------------------------------------------------------------- revision
+
+  /// Learning words that are due now, most overdue first.
+  List<WordEntry> dueNow() {
+    final now = _now;
+    return _entries.values
+        .where((e) => e.status == WordStatus.learning && e.sched.due <= now)
+        .toList()
+      ..sort((a, b) => a.sched.due.compareTo(b.sched.due));
+  }
+
+  int get dueCount => dueNow().length;
+
+  /// Words for a session: the due ones, or, when nothing is due, the
+  /// learning words that will be due soonest (so the user can always
+  /// practise in a free moment).
+  List<WordEntry> sessionQueue({int limit = 20}) {
+    final due = dueNow();
+    if (due.isNotEmpty) return due.take(limit).toList();
+    final upcoming = _entries.values
+        .where((e) => e.status == WordStatus.learning)
+        .toList()
+      ..sort((a, b) => a.sched.due.compareTo(b.sched.due));
+    return upcoming.take(limit).toList();
+  }
+
+  /// When the next learning word becomes due, or null if none is waiting.
+  DateTime? get nextDue {
+    final now = _now;
+    int? best;
+    for (final e in _entries.values) {
+      if (e.status != WordStatus.learning || e.sched.due <= now) continue;
+      if (best == null || e.sched.due < best) best = e.sched.due;
+    }
+    return best == null ? null : DateTime.fromMillisecondsSinceEpoch(best);
+  }
+
+  /// The session before the one in progress, or null if there was none.
+  SessionStats? get lastSession => _lastSession;
+
+  /// The current time as the store sees it (tests fix the clock).
+  DateTime get now => _clock();
+
+  /// Stores the result of a finished session, replacing [lastSession].
+  void saveSession(SessionStats stats) {
+    _lastSession = stats;
+    _scheduleSave();
+  }
+
+  /// Where to show [entry]: the last place it was collected, or its first
+  /// occurrence in the Quran. The word there is always this one: a place from
+  /// an old backup that holds another word by now is passed over.
+  Future<WordLoc> cardLocation(WordEntry entry) async {
+    for (final loc in entry.sources) {
+      if (await _isAt(entry.lemma, loc)) return loc;
+    }
+    return repo.firstOccurrence(entry.lemma);
+  }
+
+  Future<bool> _isAt(Lemma lemma, WordLoc loc) async {
+    if (loc.surah < 1 || loc.surah > repo.surahs.length) return false;
+    if (loc.ayah < 1 || loc.ayah > repo.meta(loc.surah).ayahCount) return false;
+    final words = (await repo.ayahAt(loc)).words;
+    return loc.word >= 1 && loc.word <= words.length && words[loc.word - 1].lemmaId == lemma.id;
+  }
+
+  /// Records a review. The three answers become the word's flags; flags that
+  /// do not apply to this word are ignored. The word moves up the ladder only
+  /// if it was due and every applicable flag was recalled (see [review]).
+  void grade(Lemma lemma, {required bool root, required bool family, required bool meaning}) {
+    final e = _entries[lemma.id] ?? _newEntry(lemma, null);
+    final r = lemma.hasRoot && root;
+    final f = lemma.hasFamily && family;
+    final allCorrect = meaning && (r || !lemma.hasRoot) && (f || !lemma.hasFamily);
+    _put(e._copy(
+      root: r,
+      family: f,
+      meaning: meaning,
+      sched: review(e.sched, allCorrect: allCorrect, nowMs: _now),
+    ));
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  /// Adds [lemma] to the revision queue (no-op if already collected, except
+  /// that [at] is remembered as a place it was met).
+  void collect(Lemma lemma, {WordLoc? at}) {
+    final e = _entries[lemma.id];
+    if (e == null) {
+      _put(_newEntry(lemma, at));
+    } else if (at != null && !e.sources.contains(at)) {
+      _put(e._copy(sources: _withSource(e.sources, at)));
+    }
+  }
+
+  /// Sets one flag. Collects the word first if needed. A flag that does not
+  /// apply to this word is ignored. A remembered word whose flag is cleared
+  /// is a learning word again, due now.
+  void setFlag(Lemma lemma, Flag flag, bool value, {WordLoc? at}) {
+    if (flag == Flag.root && !lemma.hasRoot) return;
+    if (flag == Flag.family && !lemma.hasFamily) return;
+    var e = _entries[lemma.id] ?? _newEntry(lemma, at);
+    if (at != null && !e.sources.contains(at)) {
+      e = e._copy(sources: _withSource(e.sources, at));
+    }
+    if (!value && e.status == WordStatus.remembered) {
+      e = e._copy(status: WordStatus.learning, sched: newSched(_now));
+    }
+    _put(switch (flag) {
+      Flag.root => e._copy(root: value),
+      Flag.family => e._copy(family: value),
+      Flag.meaning => e._copy(meaning: value),
+    });
+  }
+
+  /// Flips one flag and returns its new value.
+  bool toggleFlag(Lemma lemma, Flag flag, {WordLoc? at}) {
+    final next = !markOf(lemma).knows(flag);
+    setFlag(lemma, flag, next, at: at);
+    return markOf(lemma).knows(flag);
+  }
+
+  /// Retires [lemma] from the queue (setting every applicable flag), or puts
+  /// it back in the queue, due now.
+  void setRemembered(Lemma lemma, bool remembered, {WordLoc? at}) {
+    final e = _entries[lemma.id] ?? _newEntry(lemma, at);
+    if (remembered) {
+      _put(e._copy(
+        status: WordStatus.remembered,
+        root: lemma.hasRoot,
+        family: lemma.hasFamily,
+        meaning: true,
+      ));
+    } else {
+      _put(e._copy(status: WordStatus.learning, sched: newSched(_now)));
+    }
+  }
+
+  /// Puts back exactly what [entryOf] returned earlier: the way to undo any
+  /// action. Take `final before = store.entryOf(lemma)` first, act, and call
+  /// `store.restore(lemma, before)` to undo. A null [entry] means the word
+  /// was not collected, so it is removed.
+  void restore(Lemma lemma, WordEntry? entry) {
+    if (entry == null) {
+      remove(lemma);
+      return;
+    }
+    final prev = _entries[lemma.id];
+    _entries[lemma.id] = entry;
+    final was = prev?.root ?? false;
+    if (was != entry.root) _bumpRoot(lemma, entry.root ? 1 : -1);
+    _afterChange(lemma);
+  }
+
+  /// Forgets [lemma] entirely (flags, note and schedule).
+  void remove(Lemma lemma) {
+    final e = _entries.remove(lemma.id);
+    if (e == null) return;
+    if (e.root) _bumpRoot(lemma, -1);
+    _afterChange(lemma);
+  }
+
+  /// Saves the "how it morphed" note. Collects the word if needed.
+  void setNote(Lemma lemma, String note, {WordLoc? at}) {
+    final e = _entries[lemma.id];
+    if (e == null && note.trim().isEmpty) return;
+    _put((e ?? _newEntry(lemma, at))._copy(note: note.trim()));
+  }
+
+  void setRootNote(RootInfo root, String note) {
+    final t = note.trim();
+    if (t.isEmpty) {
+      _rootNotes.remove(root.letters);
+    } else {
+      _rootNotes[root.letters] = t;
+    }
+    _changedAt = _now;
+    _changes.fire();
+    _scheduleSave();
+  }
+
+  void setFamilyNote(int form, String note) {
+    final t = note.trim();
+    if (t.isEmpty) {
+      _familyNotes.remove(form);
+    } else {
+      _familyNotes[form] = t;
+    }
+    _changedAt = _now;
+    _changes.fire();
+    _scheduleSave();
+  }
+
+  /// Changes the settings or the reading place. This touches neither the
+  /// words document nor the backup.
+  void updateSettings(Settings Function(Settings current) change) {
+    final next = change(_settings.value);
+    if (next == _settings.value) return;
+    _settings.value = next;
+    _scheduleSettings();
+  }
+
+  // ------------------------------------------------------------ persistence
+
+  Timer? _saveTimer;
+  Timer? _settingsTimer;
+  Timer? _backupTimer;
+  Timer? _retryTimer;
+  StreamSubscription<ChangedElsewhere>? _elsewhere;
+
+  // Changed since the last successful write.
+  bool _wordsDirty = false;
+  bool _settingsDirty = false;
+  bool _backupDirty = false;
+
+  // The last write did not work.
+  bool _wordsFailed = false;
+  bool _settingsFailed = false;
+
+  // To be written by the run of [_write] that is going on or about to start.
+  bool _wordsDue = false;
+  bool _settingsDue = false;
+  bool _backupDue = false;
+
+  /// Completes when the writes that are running have finished.
+  Completer<void>? _writing;
+
+  int _wordsAtStart = 0;
+  bool _backupChecked = false;
+
+  int get _wordCount => _entries.length + _orphans.length;
+
+  void _scheduleSave() {
+    _wordsDirty = true;
+    _backupDirty = true;
+    if (!_autosave) return;
+    _saveTimer ??= Timer(_saveDelay, () async {
+      _saveTimer = null;
+      await _encodeAhead();
+      _wordsDue = true;
+      await _write();
+    });
+    _backupTimer ??= Timer(_backupDelay, () {
+      _backupTimer = null;
+      _backupDue = true;
+      _write();
+    });
+  }
+
+  void _scheduleSettings() {
+    _settingsDirty = true;
+    if (!_autosave) return;
+    _settingsTimer ??= Timer(_settingsDelay, () {
+      _settingsTimer = null;
+      _settingsDue = true;
+      _write();
+    });
+  }
+
+  void _cancelTimers() {
+    for (final timer in [_saveTimer, _settingsTimer, _backupTimer, _retryTimer]) {
+      timer?.cancel();
+    }
+    _saveTimer = _settingsTimer = _backupTimer = _retryTimer = null;
+  }
+
+  /// Writes any pending changes now (call when the app goes to background).
+  /// Completes when everything is written, also what another call began.
+  Future<void> flush() {
+    _cancelTimers();
+    _wordsDue = _settingsDue = _backupDue = true;
+    return _write();
+  }
+
+  /// Saves pending changes and writes the backup file now, whether or not
+  /// anything changed (the "Try again" action in Settings). The result shows
+  /// in [saveFailed] and [backup].
+  Future<void> backupNow() {
+    _backupDirty = true;
+    return flush();
+  }
+
+  /// Runs everything that is due, one write after the other: the words, which
+  /// matter most, then the settings, then the backup. Whatever falls due
+  /// meanwhile is done by the same run, with the state of that moment, so the
+  /// last state always wins.
+  Future<void> _write() async {
+    if (_writing case final running?) return running.future;
+    final done = _writing = Completer<void>();
+    try {
+      while (_wordsDue || _settingsDue || _backupDue) {
+        if (_wordsDue) {
+          _wordsDue = false;
+          await _saveWords();
+        } else if (_settingsDue) {
+          _settingsDue = false;
+          await _saveSettings();
+        } else {
+          _backupDue = false;
+          await _saveBackup();
+        }
+      }
+    } finally {
+      _writing = null;
+      done.complete();
+    }
+  }
+
+  Future<void> _saveWords() async {
+    try {
+      await _takeChanged();
+      if (!_wordsDirty) return;
+      _wordsDirty = false;
+      await _storage.write(_document());
+      _wordsFailed = false;
+    } catch (e) {
+      debugPrint('Mufradat: the words could not be saved: $e');
+      _wordsDirty = _wordsFailed = true;
+    }
+    _reportSave();
+  }
+
+  Future<void> _saveSettings() async {
+    if (!_settingsDirty) return;
+    _settingsDirty = false;
+    try {
+      await _storage.writeSettings(jsonEncode({
+        'app': 'mufradat',
+        'savedAt': _now,
+        'settings': _settings.value._toJson(),
+        if (_notice.value case final notice?) 'notice': notice.toJson(),
+      }));
+      _settingsFailed = false;
+    } catch (e) {
+      debugPrint('Mufradat: the settings could not be saved: $e');
+      _settingsDirty = _settingsFailed = true;
+    }
+    _reportSave();
+  }
+
+  /// Tells Settings whether the last changes are safe, and tries again in a
+  /// while if they are not.
+  void _reportSave() {
+    _saveFailed.value = _wordsFailed || _settingsFailed;
+    if (!_saveFailed.value) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+    } else if (_autosave) {
+      _retryTimer ??= Timer(_retryDelay, () {
+        _retryTimer = null;
+        _wordsDue = _settingsDue = true;
+        _write();
+      });
+    }
+  }
+
+  Future<void> _saveBackup() async {
+    if (!_backupDirty) return;
+    // Never replace a backup with nothing: an empty store right after a
+    // reinstall must not wipe the file the user wants to restore from.
+    if (isEmpty) return;
+    _backupDirty = false;
+    try {
+      await _keepFullerBackup();
+      final r = await _storage.writeBackup(_document());
+      if (r == null) {
+        _backup.value = const BackupStatus(supported: false);
+      } else {
+        _backup.value = BackupStatus(path: r.path, savedAt: r.savedAt, error: r.error);
+      }
+    } catch (e) {
+      debugPrint('Mufradat: backup failed: $e');
+      _backupDirty = true;
+      _backup.value = BackupStatus(
+        path: _backup.value.path,
+        savedAt: _backup.value.savedAt,
+        error: 'The backup file could not be written. Use Export to save a copy.',
+      );
+    }
+  }
+
+  static final _record = RegExp(r'"src"\s*:');
+
+  /// Before the first backup of a run (and the first after everything was
+  /// replaced): if the file there holds clearly more words than this store
+  /// has known, something was lost on the way here, and the file is kept
+  /// under a dated name instead of being overwritten.
+  Future<void> _keepFullerBackup() async {
+    if (_backupChecked) return;
+    final had = await _wordsInBackup();
+    final known = math.max(_wordCount, _wordsAtStart);
+    if (had == null || (had - known >= 2 && known < had * 0.9)) {
+      await _storage.setAside(DataCopy.backup, 'mufradat-backup-${dayStamp(_clock())}');
+    }
+    _backupChecked = true;
+  }
+
+  /// The words in the backup file, counted in its text by a field that every
+  /// record has. That works for a damaged file too, and does not hold up the
+  /// screen as decoding it would. Null if the file cannot even be read.
+  Future<int?> _wordsInBackup() async {
+    try {
+      return _record.allMatches(await _storage.read(DataCopy.backup) ?? '').length;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // --------------------------------------------------------- other windows
+
+  void _onChangedElsewhere(ChangedElsewhere document) {
+    switch (document) {
+      case ChangedElsewhere.words:
+        _wordsDue = true;
+        _write();
+      case ChangedElsewhere.settings:
+        _takeSettings();
+    }
+  }
+
+  /// Brings in what another window has saved since this one last read or
+  /// wrote the words. Without changes of its own this window takes them as
+  /// they are; otherwise the changes of both are put together.
+  Future<void> _takeChanged() async {
+    final changed = await _storage.takeChanged();
+    if (changed == null) return;
+    final _Content theirs;
+    try {
+      theirs = _Content.of(repo, decodeDocument(changed.text));
+    } on FormatException {
+      return; // damaged: what this window has replaces it
+    }
+    if (_wordsDirty) {
+      _merge(theirs, base: _parsed(changed.base));
+    } else {
+      _replaceWords(theirs);
+    }
+    if ((theirs.lastSession?.at ?? 0) > (_lastSession?.at ?? 0)) _lastSession = theirs.lastSession;
+    _refresh();
+  }
+
+  _Content _parsed(String? text) {
+    if (text == null) return _Content();
+    try {
+      return _Content.of(repo, decodeDocument(text));
+    } on FormatException {
+      return _Content();
+    }
+  }
+
+  /// Takes over the preferences of another window, but not its place.
+  Future<void> _takeSettings() async {
+    try {
+      final text = await _storage.readSettings();
+      if (text == null || _settingsDirty) return;
+      final document = jsonDecode(text) as Map<String, dynamic>;
+      final here = _settings.value;
+      _settings.value = Settings._fromJson(document['settings'])
+          .copyWith(lastSurah: here.lastSurah, lastAyah: here.lastAyah);
+      _notice.value = RecoveryNotice.fromJson(document['notice']);
+    } catch (e) {
+      debugPrint('Mufradat: the settings of another window are unreadable: $e');
+    }
+  }
+
+  // ------------------------------------------------------- export and import
+
+  /// Checks that [text] is a Mufradat backup and returns how many words it
+  /// holds, without changing anything. Throws [FormatException] otherwise.
+  static int inspectBackup(String text) =>
+      (decodeDocument(text)['words'] as Map<String, dynamic>? ?? const {}).length;
+
+  /// Stops the autosave timers. Pending changes are not written.
+  void dispose() {
+    _cancelTimers();
+    _elsewhere?.cancel();
+  }
+
+  /// The whole of the user's data as a JSON document.
+  String exportJson() => const JsonEncoder.withIndent(' ').convert({
+        ..._head(),
+        'words': {
+          ..._orphans,
+          for (final e in _entries.values) e.lemma.key: _entryToJson(e),
+        },
+        ..._rest(),
+      });
+
+  /// Loads a document made by [exportJson] (or an autosaved backup).
+  ///
+  /// With [merge], words are combined and the more recently changed copy of
+  /// each wins; where both sides have a different note on a root or a family,
+  /// both texts are kept. Without it, the current data is replaced. Returns
+  /// how many words the document held. Throws [FormatException], and changes
+  /// nothing, if it is not ours or holds a damaged record.
+  int importJson(String text, {bool merge = true}) {
+    final document = decodeDocument(text);
+    final content = _Content.of(repo, document);
+    if (content.damaged > 0) {
+      throw const FormatException('This file holds a damaged record.');
+    }
+    if (merge) {
+      _merge(content, base: _Content());
+    } else {
+      _replaceWords(content);
+      _settings.value = _sane(content.settings);
+      _scheduleSettings();
+      // Replacing everything by mistake should not cost the backup as well.
+      _wordsAtStart = 0;
+      _backupChecked = false;
+    }
+    _refresh();
+    _scheduleSave();
+    return content.count;
+  }
+
+  Map<String, Object?> _head() => {'app': 'mufradat', 'schema': schema, 'savedAt': _now};
+
+  /// Everything but the words.
+  Map<String, Object?> _rest() => {
+        'rootNotes': _rootNotes,
+        'familyNotes': {for (final e in _familyNotes.entries) '${e.key}': e.value},
+        'settings': _settings.value._toJson(),
+        if (_lastSession != null) 'lastSession': _lastSession!._toJson(),
+        if (_unreadable.isNotEmpty) 'unreadable': _unreadable,
+      };
+
+  /// The same document as [exportJson] without line breaks, put together from
+  /// records that are encoded already.
+  String _document() {
+    final head = jsonEncode(_head());
+    final rest = jsonEncode(_rest());
+    final out = StringBuffer(head.substring(0, head.length - 1))..write(',"words":{');
+    var separator = '';
+    for (final MapEntry(:key, :value) in _orphans.entries) {
+      out.write('$separator${jsonEncode(key)}:${jsonEncode(value)}');
+      separator = ',';
+    }
+    for (final e in _entries.values) {
+      out
+        ..write(separator)
+        ..write(_encode(e));
+      separator = ',';
+    }
+    out
+      ..write('},')
+      ..write(rest.substring(1));
+    return out.toString();
+  }
+
+  /// The JSON text of each entry, `"key":{…}`. Entries never change, so a save
+  /// only encodes those that are new.
+  static final Expando<String> _encoded = Expando();
+
+  static String _encode(WordEntry e) =>
+      _encoded[e] ??= '${jsonEncode(e.lemma.key)}:${jsonEncode(_entryToJson(e))}';
+
+  /// Encodes what is not encoded yet, a few words at a time so that no frame
+  /// is late: that is all of them on the first save of a run.
+  Future<void> _encodeAhead() async {
+    var done = 0;
+    for (final e in _entries.values.toList()) {
+      if (_encoded[e] != null) continue;
+      _encode(e);
+      if (++done % 100 == 0) await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  static Map<String, Object?> _entryToJson(WordEntry e) => {
+        's': e.status == WordStatus.remembered ? 'r' : 'l',
+        'r': e.root ? 1 : 0,
+        'f': e.family ? 1 : 0,
+        'm': e.meaning ? 1 : 0,
+        if (e.note.isNotEmpty) 'n': e.note,
+        'src': [for (final s in e.sources) s.packed],
+        'a': e.addedAt,
+        'u': e.updatedAt,
+        'b': e.sched.box,
+        'd': e.sched.due,
+        'rv': e.sched.reviews,
+        'lp': e.sched.lapses,
+        'lr': e.sched.last,
+      };
+
+
+  /// Puts [content] in place of all words, notes and the last session.
+  void _replaceWords(_Content content) {
+    _entries
+      ..clear()
+      ..addAll(content.entries);
+    _orphans
+      ..clear()
+      ..addAll(content.orphans);
+    _unreadable
+      ..clear()
+      ..addAll(content.unreadable);
+    _rootNotes
+      ..clear()
+      ..addAll(content.rootNotes);
+    _familyNotes
+      ..clear()
+      ..addAll(content.familyNotes);
+    _lastSession = content.lastSession;
+    _changedAt = content.savedAt;
+    _countRoots();
+  }
+
+  /// Puts [theirs] and the present words and notes together. [base] is what
+  /// both sides started from: what only one side has changed or removed since
+  /// is taken from that side. Where both have changed a word, the newer one
+  /// wins; where both have changed a note, both texts are kept.
+  void _merge(_Content theirs, {required _Content base}) {
+    _mergeMap(
+      mine: _entries,
+      theirs: theirs.entries,
+      base: base.entries,
+      same: (a, b) => _encode(a) == _encode(b),
+      both: (mine, their) => their.updatedAt >= mine.updatedAt ? their : mine,
+    );
+    final theirsFirst = theirs.savedAt > _changedAt;
+    String join(String mine, String their) =>
+        theirsFirst ? _joinNotes(their, mine) : _joinNotes(mine, their);
+    bool same(String a, String b) => a == b;
+    _mergeMap(
+      mine: _rootNotes,
+      theirs: theirs.rootNotes,
+      base: base.rootNotes,
+      same: same,
+      both: join,
+    );
+    _mergeMap(
+      mine: _familyNotes,
+      theirs: theirs.familyNotes,
+      base: base.familyNotes,
+      same: same,
+      both: join,
+    );
+    _orphans.addAll(theirs.orphans);
+    for (final MapEntry(key: section, value: records) in theirs.unreadable.entries) {
+      _unreadable[section] = {...?_unreadable[section], ...records};
+    }
+    _changedAt = math.max(_changedAt, theirs.savedAt);
+    _countRoots();
+  }
+
+  static void _mergeMap<K, V extends Object>({
+    required Map<K, V> mine,
+    required Map<K, V> theirs,
+    required Map<K, V> base,
+    required bool Function(V, V) same,
+    required V Function(V mine, V their) both,
+  }) {
+    bool equal(V? a, V? b) => a == null || b == null ? a == null && b == null : same(a, b);
+    for (final key in {...mine.keys, ...theirs.keys}) {
+      final m = mine[key];
+      final t = theirs[key];
+      if (equal(m, t) || equal(t, base[key])) continue; // nothing new from them
+      if (m == null || equal(m, base[key])) {
+        t == null ? mine.remove(key) : mine[key] = t;
+      } else if (t != null) {
+        mine[key] = both(m, t);
+      }
+    }
+  }
+
+  /// [first] and [second] with a blank line between them, or only the longer
+  /// one if it holds the other already (the same file imported twice).
+  static String _joinNotes(String first, String second) {
+    if (first.contains(second)) return first;
+    if (second.contains(first)) return second;
+    return '$first\n\n$second';
+  }
+
+  void _countRoots() {
+    _rootKnown.clear();
+    for (final e in _entries.values) {
+      if (e.root) _rootKnown[e.lemma.rootId] = (_rootKnown[e.lemma.rootId] ?? 0) + 1;
+    }
+    _forgetLists();
+  }
+
+  /// Tells everyone after all words may have changed.
+  void _refresh() {
+    for (final n in _marks.entries) {
+      n.value.value = markOf(repo.lemmas[n.key]);
+    }
+    _changes.fire();
+  }
+
+  // -------------------------------------------------------------- internals
+
+  WordEntry _newEntry(Lemma lemma, WordLoc? at) {
+    final now = _now;
+    return WordEntry(
+      lemma: lemma,
+      status: WordStatus.learning,
+      root: false,
+      family: false,
+      meaning: false,
+      note: '',
+      sources: [?at],
+      addedAt: now,
+      updatedAt: now,
+      sched: newSched(now),
+    );
+  }
+
+  static List<WordLoc> _withSource(List<WordLoc> sources, WordLoc at) =>
+      [at, ...sources.where((s) => s != at)].take(5).toList();
+
+  void _put(WordEntry next) {
+    final lemma = next.lemma;
+    final prev = _entries[lemma.id];
+    _entries[lemma.id] = next._copy(updatedAt: _now);
+    final was = prev?.root ?? false;
+    if (was != next.root) _bumpRoot(lemma, next.root ? 1 : -1);
+    _afterChange(lemma);
+  }
+
+  void _bumpRoot(Lemma lemma, int delta) {
+    if (!lemma.hasRoot) return;
+    final before = _rootKnown[lemma.rootId] ?? 0;
+    final after = before + delta;
+    if (after <= 0) {
+      _rootKnown.remove(lemma.rootId);
+    } else {
+      _rootKnown[lemma.rootId] = after;
+    }
+    // The "familiar root" hint changed for every sibling word on screen.
+    if ((before > 0) != (after > 0)) {
+      for (final id in repo.roots[lemma.rootId].lemmaIds) {
+        final n = _marks[id];
+        if (n != null) n.value = markOf(repo.lemmas[id]);
+      }
+    }
+  }
+
+  void _forgetLists() {
+    _sorted = null;
+    _byRoot = null;
+    _counts = null;
+  }
+
+  void _afterChange(Lemma lemma) {
+    _forgetLists();
+    _changedAt = _now;
+    final n = _marks[lemma.id];
+    if (n != null) n.value = markOf(lemma);
+    _changes.fire();
+    _scheduleSave();
+  }
+}
+
+/// A words document matched with the Quran data. A record that cannot be read
+/// does not stop the others: it is counted and kept as it is.
+class _Content {
+  _Content();
+
+  factory _Content.of(QuranRepo repo, Map<String, dynamic> document) {
+    final content = _Content();
+
+    /// Gives every record of [section] to [read].
+    int each(String section, void Function(String key, Object? value) read) {
+      final records = document[section];
+      if (records is! Map<String, dynamic>) {
+        if (records != null) content._keep(section, '', records);
+        return 0;
+      }
+      for (final MapEntry(:key, :value) in records.entries) {
+        try {
+          read(key, value);
+        } catch (e) {
+          debugPrint('Mufradat: the record $key of $section is unreadable: $e');
+          content._keep(section, key, value);
+        }
+      }
+      return records.length;
+    }
+
+    content.count = each('words', (key, value) {
+      final lemma = repo.lemmaByKey(key);
+      if (lemma == null) {
+        content.orphans[key] = value;
+      } else {
+        content.entries[lemma.id] = _entryFromJson(lemma, value as Map<String, dynamic>);
+      }
+    });
+    each('rootNotes', (key, value) => content.rootNotes[key] = value as String);
+    each('familyNotes', (key, value) {
+      content.familyNotes[int.parse(key)] = value as String;
+    });
+    // Kept from an earlier start: they are not news any more.
+    if (document['unreadable'] case final Map<String, dynamic> earlier) {
+      for (final MapEntry(key: section, value: records) in earlier.entries) {
+        if (records is! Map<String, dynamic>) continue;
+        content.unreadable[section] = {...records, ...?content.unreadable[section]};
+      }
+    }
+    content
+      ..settings = Settings._fromJson(document['settings'])
+      ..lastSession = SessionStats._fromJson(document['lastSession'])
+      ..savedAt = _as(document['savedAt']) ?? 0;
+    return content;
+  }
+
+  final Map<int, WordEntry> entries = {};
+  final Map<String, Object?> orphans = {};
+  final Map<String, Map<String, Object?>> unreadable = {};
+  final Map<String, String> rootNotes = {};
+  final Map<int, String> familyNotes = {};
+  Settings settings = const Settings();
+  SessionStats? lastSession;
+  int savedAt = 0;
+
+  /// The words in the document, unknown and damaged ones included.
+  int count = 0;
+
+  /// The records found unreadable just now.
+  int damaged = 0;
+
+  void _keep(String section, String key, Object? value) {
+    damaged++;
+    (unreadable[section] ??= {})[key] = value;
+  }
+
+  static WordEntry _entryFromJson(Lemma lemma, Map<String, dynamic> j) => WordEntry(
+        lemma: lemma,
+        status: j['s'] == 'r' ? WordStatus.remembered : WordStatus.learning,
+        root: j['r'] == 1 && lemma.hasRoot,
+        family: j['f'] == 1 && lemma.hasFamily,
+        meaning: j['m'] == 1,
+        note: (j['n'] as String?) ?? '',
+        sources: [
+          for (final p in (j['src'] as List?) ?? const []) WordLoc.unpack(p as int),
+        ],
+        addedAt: (j['a'] as int?) ?? 0,
+        updatedAt: (j['u'] as int?) ?? 0,
+        sched: Sched(
+          box: ((j['b'] as int?) ?? 0).clamp(0, intervalDays.length - 1),
+          due: (j['d'] as int?) ?? 0,
+          reviews: (j['rv'] as int?) ?? 0,
+          lapses: (j['lp'] as int?) ?? 0,
+          last: (j['lr'] as int?) ?? 0,
+        ),
+      );
+}
+
+class _Signal extends ChangeNotifier {
+  void fire() => notifyListeners();
+}

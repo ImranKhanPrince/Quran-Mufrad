@@ -1,0 +1,462 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'grammar.dart';
+import 'models.dart';
+import 'search_index.dart';
+
+/// Read-only access to the bundled Quran data. Everything is offline.
+///
+/// Create one with [QuranRepo.load] at start-up (about 380 KB of JSON) and
+/// keep it for the life of the app. The rest is loaded when it is first asked
+/// for: surahs, the places of each word, and the index of the dictionary
+/// search.
+class QuranRepo {
+  QuranRepo._(this.surahs, _Lexicon lexicon, this.deepWords, this._tags, this._bundle)
+      : roots = lexicon.roots,
+        lemmas = lexicon.lemmas,
+        _byKey = lexicon.byKey,
+        _rootByLetters = lexicon.rootByLetters;
+
+  /// The basmala, shown above surahs whose [SurahMeta.bismillahPre] is true.
+  static const String basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+  /// All 114 surahs in order; index = surah number − 1.
+  final List<SurahMeta> surahs;
+
+  /// Every root; index = [RootInfo.id].
+  final List<RootInfo> roots;
+
+  /// Every dictionary word; index = [Lemma.id].
+  final List<Lemma> lemmas;
+
+  /// Word forms (exact [Word.text]) with a mark far below the line, such as
+  /// عَظِيمٌۭ. The reader gives these extra room; see the design spec, 4.3.
+  final Set<String> deepWords;
+
+  final Map<String, Lemma> _byKey;
+  final Map<String, RootInfo> _rootByLetters;
+  final _TagTable _tags;
+  final AssetBundle _bundle;
+
+  /// How many surahs stay in memory, and how many are read at the same time.
+  static const int _maxSurahs = 16;
+  static const int _maxLoading = 2;
+
+  /// The least recently used surah is the first.
+  final Map<int, Surah> _surahCache = {};
+  final Map<int, Completer<Surah>> _surahLoading = {};
+
+  /// Surahs of [_surahLoading] whose file is not being read yet. The one asked
+  /// for last is the next.
+  final List<int> _surahWaiting = [];
+  int _surahReading = 0;
+
+  final _Once<List<List<int>>> _occ = _Once();
+  final _Once<_FirstPlaces> _first = _Once();
+  final _Once<SearchIndex> _search = _Once();
+
+  /// Whether files are read on an isolate of their own. There are none on the
+  /// web, where long work is done in slices instead.
+  @visibleForTesting
+  static bool useIsolates = !kIsWeb;
+
+  /// Loads the surah list and the lexicon.
+  ///
+  /// Give the number of the surah that is shown first as [firstSurah] to have
+  /// it in memory when this completes ([surahIfLoaded]). It is read at the same
+  /// time as the lexicon, so that it costs little.
+  static Future<QuranRepo> load({AssetBundle? bundle, FutureOr<int>? firstSurah}) async {
+    final b = bundle ?? rootBundle;
+    final meta = _read(b, 'meta.json', _surahList);
+    final lexicon = _read(b, 'lexicon.json', _Lexicon.fromJson);
+    final deep = _read(b, 'deep-words.json', _strings);
+    final tags = _read(b, 'tags.json', _strings);
+    final first = firstSurah == null ? null : _readFirst(b, firstSurah, tags);
+
+    final (surahs, words, deepWords, tagStrings, ready) =
+        await (meta, lexicon, deep, tags, first ?? Future.value()).wait;
+    final repo = QuranRepo._(
+      List.unmodifiable(surahs),
+      words,
+      deepWords.toSet(),
+      _TagTable(tagStrings),
+      b,
+    );
+    if (ready case (final number, final ayahs)) {
+      repo._surahCache[number] = Surah(meta: repo.meta(number), ayahs: ayahs);
+    }
+    return repo;
+  }
+
+  /// Null when it cannot be read; the reader asks for it again and shows why.
+  static Future<(int, List<Ayah>)?> _readFirst(
+      AssetBundle bundle, FutureOr<int> surah, Future<List<String>> tags) async {
+    try {
+      final number = await surah;
+      return (number, await _readAyahs(bundle, number, await tags));
+    } on Object {
+      return null;
+    }
+  }
+
+  SurahMeta meta(int surah) => surahs[surah - 1];
+
+  /// The dictionary word of [word], or null for the disconnected letters.
+  Lemma? lemmaOf(Word word) => word.lemmaId >= 0 ? lemmas[word.lemmaId] : null;
+
+  /// The root of [lemma], or null when it has none.
+  RootInfo? rootOf(Lemma? lemma) =>
+      lemma == null || lemma.rootId < 0 ? null : roots[lemma.rootId];
+
+  /// Looks a dictionary word up by its saved [Lemma.key].
+  Lemma? lemmaByKey(String key) => _byKey[key];
+
+  /// Looks a root up by its unspaced letters ("أمن").
+  RootInfo? rootByLetters(String letters) => _rootByLetters[letters];
+
+  /// Dictionary words of [root], most frequent first.
+  List<Lemma> lemmasOfRoot(RootInfo root) =>
+      [for (final id in root.lemmaIds) lemmas[id]];
+
+  // ------------------------------------------------------------------ surahs
+
+  /// The surah if it is already in memory. Use this to build synchronously
+  /// when possible and fall back to [surah] otherwise.
+  Surah? surahIfLoaded(int number) {
+    final surah = _surahCache.remove(number);
+    if (surah != null) _surahCache[number] = surah;
+    return surah;
+  }
+
+  /// Loads a surah (cached after the first call). Al-Baqarah, the largest,
+  /// is about 580 KB of JSON. When many are asked for, two are read at a time
+  /// and the one asked for last goes first.
+  Future<Surah> surah(int number) {
+    final cached = surahIfLoaded(number);
+    if (cached != null) return SynchronousFuture(cached);
+    final loading = _surahLoading[number];
+    if (loading == null || _surahWaiting.remove(number)) _surahWaiting.add(number);
+    final result = loading ?? (_surahLoading[number] = Completer());
+    _readNextSurah();
+    return result.future;
+  }
+
+  void _readNextSurah() {
+    while (_surahReading < _maxLoading && _surahWaiting.isNotEmpty) {
+      _surahReading++;
+      unawaited(_loadSurah(_surahWaiting.removeLast()));
+    }
+  }
+
+  Future<void> _loadSurah(int number) async {
+    final loading = _surahLoading[number]!;
+    try {
+      final surah =
+          Surah(meta: meta(number), ayahs: await _readAyahs(_bundle, number, _tags.strings));
+      _surahCache[number] = surah;
+      while (_surahCache.length > _maxSurahs) {
+        _surahCache.remove(_surahCache.keys.first);
+      }
+      loading.complete(surah);
+    } on Object catch (error, stack) {
+      loading.completeError(error, stack);
+    } finally {
+      _surahLoading.remove(number);
+      _surahReading--;
+      _readNextSurah();
+    }
+  }
+
+  static Future<List<Ayah>> _readAyahs(AssetBundle bundle, int number, List<String> tags) async {
+    final file = 'surah/${number.toString().padLeft(3, '0')}.json';
+    if (useIsolates) return _read(bundle, file, _ayahsOf(number, tags));
+    final raw = await _read(bundle, file, _rawAyahs);
+    final table = _TagTable(tags);
+    return _inSlices(raw.length, 30, (i) => _ayah(raw, i, number, table));
+  }
+
+  /// The word at [loc]; loads its surah if needed.
+  Future<Word> wordAt(WordLoc loc) async =>
+      (await surah(loc.surah)).ayah(loc.ayah).words[loc.word - 1];
+
+  /// The word at [loc] if its surah is already in memory.
+  Word? wordIfLoaded(WordLoc loc) =>
+      surahIfLoaded(loc.surah)?.ayah(loc.ayah).words[loc.word - 1];
+
+  /// The ayah containing [loc]; loads its surah if needed.
+  Future<Ayah> ayahAt(WordLoc loc) async => (await surah(loc.surah)).ayah(loc.ayah);
+
+  // ------------------------------------------------------------------ places
+
+  /// Every place [lemma] occurs, in Quran order. Loads a 680 KB index the
+  /// first time it is called. For the first place alone use [firstWord].
+  Future<List<WordLoc>> occurrences(Lemma lemma) async {
+    final occ = _occ.value ?? await _occ.load(() => _read(_bundle, 'occ.json', _places));
+    return [for (final p in occ[lemma.id]) WordLoc.unpack(p)];
+  }
+
+  /// Loads the first places (600 KB, off the UI thread), so that
+  /// [firstWordIfReady] has them. Call it once the first screen stands.
+  Future<void> warmUp() => _firstPlaces();
+
+  Future<_FirstPlaces> _firstPlaces() async =>
+      _first.value ?? await _first.load(() => _read(_bundle, 'first.json', _FirstPlaces.fromJson));
+
+  /// The first word of the Quran that is [lemma], complete as in [surah], and
+  /// without loading the surah.
+  Future<Word> firstWord(Lemma lemma) async =>
+      (await _firstPlaces()).word(lemma.id, lemma.id, _tags);
+
+  /// The first word of the Quran that is [lemma], a verb, in [tense]: `PERF`,
+  /// `IMPF` or `IMPV`. An active form is preferred, and one of the verb that
+  /// [Lemma.text] shows. Null when it does not occur in that tense.
+  Future<Word?> firstWordOfTense(Lemma lemma, String tense) async {
+    final places = await _firstPlaces();
+    final row = places.rowOfTense(lemma.id, tense);
+    return row == null ? null : places.word(row, lemma.id, _tags);
+  }
+
+  /// [firstWord], or with [tense] [firstWordOfTense], at once. Null as long as
+  /// the first places are not loaded ([warmUp]).
+  Word? firstWordIfReady(Lemma lemma, {String? tense}) {
+    final places = _first.value;
+    if (places == null) return null;
+    final row = tense == null ? lemma.id : places.rowOfTense(lemma.id, tense);
+    return row == null ? null : places.word(row, lemma.id, _tags);
+  }
+
+  /// The first place [lemma] occurs.
+  Future<WordLoc> firstOccurrence(Lemma lemma) async => (await firstWord(lemma)).loc;
+
+  // ------------------------------------------------------------------ search
+
+  /// What the dictionary search looks through (410 KB). `RootDictionary` asks
+  /// for it; see `RootDictionary.loadSearch`.
+  Future<SearchIndex> loadSearchIndex() async =>
+      _search.value ??
+      await _search.load(() async {
+        if (useIsolates) return _read(_bundle, 'search.json', _searchIndex);
+        final index = await _read(_bundle, 'search.json', SearchIndex.fromJson);
+        return index.withLooseForms(
+            await _inSlices(index.forms.length, 500, (i) => withoutHamza(index.forms[i])));
+      });
+
+  // ----------------------------------------------------------------- reading
+
+  /// Smaller files take less than a frame and are read where they are needed.
+  static const int _isolateFrom = 50000;
+
+  static final _json = const Utf8Decoder().fuse(const JsonDecoder());
+
+  /// Reads an asset and turns it into objects, both on another isolate when it
+  /// is large. The bytes are not kept.
+  static Future<R> _read<R>(AssetBundle bundle, String file, R Function(Object? json) build) async {
+    final data = await bundle.load('assets/data/$file');
+    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    if (!useIsolates || bytes.length < _isolateFrom) return build(_json.convert(bytes));
+    return compute(_parse<R>, (bytes, build));
+  }
+
+  static R _parse<R>((Uint8List, R Function(Object?)) job) => job.$2(_json.convert(job.$1));
+
+  /// Makes [count] objects, [size] at a time, and lets the browser draw a frame
+  /// in between.
+  static Future<List<R>> _inSlices<R>(int count, int size, R Function(int index) make) async {
+    final out = <R>[];
+    while (out.length < count) {
+      if (out.isNotEmpty) await Future<void>.delayed(Duration.zero);
+      final end = math.min(out.length + size, count);
+      while (out.length < end) {
+        out.add(make(out.length));
+      }
+    }
+    return out;
+  }
+}
+
+/// A value that is loaded when it is first needed, and only once. A load that
+/// failed is tried again the next time.
+class _Once<T extends Object> {
+  T? value;
+  Future<T>? _loading;
+
+  Future<T> load(Future<T> Function() read) => _loading ??= _run(read);
+
+  Future<T> _run(Future<T> Function() read) async {
+    try {
+      return value = await read();
+    } finally {
+      _loading = null;
+    }
+  }
+}
+
+/// The grammar tags that the segments refer to by number.
+class _TagTable {
+  _TagTable(this.strings) : _sets = List.filled(strings.length, null);
+
+  /// "V|IMPF|VF:4|3MP|MOOD:IND"
+  final List<String> strings;
+  final List<TagSet?> _sets;
+
+  TagSet operator [](int id) =>
+      _sets[id] ??= TagSet(List.unmodifiable(strings[id].split('|')));
+}
+
+/// first.json: `words` holds a word with its place per row, that of a
+/// dictionary word in the row of its id; `tenses` the rows of a verb's
+/// perfect, imperfect and command, or -1.
+class _FirstPlaces {
+  _FirstPlaces.fromJson(Object? json)
+      : _words = (json as Map<String, dynamic>)['words'] as List,
+        _tenses = json['tenses'] as Map<String, dynamic>;
+
+  final List<dynamic> _words;
+  final Map<String, dynamic> _tenses;
+
+  int? rowOfTense(int lemma, String tense) {
+    final row = switch (_tenses['$lemma']) {
+      final List rows => rows[const ['PERF', 'IMPF', 'IMPV'].indexOf(tense)] as int,
+      _ => -1,
+    };
+    return row < 0 ? null : row;
+  }
+
+  Word word(int row, int lemma, _TagTable tags) {
+    final r = _words[row] as List;
+    return _word(WordLoc.unpack(r[0] as int), r, 1, lemma, r[4] as int, r[5] as List, tags);
+  }
+}
+
+/// The word whose text, gloss and transliteration stand in [r] from [at].
+Word _word(WordLoc loc, List r, int at, int lemma, int main, List segments, _TagTable tags) => Word(
+      loc: loc,
+      text: r[at] as String,
+      gloss: r[at + 1] as String,
+      translit: r[at + 2] as String,
+      lemmaId: lemma,
+      mainSegment: main,
+      segments: [
+        for (final s in segments) Segment((s as List)[0] as String, tags[s[1] as int]),
+      ],
+    );
+
+// The functions below run on another isolate, so they hold on to nothing.
+
+List<String> _strings(Object? json) => (json as List).cast<String>().toList();
+
+List<List<int>> _places(Object? json) => [for (final l in json as List) List<int>.of((l as List).cast())];
+
+SearchIndex _searchIndex(Object? json) {
+  final index = SearchIndex.fromJson(json);
+  return index.withLooseForms([for (final f in index.forms) withoutHamza(f)]);
+}
+
+List<SurahMeta> _surahList(Object? json) => [
+      for (final r in (json as Map<String, dynamic>)['surahs'] as List)
+        SurahMeta(
+          number: (r as List)[0] as int,
+          nameAr: r[1] as String,
+          nameEn: r[2] as String,
+          meaning: r[3] as String,
+          ayahCount: r[4] as int,
+          place: r[5] as String,
+          bismillahPre: r[6] == 1,
+        ),
+    ];
+
+List<dynamic> _rawAyahs(Object? json) => (json as Map<String, dynamic>)['ayahs'] as List;
+
+List<Ayah> Function(Object?) _ayahsOf(int surah, List<String> tags) => (json) {
+      final raw = _rawAyahs(json);
+      final table = _TagTable(tags);
+      return [for (var i = 0; i < raw.length; i++) _ayah(raw, i, surah, table)];
+    };
+
+Ayah _ayah(List<dynamic> ayahs, int index, int surah, _TagTable tags) {
+  final raw = ayahs[index] as Map<String, dynamic>;
+  final words = raw['w'] as List;
+  return Ayah(
+    surah: surah,
+    number: index + 1,
+    translation: raw['t'] as String,
+    words: [
+      for (var w = 0; w < words.length; w++)
+        if (words[w] case final List r)
+          _word(WordLoc(surah, index + 1, w + 1), r, 0, r[3] as int, r[4] as int, r[5] as List, tags),
+    ],
+  );
+}
+
+/// lexicon.json as objects.
+class _Lexicon {
+  _Lexicon(this.roots, this.lemmas)
+      : byKey = {for (final l in lemmas) l.key: l},
+        rootByLetters = {for (final r in roots) r.letters: r};
+
+  factory _Lexicon.fromJson(Object? json) {
+    final data = json as Map<String, dynamic>;
+    final rootLetters = (data['roots'] as List).cast<String>();
+    final rootCounts = (data['rootCounts'] as List).cast<int>();
+    final rows = data['lemmas'] as List;
+    final lemmas = <Lemma>[];
+    final rootLemmas = List.generate(rootLetters.length, (_) => <int>[]);
+    for (var i = 0; i < rows.length; i++) {
+      final r = rows[i] as List;
+      final rootId = r[1] as int;
+      // Verbs have four more fields: the lemma of the corpus where it is not
+      // the text, what the text is, whether the perfect occurs, and the places
+      // of another family (0 for those of a noun).
+      final isVerb = r.length > 10;
+      final corpusLemma = isVerb && r[10] != '' ? r[10] : r[0];
+      lemmas.add(Lemma(
+        id: i,
+        text: r[0] as String,
+        rootId: rootId,
+        form: r[2] as int,
+        pos: r[3] as String,
+        kind: r[4] as String,
+        count: r[5] as int,
+        gloss: r[6] as String,
+        imperfect: r[7] as String,
+        imperfectTag: r[8] as String,
+        imperative: r[9] as String,
+        key: '$corpusLemma|${rootId >= 0 ? rootLetters[rootId] : ''}',
+        textTags: isVerb ? r[11] as String : '',
+        hasPerfect: isVerb && r[12] == 1,
+        otherForms: isVerb && (r[13] as List).isNotEmpty
+            ? {
+                for (final other in r[13] as List)
+                  (other as List)[0] as int: List.unmodifiable((other[1] as List).cast<int>()),
+              }
+            : const {},
+      ));
+      if (rootId >= 0) rootLemmas[rootId].add(i);
+    }
+    for (final ids in rootLemmas) {
+      ids.sort((a, b) => lemmas[b].count.compareTo(lemmas[a].count));
+    }
+    return _Lexicon(
+      List.unmodifiable([
+        for (var i = 0; i < rootLetters.length; i++)
+          RootInfo(
+            id: i,
+            letters: rootLetters[i],
+            count: rootCounts[i],
+            lemmaIds: List.unmodifiable(rootLemmas[i]),
+          ),
+      ]),
+      List.unmodifiable(lemmas),
+    );
+  }
+
+  final List<RootInfo> roots;
+  final List<Lemma> lemmas;
+  final Map<String, Lemma> byKey;
+  final Map<String, RootInfo> rootByLetters;
+}

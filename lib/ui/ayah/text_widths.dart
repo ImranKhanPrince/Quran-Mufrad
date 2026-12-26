@@ -1,0 +1,103 @@
+import 'package:flutter/painting.dart';
+
+import '../theme/theme.dart';
+import '../widgets/balanced_text.dart';
+import 'ayah_metrics.dart';
+
+/// Measured widths, kept for as long as the app runs. The same forms return
+/// all over the Quran, so most words of a new ayah are already here.
+///
+/// Sizes are few (the steps of the size slider); only the last [_sizesKept]
+/// are remembered.
+const int _sizesKept = 4;
+
+final Map<double, Map<String, double>> _words = {};
+final Map<double, Map<String, GlossSize>> _glosses = {};
+
+final TextPainter _arabic = TextPainter(
+  textDirection: TextDirection.rtl,
+  textScaler: TextScaler.noScaling,
+);
+
+Map<String, T> _tableOf<T>(Map<double, Map<String, T>> tables, double size) {
+  final table = tables[size];
+  if (table != null) return table;
+  if (tables.length >= _sizesKept) tables.remove(tables.keys.first);
+  return tables[size] = {};
+}
+
+/// The width of [text] in Quran type at [metrics]' size.
+double measureWord(String text, AyahMetrics metrics) =>
+    _tableOf(_words, metrics.q)[text] ??= _measureWord(text, metrics);
+
+double _measureWord(String text, AyahMetrics metrics) {
+  _arabic
+    ..text = TextSpan(text: text, style: metrics.arabicStyle)
+    ..layout();
+  return _arabic.width;
+}
+
+/// How one gloss is set under its word.
+class GlossSize {
+  GlossSize(this.text, this.width, this.lines);
+
+  /// The gloss with its hyphens tied, so that "for the God-conscious" breaks
+  /// at a space.
+  final String text;
+
+  /// At most [AyahMetrics.glossMaxWidth].
+  final double width;
+
+  /// 1 or 2.
+  final int lines;
+
+  /// The width to set the text in so that two lines come out about equally
+  /// long. Worked out when first painted.
+  double? _balanced;
+}
+
+/// The size of [gloss], which must be trimmed.
+GlossSize measureGloss(String gloss, AyahMetrics metrics) =>
+    _tableOf(_glosses, metrics.glossScale)[gloss] ??= _measureGloss(gloss, metrics);
+
+GlossSize _measureGloss(String gloss, AyahMetrics metrics) {
+  final max = metrics.glossMaxWidth;
+  var text = gloss.replaceAll('-', '-\u2060');
+  var painter = _glossPainter(text, metrics, null)..layout();
+  if (painter.minIntrinsicWidth > max) {
+    // One long word, such as "All-Encompassing": it has to break somewhere.
+    painter.dispose();
+    text = gloss;
+    painter = _glossPainter(text, metrics, null)..layout();
+  }
+  var size = GlossSize(text, painter.width, 1);
+  if (painter.width > max) {
+    painter.layout(maxWidth: max);
+    size = GlossSize(text, max, painter.computeLineMetrics().length);
+  }
+  painter.dispose();
+  return size;
+}
+
+TextPainter _glossPainter(String text, AyahMetrics metrics, Color? color) => TextPainter(
+  text: TextSpan(
+    text: text,
+    style: AppType.gloss.copyWith(color: color),
+  ),
+  textAlign: TextAlign.center,
+  textDirection: TextDirection.ltr,
+  textScaler: TextScaler.linear(metrics.glossScale),
+  maxLines: 2,
+  ellipsis: '…',
+);
+
+/// [gloss], laid out centred in one or two balanced lines, ready to paint.
+TextPainter layoutGloss(String gloss, AyahMetrics metrics, Color color) {
+  final size = measureGloss(gloss, metrics);
+  final painter = _glossPainter(size.text, metrics, color);
+  final max = metrics.glossMaxWidth;
+  painter.layout(maxWidth: max);
+  if (size.lines == 1) return painter;
+  final width = size._balanced ??= balancePainter(painter, max);
+  return painter..layout(minWidth: width, maxWidth: width);
+}

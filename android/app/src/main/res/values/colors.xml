@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's paper colour (AppColors.light.bg), so that the window behind
+         the first frame has the colour the app is about to draw. -->
+    <color name="launch_bg">#FAF7F0</color>
+</resources>

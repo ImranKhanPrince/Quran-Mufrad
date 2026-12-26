@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""Build the app's offline data bundle from the cache made by fetch_quran.py.
+
+  python3 tool/build_assets.py
+
+Writes
+  assets/data/meta.json           surah list
+  assets/data/lexicon.json        roots and dictionary words (lemmas)
+  assets/data/tags.json           grammar tag table, which the surah files index
+  assets/data/occ.json            where every dictionary word occurs
+  assets/data/first.json          the first place of every dictionary word, and of
+                                  the perfect, imperfect and command of every verb
+  assets/data/search.json         what the dictionary search looks through
+  assets/data/surah/NNN.json      words of each surah, ayah by ayah
+
+Formats are positional arrays to keep the files small; lib/core/quran_repo.dart
+is the reader and documents every field.
+"""
+import collections
+import json
+import pathlib
+import re
+import unicodedata
+
+import names
+import search_index
+import verb_citation
+
+ROOT = pathlib.Path(__file__).parent.parent
+CACHE = ROOT / "tool" / ".cache"
+OUT = ROOT / "assets" / "data"
+
+NOUN_KINDS = ["ACT_PCPL", "PASS_PCPL", "VN", "PN", "PRON", "DEM", "REL", "T", "LOC", "NV", "INL"]
+
+# The corpus gives free-standing pronouns no dictionary form; use the usual one.
+PRONOUNS = {
+    "3MS": "هُوَ", "3FS": "هِيَ", "3MP": "هُمْ", "3FP": "هُنَّ", "3D": "هُمَا",
+    "3MD": "هُمَا", "3FD": "هُمَا", "2MS": "أَنتَ", "2FS": "أَنتِ", "2MP": "أَنتُمْ",
+    "2FP": "أَنتُنَّ", "2D": "أَنتُمَا", "2MD": "أَنتُمَا", "2FD": "أَنتُمَا",
+    "1S": "أَنَا", "1P": "نَحْنُ",
+}
+
+# Which imperfect to show in the sarf row, best first: (person, mood).
+IMPF_PREFERENCE = [
+    ("3MS", "MOOD:IND"), ("3MS", "MOOD:SUBJ"), ("3FS", "MOOD:IND"),
+    ("1P", "MOOD:IND"), ("2MS", "MOOD:IND"), ("1S", "MOOD:IND"),
+]
+
+
+def dump(path: pathlib.Path, obj) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    path.write_text(data, encoding="utf-8")
+    return len(data.encode("utf-8"))
+
+
+def clean_translation(text: str) -> str:
+    text = re.sub(r"<sup[^>]*>.*?</sup>", "", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean_gloss(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def bare_gloss(text: str) -> str:
+    """Gloss without the translator's bracketed additions, for dictionary use."""
+    t = re.sub(r"\([^)]*\)", "", text)
+    t = re.sub(r"\[[^\]]*\]", "", t)
+    return re.sub(r"\s+", " ", t).strip(" ,;:-")
+
+
+def without_conjunction(gloss: str, segments: list) -> str:
+    """The gloss of a word that begins with the prefix و or ف, without the
+    English for that prefix: "and grass" -> "grass"."""
+    form, pos, feats = segments[0]
+    if pos != "P" or "PREF" not in feats or form[0] not in "وف":
+        return gloss
+    return re.sub(r"^(and|so|then|but|or)\b[\s,]*(?=\w)", "", gloss, flags=re.IGNORECASE)
+
+
+PLURAL_OR_DUAL = re.compile("[123]?[MF]?[DP]")
+
+
+def plainness(segments: list, main: int) -> int:
+    """How close a word of the text is to the dictionary form of its lemma.
+    0: it is that form: a verb in the active perfect, 3rd person masculine
+    singular, or a word in the singular, with nothing attached. 1: the same
+    after و or ف. 2: a noun like that after the article. 3: some other form
+    with nothing attached. 4: anything else."""
+    _, pos, feats = segments[main]
+    before, after = segments[:main], segments[main + 1:]
+    if pos == "V":
+        plain = "PERF" in feats and "PASS" not in feats and "3MS" in feats
+    else:
+        plain = not (pos == "N" and any(PLURAL_OR_DUAL.fullmatch(f) for f in feats))
+    if after:
+        return 4
+    if not before:
+        return 0 if plain else 3
+    if plain and len(before) == 1 and before[0][1] == "P":
+        if "CONJ" in before[0][2]:
+            return 1
+        if "DET" in before[0][2] and pos == "N":
+            return 2
+    return 4
+
+
+def dictionary_gloss(
+    glosses: list[collections.Counter], words: collections.Counter, is_verb: bool
+) -> str:
+    """The gloss of a dictionary word from those of its places, which are
+    grouped by `plainness`. Where the word stands in its dictionary form the
+    most frequent meaning wins, whether it reads "guided" or "he guided", in
+    its most frequent wording. Of equally frequent ones of a verb it is the one
+    that comes closest to its other places; `words` counts the English words of
+    all of them. A word that never stands in that form has the most frequent
+    gloss of all, first of places with nothing attached to it."""
+    def meaning(gloss):
+        return re.sub(r"^(he|a|an|the|allah) (?=\w)", "", gloss)
+
+    def usual(text):
+        found = search_index.gloss_words(text)
+        return sum(words[w] for w in found) / max(len(found), 1)
+
+    def choose(counter):
+        votes = collections.Counter()
+        for gloss, n in counter.items():
+            votes[meaning(gloss)] += n
+        best = max(votes, key=lambda m: (votes[m], usual(m) if is_verb else 0))
+        gloss = max((g for g in counter if meaning(g) == best), key=counter.get)
+        # The subject of a verb is a word of its own: "Allah extends".
+        return re.sub(r"^allah (?=\w)", "", gloss) if is_verb else gloss
+
+    # "and not he delayed" for لَبِثَ alone: words of its neighbours.
+    joined = re.compile(r"(and|so|but) \w")
+    for counter in glosses[:3]:
+        own = {g: n for g, n in counter.items() if not joined.match(g)}
+        if own:
+            return choose(own)
+    for counter in glosses:
+        if counter:
+            return counter.most_common(1)[0][0]
+    return ""
+
+
+def main() -> None:
+    # ---- morphology: (surah, ayah) -> word no -> [segments]
+    morph = collections.defaultdict(lambda: collections.defaultdict(list))
+    for line in (CACHE / "quran-morphology.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        loc, form, pos, feats = line.split("\t")
+        s, a, w, _ = (int(x) for x in loc.split(":"))
+        morph[(s, a)][w].append((form, pos, feats.split("|")))
+
+    roots: dict[str, int] = {}
+    root_counts: list[int] = []
+    lemmas: dict[tuple[str, int], int] = {}
+    lem_info: list[dict] = []
+    feat_table: dict[str, int] = {}
+    occ: list[list[int]] = []
+    first: list[list] = []  # by lemma: its first place, with the word there
+    written = names.Names()
+
+    def feat_id(pos: str, feats: list[str]) -> int:
+        kept = [f for f in feats if f and not f.startswith(("ROOT:", "LEM:"))]
+        key = "|".join([pos] + kept)
+        if key not in feat_table:
+            feat_table[key] = len(feat_table)
+        return feat_table[key]
+
+    chapters = json.loads((CACHE / "chapters.json").read_text())["chapters"]
+    meta = []
+    total_words = 0
+    sizes = 0
+
+    for ch in chapters:
+        n = ch["id"]
+        verses = json.loads((CACHE / "chapters" / f"{n:03d}.json").read_text())
+        ayahs = []
+        for v in verses:
+            s, a = (int(x) for x in v["verse_key"].split(":"))
+            api_words = [w for w in v["words"] if w["char_type_name"] == "word"]
+            mwords = morph[(s, a)]
+            assert len(api_words) == len(mwords), f"word count mismatch at {s}:{a}"
+            words = []
+            for i, aw in enumerate(api_words, start=1):
+                segs = mwords[i]
+                stems = [
+                    k for k, sg in enumerate(segs)
+                    if "PREF" not in sg[2] and "SUFF" not in sg[2]
+                ]
+                rooted = [k for k in stems if any(f.startswith("ROOT:") for f in segs[k][2])]
+                main = rooted[0] if rooted else (stems[0] if stems else 0)
+                mform, mpos, mfeats = segs[main]
+                lemma = next((f[4:] for f in mfeats if f.startswith("LEM:")), None)
+                if lemma is None and "PRON" in mfeats:
+                    # "بِهِ", "لَكُمْ": the word is its preposition; "هُمْ": a pronoun.
+                    preps = [
+                        k for k, sg in enumerate(segs[:main])
+                        if sg[1] == "P" and any(f.startswith("LEM:") for f in sg[2])
+                    ]
+                    if preps:
+                        main = preps[-1]
+                        mform, mpos, mfeats = segs[main]
+                        lemma = next(f[4:] for f in mfeats if f.startswith("LEM:"))
+                    else:
+                        lemma = next((PRONOUNS[f] for f in mfeats if f in PRONOUNS), None)
+                root = next((f[5:] for f in mfeats if f.startswith("ROOT:")), None)
+                gloss = clean_gloss(aw["translation"]["text"])
+
+                place = s * 1_000_000 + a * 1000 + i
+                text = aw["text_uthmani"].strip()
+                translit = (aw["transliteration"]["text"] or "").strip()
+                pieces = [[sg[0], feat_id(sg[1], sg[2])] for sg in segs]
+                here = [place, text, gloss, translit, main, pieces]
+
+                lemma_id = -1
+                if lemma:
+                    root_id = -1
+                    if root:
+                        if root not in roots:
+                            roots[root] = len(roots)
+                            root_counts.append(0)
+                        root_id = roots[root]
+                        root_counts[root_id] += 1
+                    key = (lemma, root_id)
+                    if key not in lemmas:
+                        lemmas[key] = len(lem_info)
+                        lem_info.append({
+                            "text": lemma, "root": root_id, "count": 0,
+                            "pos": collections.Counter(), "form": collections.Counter(),
+                            "kind": collections.Counter(), "forms": collections.Counter(),
+                            "glosses": [],
+                            "places": {}, "spelled": {}, "words": collections.Counter(),
+                            "others": collections.defaultdict(list), "verbs": [], "nouns": [],
+                        })
+                        occ.append([])
+                        first.append(here)
+                    lemma_id = lemmas[key]
+                    info = lem_info[lemma_id]
+                    info["count"] += 1
+                    info["pos"][mpos] += 1
+                    vf = next((int(f[3:]) for f in mfeats if f.startswith("VF:")), 0)
+                    # A place of another verb than the rest of the entry.
+                    other = verb_citation.OTHER_FAMILY.get((s, a, i))
+                    if other:
+                        assert mpos == "V", f"no verb at {s}:{a}:{i}"
+                        info["others"][other].append(place)
+                    else:
+                        info["form"][vf] += 1
+                    if mpos == "V":
+                        kind = "V"
+                        info["verbs"].append(((s, a, i), mform, mfeats))
+                        if not other:
+                            info["forms"][(mform, tuple(mfeats))] += 1
+                            info["places"].setdefault((mform, tuple(mfeats)), here)
+                    elif mpos == "N":
+                        info["nouns"].append(place)
+                        kind = next((k for k in NOUN_KINDS if k in mfeats), "N")
+                    else:
+                        kind = next((f for f in mfeats if not f.startswith(("LEM:", "FAM:"))), "P")
+                    info["kind"][kind] += 1
+                    written.add(gloss, "PN" in mfeats)
+                    bg = without_conjunction(bare_gloss(gloss), segs)
+                    if bg and not other:
+                        info["glosses"].append((plainness(segs, main), bg.lower(), mpos))
+                    info["words"].update(search_index.gloss_words(bg or gloss))
+                    info["spelled"][text] = None
+                    # Not for بِهِ, whose dictionary word is the prefix itself.
+                    if "PREF" not in segs[main][2]:
+                        info["spelled"].update(dict.fromkeys(search_index.without_prefixes(segs)))
+                    occ[lemma_id].append(place)
+
+                words.append([text, gloss, translit, lemma_id, main, pieces])
+                total_words += 1
+            tr = v["translations"][0]["text"] if v.get("translations") else ""
+            ayahs.append({"t": clean_translation(tr), "w": words})
+        sizes += dump(OUT / "surah" / f"{n:03d}.json", {"n": n, "ayahs": ayahs})
+        meta.append([
+            n, ch["name_arabic"], ch["name_simple"], ch["translated_name"]["name"],
+            ch["verses_count"], ch["revelation_place"], 1 if ch["bismillah_pre"] else 0,
+        ])
+
+    def top(counter):
+        return counter.most_common(1)[0][0] if counter else ""
+
+    def conjugation(cited, root, corpus_lemma, segments):
+        """The imperfect, its tag, and the command to show beside the verb."""
+        impf, impv = collections.Counter(), collections.Counter()
+        for form, tags, n in segments:
+            if "PERF" in tags or "PASS" in tags or not verb_citation.owns(cited, form, tags):
+                continue
+            if "IMPV" in tags:
+                if "2MS" in tags:
+                    impv[form] += n
+                continue
+            for rank, (pgn, mood) in enumerate(IMPF_PREFERENCE):
+                if pgn in tags and mood in tags:
+                    impf[(rank, form, f"{pgn}|{mood}")] += n
+                    break
+            else:
+                if "3MP" in tags and form.endswith("\u064f") and verb_citation.root_type(root) != "defective":
+                    # يَعْمَهُونَ without its ending is the singular يَعْمَهُ. The
+                    # Quran's spelling does not always survive the cut (يَطَـُٔ).
+                    if verb_citation.plain(form) == verb_citation.plain(corpus_lemma):
+                        form = corpus_lemma
+                    elif "ـ" in form:
+                        continue
+                    impf[(len(IMPF_PREFERENCE), form, "|".join(IMPF_PREFERENCE[0]))] += n
+                elif "3MS" in tags and "MOOD:JUS" in tags and not form.endswith("\u0650"):
+                    impf[(len(IMPF_PREFERENCE) + 1, form, "3MS|MOOD:JUS")] += n
+        if not impf:
+            return ["", "", top(impv)]
+        best = min(rank for rank, _, _ in impf)
+        form, tag = top(collections.Counter(
+            {(form, tag): n for (rank, form, tag), n in impf.items() if rank == best}
+        ))
+        return [form, tag, top(impv)]
+
+    def first_of_tense(tense, cited, info):
+        """The first place of a verb in `tense`: active and a form of the verb
+        shown, if the Quran has such a place, or else any."""
+        def rank(item):
+            (form, tags), here = item
+            wrong = "PASS" in tags or ("PERF" not in tags and not verb_citation.owns(cited, form, tags))
+            return wrong, here[0]
+        found = [item for item in info["places"].items() if tense in item[0][1]]
+        return min(found, key=rank)[1] if found else None
+
+    root_names = list(roots)
+    books = verb_citation.Dictionaries()
+    how = collections.Counter()
+    lemma_rows = []
+    first_rows = list(first)
+    tenses = {}
+    moved = {}
+    nouns_in_verbs = {}
+    spelled, meanings = [], []
+    name_spellings = written.spellings()
+    in_english = dict(names.IN_ENGLISH)
+    outside = {}
+    for lemma_id, info in enumerate(lem_info):
+        is_verb = top(info["pos"]) == "V"
+        # A noun the corpus files under a verb does not say what the verb means:
+        # أَحْصَىٰ of 18:12, "best calculated".
+        glosses = [collections.Counter() for _ in range(5)]
+        for rank, gloss, pos in info["glosses"]:
+            if not is_verb or pos == "V":
+                glosses[rank][gloss] += 1
+        gloss = dictionary_gloss(glosses, info["words"], is_verb)
+        gloss = names.write(gloss, name_spellings)
+        family = top(info["form"]) or 0
+        row = [
+            info["text"], info["root"], family, top(info["pos"]),
+            top(info["kind"]), info["count"], gloss, "", "", "",
+        ]
+        if row[3] == "V":
+            segments = [(form, list(tags), n) for (form, tags), n in info["forms"].items()]
+            root = root_names[info["root"]]
+            cited = verb_citation.cite(info["text"], root, family, segments, books)
+            row[0] = cited.text
+            row[7:10] = conjugation(cited, root, info["text"], segments)
+            # The corpus files some verbs under a wrong family (تَجَلَّى under I).
+            # `cited.family` is 0 where there is none to say.
+            if cited.family and cited.family != family:
+                moved[cited.text] = (family, cited.family)
+                row[2] = cited.family
+            # Only for verbs: the corpus' own lemma, if it differs, which stays
+            # part of the word's identity; what the text is when it is not a
+            # dictionary form, as corpus tags; whether an active perfect occurs;
+            # its places of another family: أَغْنَى, IV, also holds some of غَنِيَ, I,
+            # and أَوْفَى two of a noun, which have no family: 0.
+            row += [
+                info["text"] if info["text"] != cited.text else "",
+                cited.kind,
+                1 if any("PERF" in tags and "PASS" not in tags for _, tags, _ in segments) else 0,
+            ]
+            how[cited.how] += 1
+            for at, form, tags in info["verbs"]:
+                stray = verb_citation.stray_family(form, tags, root, row[2])
+                listed = verb_citation.OTHER_FAMILY.get(at, 0)
+                assert stray == listed or at in verb_citation.BY_READING | verb_citation.NOT_STRAYS, (
+                    f"{at} {form}: of family {stray}, listed as {listed}")
+                assert listed != row[2], f"{at} is of the family of its verb"
+            if info["nouns"]:
+                info["others"][0] = info["nouns"]
+                nouns_in_verbs[cited.text] = info["nouns"]
+            row.append([[f, places] for f, places in sorted(info["others"].items())])
+            places = []
+            for tense in ("PERF", "IMPF", "IMPV"):
+                here = first_of_tense(tense, cited, info)
+                if here is None:
+                    places.append(-1)
+                elif here is first[lemma_id]:
+                    places.append(lemma_id)
+                else:
+                    places.append(len(first_rows))
+                    first_rows.append(here)
+            tenses[lemma_id] = places
+        family = verb_citation.shown_family(
+            info["text"], root_names[info["root"]] if info["root"] >= 0 else "", row[2])
+        if family > 10:
+            outside[row[0]] = (row[2], family)
+            row[2] = family
+        lemma_rows.append(row)
+        spelled.append(search_index.forms_field([row[0], row[7], row[9]], info["spelled"]))
+    print("verbs", dict(how))
+    print("family corrected", moved)
+    print("outside the ten families", outside)
+    print("nouns in entries of verbs", nouns_in_verbs)
+
+    telling = search_index.telling_words(
+        [(info["words"], info["count"], row[6]) for info, row in zip(lem_info, lemma_rows)])
+    before, after = (sum(map(len, x)) for x in ([i["words"] for i in lem_info], telling))
+    print(f"English words {before}, without rare ones {after}")
+    for info, words in zip(lem_info, telling):
+        for name in in_english.pop(unicodedata.normalize("NFC", info["text"]), "").split():
+            words[name] = info["count"]
+        meanings.append(search_index.words_field(words))
+    assert not in_english, f"no such names: {in_english}"
+
+    feats = [None] * len(feat_table)
+    for k, i in feat_table.items():
+        feats[i] = k
+    root_list = [None] * len(roots)
+    for k, i in roots.items():
+        root_list[i] = k
+
+    dump(OUT / "meta.json", {"surahs": meta})
+    lex = dump(OUT / "lexicon.json", {
+        "roots": root_list, "rootCounts": root_counts, "lemmas": lemma_rows,
+    })
+    dump(OUT / "tags.json", feats)
+    oc = dump(OUT / "occ.json", occ)
+    fi = dump(OUT / "first.json", {"words": first_rows, "tenses": tenses})
+    se = dump(OUT / "search.json", {
+        "forms": spelled, "words": meanings, "skip": sorted(search_index.FUNCTION_WORDS),
+        "names": sorted({
+            w for name in [*name_spellings, *names.IN_ENGLISH.values()]
+            for w in search_index.gloss_words(name)}),
+    })
+    print(f"words {total_words}, lemmas {len(lemma_rows)}, roots {len(root_list)}, "
+          f"tag strings {len(feats)}")
+    print(f"surah files {sizes/1e6:.1f} MB, lexicon {lex/1e3:.0f} KB, occ {oc/1e3:.0f} KB, "
+          f"first {fi/1e3:.0f} KB, search {se/1e3:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

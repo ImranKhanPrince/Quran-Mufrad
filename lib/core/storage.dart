@@ -1,0 +1,151 @@
+import 'storage_stub.dart'
+    if (dart.library.io) 'storage_io.dart'
+    if (dart.library.js_interop) 'storage_web.dart' as impl;
+
+/// Where the autosaved backup copy went.
+class BackupResult {
+  const BackupResult({required this.path, required this.savedAt, this.error});
+
+  /// Full path of the backup file (or a description on the web).
+  final String path;
+  final DateTime savedAt;
+
+  /// Why the public location could not be used, when a fallback was taken.
+  final String? error;
+}
+
+/// The copies of the user's words, in the order to try them.
+enum DataCopy {
+  /// The app's own copy, replaced on every save.
+  primary,
+
+  /// The one that [primary] replaced.
+  previous,
+
+  /// The backup where the user can reach it.
+  backup,
+}
+
+/// Where the user's data lives.
+///
+/// Two documents: the words (large, with everything in it) and the settings
+/// with the reading place (small, written far more often). The primary copy
+/// of both is private to the app. The backup copy of the words is written to
+/// a place the user can reach with a file manager, so it survives a broken or
+/// reinstalled app.
+///
+/// A caller waits for one write to finish before it starts the next.
+abstract class Storage {
+  /// The platform's storage: files on Android, localStorage on the web.
+  static Storage platform() => impl.createStorage();
+
+  /// A saved copy of the words, or null if there is none. Throws if it is
+  /// there and cannot be read as text.
+  Future<String?> read([DataCopy copy = DataCopy.primary]);
+
+  /// Replaces the primary copy, keeping the old one as [DataCopy.previous]
+  /// where the platform has room for it.
+  Future<void> write(String data);
+
+  /// The settings document, or null if there is none.
+  Future<String?> readSettings();
+
+  /// Replaces the settings document.
+  Future<void> writeSettings(String data);
+
+  /// Moves a copy out of the way under [name] (without extension), so that no
+  /// later write can touch it, and returns where it is now. A number is added
+  /// if the name is taken. Null if there was nothing in it to keep. Throws if
+  /// it cannot be moved.
+  Future<String?> setAside(DataCopy copy, String name);
+
+  /// Writes the backup copy. Returns null where there is no separate backup
+  /// location (the web).
+  Future<BackupResult?> writeBackup(String data);
+
+  /// Human-readable location of the backup, for Settings. Null if none.
+  Future<String?> backupLocation();
+
+  /// Fires when another window of the app has written a document (a second
+  /// browser tab).
+  Stream<ChangedElsewhere> get changedElsewhere;
+
+  /// The words document as another window has left it since this one last read
+  /// or wrote it, together with what this one saw then. Null if nobody else
+  /// wrote it. Each change is returned once.
+  Future<({String? base, String text})?> takeChanged();
+}
+
+/// Which document another window has written.
+enum ChangedElsewhere { words, settings }
+
+/// Keeps everything in memory. For tests and previews.
+class MemoryStorage implements Storage {
+  MemoryStorage([this.data]);
+
+  String? data;
+  String? previous;
+  String? settings;
+  String? backup;
+
+  /// What [setAside] has kept, by name.
+  final Map<String, String> kept = {};
+
+  @override
+  Future<String?> read([DataCopy copy = DataCopy.primary]) async => switch (copy) {
+        DataCopy.primary => data,
+        DataCopy.previous => previous,
+        DataCopy.backup => backup,
+      };
+
+  @override
+  Future<void> write(String data) async {
+    previous = this.data ?? previous;
+    this.data = data;
+  }
+
+  @override
+  Future<String?> readSettings() async => settings;
+
+  @override
+  Future<void> writeSettings(String data) async => settings = data;
+
+  @override
+  Future<String?> setAside(DataCopy copy, String name) async {
+    final text = switch (copy) {
+      DataCopy.primary => data,
+      DataCopy.previous => previous,
+      DataCopy.backup => backup,
+    };
+    switch (copy) {
+      case DataCopy.primary:
+        data = null;
+      case DataCopy.previous:
+        previous = null;
+      case DataCopy.backup:
+        backup = null;
+    }
+    if (text == null || text.isEmpty) return null;
+    var free = '$name.json';
+    for (var n = 2; kept.containsKey(free); n++) {
+      free = '$name-$n.json';
+    }
+    kept[free] = text;
+    return free;
+  }
+
+  @override
+  Future<BackupResult?> writeBackup(String data) async {
+    backup = data;
+    return BackupResult(path: 'memory', savedAt: DateTime.now());
+  }
+
+  @override
+  Future<String?> backupLocation() async => 'memory';
+
+  @override
+  Stream<ChangedElsewhere> get changedElsewhere => const Stream.empty();
+
+  @override
+  Future<({String? base, String text})?> takeChanged() async => null;
+}
