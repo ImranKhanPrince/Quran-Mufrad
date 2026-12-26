@@ -141,7 +141,7 @@ void main() {
     'taala': WordLoc(3, 61, 11), // تَعَالَوْا۟: only a command
     'nusiba': WordLoc(88, 19, 4), // نُصِبَتْ: passive perfect and a command
     'verb': WordLoc(2, 3, 8), // يُنفِقُونَ
-    'noun': WordLoc(2, 7, 11), // غِشَـٰوَةٌ
+    'noun': WordLoc(2, 7, 11), // عَذَابٌ
     'once': WordLoc(2, 19, 2),
     'pause': WordLoc(59, 2, 12), // ٱلْحَشْرِ ۚ
     'small-seen': WordLoc(2, 245, 14), // وَيَبْصُۜطُ
@@ -169,6 +169,52 @@ void main() {
     after: _dragUp,
   );
   _shot('form-yadharu-landscape', ShotSize.tabletLandscape, byForm['yadharu'], origin: WordOrigin.library);
+
+  // The same panel in the Madinah font, the app's default. The windows of a
+  // phone are so high that the whole panel shows.
+  const inMadinah = {
+    'noun': WordLoc(2, 7, 11), // عَذَابٌ
+    'six-forms': WordLoc(2, 257, 5), // يُخْرِجُهُم
+    'long': WordLoc(2, 137, 15), // فَسَيَكْفِيكَهُمُ
+    'three': razaqna,
+    'outside': WordLoc(2, 260, 15), // لِّيَطْمَئِنَّ, of the verbs outside the ten families
+    'five-forms': amana,
+    'letters': letters,
+  };
+  for (final MapEntry(key: word, value: loc) in inMadinah.entries) {
+    for (final brightness in Brightness.values) {
+      for (final (at, size, window, textScale) in [
+        ('360', ShotSize.phone, const Size(360, 1240), 1.0),
+        ('360-large', ShotSize.phone, const Size(360, 1500), 1.3),
+        ('448', ShotSize.phone, const Size(448, 1240), 1.0),
+        ('tablet', ShotSize.tablet, null, 1.0),
+        ('landscape', ShotSize.tabletLandscape, null, 1.0),
+        ('desktop', ShotSize.desktop, const Size(1440, 1100), 1.0),
+        ('desktop-large', ShotSize.desktop, const Size(1440, 1400), 1.3),
+      ]) {
+        _shot(
+          'madinah-$word-$at-${brightness.name}',
+          size,
+          loc,
+          font: ArabicFont.madinah,
+          brightness: brightness,
+          window: window,
+          textScale: textScale,
+          act: _all,
+          after: size == ShotSize.phone ? (t) => _grow(t, window!) : null,
+        );
+      }
+    }
+  }
+  _shot('madinah-phone', ShotSize.phone, amana, font: ArabicFont.madinah, act: _all);
+  _shot(
+    'madinah-undo',
+    ShotSize.phone,
+    yuqin,
+    font: ArabicFont.madinah,
+    after: (t) => _tap(t, find.text('Collect word')),
+  );
+
   _shot(
     'forgotten-flag',
     ShotSize.phone,
@@ -185,6 +231,12 @@ void _all(WidgetTester tester, WordController words) => words.revealAll();
 
 Future<void> _dragUp(WidgetTester tester) async {
   await tester.dragFrom(const Offset(195, 384), const Offset(0, -600));
+  await settle(tester);
+}
+
+/// Pulls the sheet up in a window of [size].
+Future<void> _grow(WidgetTester tester, Size size) async {
+  await tester.dragFrom(Offset(size.width / 2, size.height * 0.5), Offset(0, -size.height));
   await settle(tester);
 }
 
@@ -210,11 +262,12 @@ void _shot(
   double textScale = 1,
   Size? window,
   WordOrigin origin = WordOrigin.reader,
+  ArabicFont font = ArabicFont.amiri,
   void Function(WidgetTester tester, WordController words)? act,
   Future<void> Function(WidgetTester tester)? after,
 }) {
   shotTest(name, (tester) async {
-    final env = await ShotEnv.load(tester);
+    final env = await ShotEnv.load(tester, font: font);
     if (fewWords) {
       for (final entry in env.store.entries.skip(4).toList()) {
         env.store.remove(entry.lemma);
@@ -258,6 +311,7 @@ void _shot(
       await settle(tester);
     }
     if (after != null) await after(tester);
+    expect(tester.takeException(), isNull);
     await snap(tester, 'word-$name');
     words.close();
     await tester.pump(const Duration(seconds: 7)); // an undo bar runs a timer

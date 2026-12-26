@@ -105,13 +105,17 @@ class _GainRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              ReviseSummary.describeGain(flags),
-              style: AppType.action.weight(400).on(AppColors.of(context).t2),
+            // Two lines of large text keep clear of the next row.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                ReviseSummary.describeGain(flags),
+                style: AppType.action.weight(400).on(AppColors.of(context).t2),
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          ArabicText(lemma.text, size: 26),
+          ArabicWord(lemma.text, size: 26),
         ],
       ),
     ),

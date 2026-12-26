@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
 import 'package:mufradat/features/library/library_screen.dart';
 import 'package:mufradat/features/library/root_page.dart';
+import 'package:mufradat/features/library/word_host.dart';
 import 'package:mufradat/ui/shell/shell.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
@@ -67,11 +68,13 @@ void _shot(
   double textScale = 1,
   Size? window,
   int words = 0,
+  ArabicFont font = ArabicFont.amiri,
   Future<void> Function(WidgetTester tester)? act,
 }) {
   shotTest(name, (tester) async {
-    final env = await ShotEnv.load(tester, empty: true);
+    final env = await ShotEnv.load(tester, empty: true, font: font);
     final store = empty ? env.store : await _mockStore(tester, env.repo);
+    store.updateSettings((s) => s.copyWith(arabicFont: font));
     // More words, for counts of two and three digits.
     for (final lemma in env.repo.lemmas.where((l) => l.hasFamily).take(words)) {
       store.collect(lemma);
@@ -176,9 +179,10 @@ void main() {
     root,
     window: const Size(800, 360),
     act: (tester) async {
-      await tester.ensureVisible(find.text('entrusts'));
+      final row = find.byType(LemmaColumn).first;
+      await tester.ensureVisible(row);
       await settle(tester);
-      await tester.tap(find.text('entrusts'));
+      await tester.tap(row);
       await settle(tester);
     },
   );
@@ -268,6 +272,64 @@ void main() {
   );
   _shot('root-desktop', ShotSize.desktop, root);
   _shot('root-desktop-pane', ShotSize.desktop, root, act: _tap(() => find.text('believed')));
+
+  // The same screens in Madinah.
+  for (final dark in [false, true]) {
+    for (final (window, size, width) in [
+      ('360', ShotSize.phone, 360.0),
+      ('448', ShotSize.phone, 448.0),
+      ('tablet', ShotSize.tablet, null),
+      ('desktop', ShotSize.desktop, null),
+    ]) {
+      for (final (name, page, act)
+          in <(String, Widget Function(QuranRepo), Future<void> Function(WidgetTester)?)>[
+            ('library', library, width == null ? spends : null),
+            ('library-roots', library, roots),
+            ('root', root, null),
+            ('root-tall-and-deep', (r) => RootPage(root: r.rootByLetters('حيي')!), null),
+            ('root-wide-words', (r) => RootPage(root: r.rootByLetters('ضعف')!), null),
+            ('root-outside', (r) => RootPage(root: r.rootByLetters('وسوس')!), null),
+            if (width == null)
+              ('root-pane', root, believed)
+            else ...[
+              (
+                'root-collected',
+                root,
+                _tap(() => find.bySemanticsLabel(RegExp('^Collect أَمِنَ'))),
+              ),
+            ],
+          ]) {
+        _shot(
+          'madinah-$name-$window${dark ? '-dark' : ''}',
+          size,
+          page,
+          window: width == null ? null : Size(width, 900),
+          dark: dark,
+          font: ArabicFont.madinah,
+          act: act,
+        );
+      }
+    }
+  }
+  _shot(
+    'madinah-library-large-text',
+    ShotSize.phone,
+    library,
+    window: const Size(360, 800),
+    textScale: 1.3,
+    font: ArabicFont.madinah,
+  );
+  // The title beside a wide pane and on the narrowest phone.
+  for (final (window, act) in [(const Size(760, 900), spends), (const Size(320, 640), null)]) {
+    _shot(
+      'library-title-${window.width.toInt()}-large-text',
+      window.width < 600 ? ShotSize.phone : ShotSize.tablet,
+      library,
+      window: window,
+      textScale: 1.3,
+      act: act,
+    );
+  }
 
   // Counts of two and three digits.
   for (final width in [360.0, 390.0]) {

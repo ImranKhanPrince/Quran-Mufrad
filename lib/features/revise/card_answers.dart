@@ -6,11 +6,10 @@ import '../../core/core.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
-import '../word/know_rows.dart' show textWidth;
+import '../word/know_rows.dart' show sizeBesideTranslit, textWidth;
 import '../word/tuck.dart';
 import '../word/word_controller.dart';
 import '../word/word_note.dart';
-import '../word/word_panel.dart' show wordWithoutPause;
 import 'card_actions.dart';
 import 'revise_session.dart';
 
@@ -26,13 +25,13 @@ class CardWord extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = wordWithoutPause(word);
+    final text = AppScope.of(context).script.plainTextOf(word);
     if (!WindowClass.of(context).isCompact) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Column(
           children: [
-            FittedBox(fit: BoxFit.scaleDown, child: ArabicText(text, size: 48)),
+            FittedBox(fit: BoxFit.scaleDown, child: ArabicText.quran(text, size: 48)),
             const SizedBox(height: 4),
             Text(word.translit, style: AppType.translitCard, textAlign: TextAlign.center),
             const SizedBox(height: 4),
@@ -59,9 +58,17 @@ class CardWord extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             // A very long word gets smaller and leaves room for its pieces.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.55),
-              child: FittedBox(fit: BoxFit.scaleDown, child: ArabicText(text, size: 32)),
+            ArabicText.quran(
+              text,
+              size: sizeBesideTranslit(
+                context,
+                text,
+                32,
+                translit: word.translit,
+                style: AppType.translitCardCompact,
+                width: constraints.maxWidth - 12,
+                share: 0.57,
+              ),
             ),
           ],
         ),
@@ -86,18 +93,22 @@ class _Pieces extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final script = AppScope.of(context).script;
     final style = (centred ? AppType.sys.copyWith(height: 18 / 14) : AppType.gloss).on(c.t3);
     final pieces = [
       for (var i = 0; i < word.segments.length; i++)
-        (arabic: word.segments[i].form, label: segmentLabel(word, i).split(' · ').first),
+        (
+          arabic: script.spell(word.segments[i].form),
+          label: segmentLabel(word, i).split(' · ').first,
+        ),
     ];
-    Widget pieceView(({String arabic, String label}) piece) => Row(
+    Widget pieceView(({QuranText arabic, String label}) piece) => Row(
       mainAxisSize: MainAxisSize.min,
       textDirection: TextDirection.rtl,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        ArabicText(piece.arabic, size: _arabic, color: c.t2),
+        ArabicText.quran(piece.arabic, size: _arabic, color: c.t2),
         const SizedBox(width: _gap),
         Flexible(child: Text(piece.label, style: style)),
       ],
@@ -107,12 +118,7 @@ class _Pieces extends StatelessWidget {
         var line = (pieces.length - 1) * (2 * _gap + textWidth(context, '+', style));
         for (final piece in pieces) {
           line +=
-              textWidth(
-                context,
-                piece.arabic,
-                AppType.arabic(_arabic),
-                scaler: TextScaler.noScaling,
-              ) +
+              piece.arabic.width(_arabic) +
               _gap +
               textWidth(context, piece.label, style);
         }
@@ -389,24 +395,17 @@ class _FamilyAnswer extends StatelessWidget {
     final size = large ? 26.0 : 22.0;
     final style = AppType.body.weight(600).copyWith(height: 22 / 15);
     final name = Text(family.title, style: style);
+    final perfect = AppScope.of(context).script.spell(family.perfect);
     final pattern = Tuck(
       top: large ? 0 : size * 0.267,
-      child: ArabicText(family.perfect, size: size),
+      child: ArabicText.quran(perfect, size: size),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final needed =
-                textWidth(context, family.title, style) +
-                8 +
-                textWidth(
-                  context,
-                  family.perfect,
-                  AppType.arabic(size),
-                  scaler: TextScaler.noScaling,
-                );
+            final needed = textWidth(context, family.title, style) + 8 + perfect.width(size);
             if (needed > constraints.maxWidth) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

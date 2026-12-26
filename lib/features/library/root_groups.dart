@@ -29,7 +29,7 @@ RootColumns rootColumns(
   required double rowWidth,
   required bool wide,
 }) {
-  final repo = AppScope.of(context).repo;
+  final AppScope(:repo, :script) = AppScope.of(context);
   final RootColumns roomy = (count: scaled(context, wide ? 60 : 44), lemma: wide ? 124 : 104);
   final room =
       rowWidth -
@@ -41,12 +41,7 @@ RootColumns rootColumns(
   var fits = true;
   for (final lemma in groups.expand((group) => group.lemmas)) {
     final count = textWidth(context, _countOf(lemma), AppType.sys).ceilToDouble();
-    final word = textWidth(
-      context,
-      lemma.text,
-      AppType.arabic(_RootWordRow._arabic),
-      scaler: TextScaler.noScaling,
-    ).ceilToDouble();
+    final word = script.spell(lemma.text).width(_RootWordRow._arabic).ceilToDouble();
     final text = math.max(
       textWidth(context, lemma.gloss.trim(), AppType.rowTitle),
       textWidth(context, _kindOf(repo, lemma), AppType.meta),
@@ -179,7 +174,7 @@ class _Title extends StatelessWidget {
           ),
           if (family != null) ...[
             const SizedBox(width: 12),
-            ArabicText(family.perfect, size: 23, color: AppColors.of(context).t2),
+            ArabicWord(family.perfect, size: 23, color: AppColors.of(context).t2),
           ],
         ],
       ),
@@ -270,10 +265,15 @@ class _RootWordRow extends StatelessWidget {
   final ValueChanged<BuildContext> onTap;
 
   void _collect(BuildContext context) {
-    final store = AppScope.of(context).store;
+    final AppScope(:store, :script) = AppScope.of(context);
     final before = store.entryOf(lemma);
     store.collect(lemma);
-    UndoBar.show(context, 'Collected ${lemma.text}', onUndo: () => store.restore(lemma, before));
+    UndoBar.show(
+      context,
+      'Collected',
+      word: script.spell(lemma.text),
+      onUndo: () => store.restore(lemma, before),
+    );
   }
 
   @override

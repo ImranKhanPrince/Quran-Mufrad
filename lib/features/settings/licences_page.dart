@@ -11,11 +11,24 @@ const _sources = [
   ('Quran text and grammar', 'Quranic Arabic Corpus morphology, via the quran-morphology project'),
   ('Dictionary forms of verbs', 'Wiktionary via kaikki.org, CC BY-SA 4.0, and Qutrub, GPL'),
   ('Word text, glosses and transliteration', 'Quran.com'),
+  ('Word text for the Madinah font', 'Quran.com, its QPC Hafs text'),
   ('Translation', 'Saheeh International'),
 ];
 
+const _kfgqpcLicence = 'assets/licenses/KFGQPC-Hafs.txt';
+
 const _fonts = [
-  ('Amiri Quran', 'All Arabic text', 'assets/licenses/OFL-AmiriQuran.txt'),
+  (
+    'KFGQPC Uthmanic Script HAFS',
+    '“Madinah” in Settings: the words of the Quran and of the dictionary, in the text that '
+        'Quran.com calls QPC Hafs. By the King Fahd Glorious Quran Printing Complex.',
+    _kfgqpcLicence,
+  ),
+  (
+    'Amiri Quran',
+    '“Amiri” in Settings. Roots, single letters and surah names are always in this font.',
+    'assets/licenses/OFL-AmiriQuran.txt',
+  ),
   (
     'Mufradat Sans',
     'Source Sans 3, cut to the characters the app needs',
@@ -28,12 +41,14 @@ const _fonts = [
   ),
 ];
 
-/// The paragraphs of a licence file. Its lines are broken by hand for a wide
-/// terminal, so they are joined again; rules of dashes are dropped and
-/// headings in capitals stay on their own.
-List<String> licenceParagraphs(String text) {
+/// The paragraphs of a licence file. Lines broken by hand for a wide terminal
+/// are joined again; where they are not ([isWrapped] false), each is a
+/// paragraph. Rules of dashes and runs of spaces are dropped, and headings in capitals stay on
+/// their own.
+List<String> licenceParagraphs(String text, {bool isWrapped = true}) {
   final heading = RegExp(r'^[A-Z][A-Z &]+$|^SIL OPEN FONT LICENSE');
   final rule = RegExp(r'^-+$');
+  final spaces = RegExp(r'\s+');
   final paragraphs = <String>[];
   var open = <String>[];
   void close() {
@@ -42,10 +57,10 @@ List<String> licenceParagraphs(String text) {
   }
 
   for (final raw in text.split('\n')) {
-    final line = raw.trim();
+    final line = raw.trim().replaceAll(spaces, ' ');
     if (line.isEmpty || rule.hasMatch(line)) {
       close();
-    } else if (heading.hasMatch(line)) {
+    } else if (!isWrapped || heading.hasMatch(line)) {
       close();
       paragraphs.add(line);
     } else {
@@ -56,8 +71,8 @@ List<String> licenceParagraphs(String text) {
   return paragraphs;
 }
 
-/// "Text, fonts and licences": where the Quran data comes from, and the three
-/// font licences.
+/// "Text, fonts and licences": where the Quran data comes from, and the licence
+/// of each font.
 class LicencesPage extends StatefulWidget {
   const LicencesPage({super.key});
 
@@ -67,7 +82,10 @@ class LicencesPage extends StatefulWidget {
 
 class _LicencesPageState extends State<LicencesPage> {
   late final Future<List<List<String>>> _licences = Future.wait([
-    for (final (_, _, asset) in _fonts) rootBundle.loadString(asset).then(licenceParagraphs),
+    for (final (_, _, asset) in _fonts)
+      rootBundle
+          .loadString(asset)
+          .then((text) => licenceParagraphs(text, isWrapped: asset != _kfgqpcLicence)),
   ]);
 
   @override

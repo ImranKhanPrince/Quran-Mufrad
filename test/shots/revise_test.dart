@@ -169,44 +169,97 @@ void main() {
   });
 
   // The user must have seen the meaning before he says what he knew.
-  for (final size in _phones) {
-    for (final scale in [1.0, 1.3]) {
-      final at = '${size.width.toInt()}x${size.height.toInt()}${scale > 1 ? '-large' : ''}';
-      shotTest('the meaning shows after reveal at $at', (tester) async {
-        for (final (name, loc) in _cards) {
-          final env = await _cardFour(tester, loc);
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          _insets(tester, ShotSize.phone);
-          await _open(tester, env, ShotSize.phone, exact: size);
-          await _start(tester, skip: 3);
-          final ayah = tester.getTopLeft(find.byType(AyahBlock));
-          await _tap(tester, 'Reveal');
-          await snap(tester, 'revise-fit-$name-$at');
+  for (final font in ArabicFont.values) {
+    for (final size in _phones) {
+      for (final scale in [1.0, 1.3]) {
+        final at =
+            '${size.width.toInt()}x${size.height.toInt()}${scale > 1 ? '-large' : ''}'
+            '${font == ArabicFont.madinah ? '-madinah' : ''}';
+        shotTest('the meaning shows after reveal at $at', (tester) async {
+          for (final (name, loc) in _cards) {
+            final env = await _cardFour(tester, loc, font: font);
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            _insets(tester, ShotSize.phone);
+            await _open(tester, env, ShotSize.phone, exact: size);
+            await _start(tester, skip: 3);
+            final ayah = tester.getTopLeft(find.byType(AyahBlock));
+            await _tap(tester, 'Reveal');
+            await snap(tester, 'revise-fit-$name-$at');
 
-          final view = tester.getRect(find.byType(EdgeFades));
-          final position = tester
-              .state<ScrollableState>(
-                find
-                    .descendant(of: find.byType(EdgeFades), matching: find.byType(Scrollable))
-                    .first,
-              )
-              .position;
-          final meaning = tester.getRect(
-            find.byWidgetPredicate(
-              (w) => w is Text && w.style?.fontSize == AppType.answer.fontSize,
-            ),
-          );
-          final clear = position.extentAfter > 1 ? EdgeFades.height : 0;
-          expect(meaning.bottom, lessThanOrEqualTo(view.bottom - clear + 0.01), reason: name);
-          expect(meaning.top, greaterThanOrEqualTo(view.top), reason: name);
-          expect(_shownFades(tester), (above: position.pixels > 1, below: clear > 0));
-          if (position.maxScrollExtent == 0) {
-            expect(tester.getTopLeft(find.byType(AyahBlock)), ayah, reason: name);
+            final view = tester.getRect(find.byType(EdgeFades));
+            final position = tester
+                .state<ScrollableState>(
+                  find
+                      .descendant(of: find.byType(EdgeFades), matching: find.byType(Scrollable))
+                      .first,
+                )
+                .position;
+            final meaning = tester.getRect(
+              find.byWidgetPredicate(
+                (w) => w is Text && w.style?.fontSize == AppType.answer.fontSize,
+              ),
+            );
+            final clear = position.extentAfter > 1 ? EdgeFades.height : 0;
+            expect(meaning.bottom, lessThanOrEqualTo(view.bottom - clear + 0.01), reason: name);
+            expect(meaning.top, greaterThanOrEqualTo(view.top), reason: name);
+            expect(_shownFades(tester), (above: position.pixels > 1, below: clear > 0));
+            if (position.maxScrollExtent == 0) {
+              expect(tester.getTopLeft(find.byType(AyahBlock)), ayah, reason: name);
+            }
+            if (scale == 1 && size.height >= 844) {
+              expect(position.pixels, lessThan(16), reason: 'the ayah stays where it is');
+            }
+            await tester.pumpWidget(const SizedBox());
           }
-          if (scale == 1 && size.height >= 844) {
-            expect(position.pixels, lessThan(16), reason: 'the ayah stays where it is');
+        });
+      }
+    }
+  }
+
+  // Whole sessions in the Madinah font, the app's default.
+  for (final (at, size, scale) in [
+    ('360', const Size(360, 800), 1.0),
+    ('360-large', const Size(360, 800), 1.3),
+    ('448', const Size(448, 997), 1.0),
+    ('fold', const Size(620, 900), 1.0),
+    ('tablet', const Size(834, 1194), 1.0),
+    ('landscape', const Size(1194, 834), 1.0),
+    ('desktop', const Size(1440, 900), 1.0),
+    ('desktop-large', const Size(1440, 900), 1.3),
+  ]) {
+    for (final dark in [false, true]) {
+      final suffix = '$at-${dark ? 'dark' : 'light'}';
+      shotTest('in Madinah, $suffix', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final (name, loc) in [
+          ('verb', const WordLoc(2, 3, 2)), // يُؤْمِنُونَ
+          ('noun', const WordLoc(2, 7, 11)), // عَذَابٌ
+          ('long', const WordLoc(2, 137, 15)), // فَسَيَكْفِيكَهُمُ
+          ('outside', const WordLoc(2, 260, 15)), // لِّيَطْمَئِنَّ
+        ]) {
+          final env = await _cardFour(tester, loc, font: ArabicFont.madinah);
+          env.store.saveSession(_poorSession);
+          await _open(tester, env, ShotSize.phone, dark: dark, exact: size);
+          if (name == 'verb') await snap(tester, 'revise-madinah-start-$suffix');
+          await _start(tester, skip: 3);
+          await snap(tester, 'revise-madinah-$name-front-$suffix');
+          await _tap(tester, 'Reveal');
+          await snap(tester, 'revise-madinah-$name-$suffix');
+          if (name == 'verb') {
+            await _tap(tester, 'All three');
+            for (var i = 0; i < 4; i++) {
+              await _tap(tester, 'Next word');
+              await _tap(tester, 'Reveal');
+              final all = find.text('All three').evaluate().isEmpty ? 'Both' : 'All three';
+              await _tap(tester, all);
+            }
+            await _tap(tester, 'Next word');
+            await _tap(tester, 'End session');
+            await snap(tester, 'revise-madinah-summary-$suffix');
           }
+          expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
         }
       });
@@ -298,8 +351,8 @@ const _poorSession = SessionStats(
 Widget _app(ShotEnv env) => MufradatApp(repo: env.repo, store: env.store);
 
 /// The nine words of the mockup, all due.
-Future<ShotEnv> _nineWaiting(WidgetTester tester) async {
-  final env = await ShotEnv.load(tester, empty: true);
+Future<ShotEnv> _nineWaiting(WidgetTester tester, {ArabicFont font = ArabicFont.amiri}) async {
+  final env = await ShotEnv.load(tester, empty: true, font: font);
   final repo = env.repo;
   for (final (i, (text, root)) in const [
     ('آمَنَ', 'أمن'),
@@ -321,8 +374,12 @@ Future<ShotEnv> _nineWaiting(WidgetTester tester) async {
 }
 
 /// Nine words waiting, of which the fourth is the one at [loc].
-Future<ShotEnv> _cardFour(WidgetTester tester, WordLoc loc) async {
-  final env = await _nineWaiting(tester);
+Future<ShotEnv> _cardFour(
+  WidgetTester tester,
+  WordLoc loc, {
+  ArabicFont font = ArabicFont.amiri,
+}) async {
+  final env = await _nineWaiting(tester, font: font);
   final ShotEnv(:repo, :store) = env;
   final word = repo.surahIfLoaded(loc.surah)!.ayah(loc.ayah).words[loc.word - 1];
   final lemma = repo.lemmaOf(word)!;

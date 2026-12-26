@@ -129,6 +129,17 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
       ? [for (final e in _foundWords) e.lemma.id]
       : [for (final r in _foundRoots) r.root.id];
 
+  @override
+  ({double offset, double extent})? placeOfRow(Lemma lemma) {
+    final list = _listKey.currentContext?.findRenderObject();
+    final index = _view == LibraryView.words ? _shownIds().indexOf(lemma.id) : -1;
+    if (index < 0 || list is! RenderSliverFixedExtentList || !list.attached) return null;
+    return (
+      offset: list.constraints.precedingScrollExtent + index * list.itemExtent,
+      extent: list.itemExtent,
+    );
+  }
+
   void _setFilter(LibraryFilter filter) {
     if (filter.search != _filter.search) _loadIndex();
     setState(() {

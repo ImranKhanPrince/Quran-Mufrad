@@ -236,8 +236,9 @@ void main() {
       (int, int) at = (2, 2),
       WordLoc? target,
       bool collectOnTap = true,
+      ArabicFont font = ArabicFont.amiri,
     }) async {
-      env = await ShotEnv.load(tester);
+      env = await ShotEnv.load(tester, font: font);
       env.store.updateSettings(
         (s) => s.copyWith(lastSurah: at.$1, lastAyah: at.$2, collectOnTap: collectOnTap),
       );
@@ -358,6 +359,36 @@ void main() {
       expect(selected(tester), isNull);
       expect(env.store.entryOf(lemma), isNull);
       await finish(tester);
+    });
+
+    testWidgets('the undo bar has the word in the font of the reader', (tester) async {
+      for (final font in ArabicFont.values) {
+        await open(tester, font: font);
+        // 2:2 has a pause sign after this word, which is not part of it.
+        const rayb = WordLoc(2, 2, 4);
+        env.store.remove(lemmaAt(rayb));
+        await tester.pump();
+        await tap(tester, rayb);
+        final word = env.repo.surahIfLoaded(2)!.ayah(2).words[3];
+        final expected = env.repo.scriptIfLoaded(font)!.plainTextOf(word);
+        final spans = <TextSpan>[];
+        for (final rich in tester.widgetList<RichText>(
+          find.descendant(of: find.byType(UndoBarHost), matching: find.byType(RichText)),
+        )) {
+          rich.text.visitChildren((span) {
+            if (span is TextSpan && span.text == expected.text) spans.add(span);
+            return true;
+          });
+        }
+        // The reader's own words are painted, not widgets; the panel's heading
+        // is no part of a line that says "Collected".
+        expect(spans.where((s) => s.style!.fontSize! < 25).map((s) => s.style!.fontFamily), [
+          font.family,
+        ], reason: font.name);
+        expect(expected.text, isNot(contains('\u06DB')));
+        await finish(tester);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('a tap on a collected word leaves its record alone', (tester) async {

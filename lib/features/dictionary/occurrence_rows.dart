@@ -49,13 +49,6 @@ ExtentTable<OccurrenceRow> occurrenceTable(
   return ExtentTable(rows, (row) => row is SurahRow ? surahHeight : placeHeight);
 }
 
-final _outerSigns = RegExp('^\u06DE\\s*|\\s*[\u06D6-\u06DC\u06E9]+\$');
-
-/// [word] without the signs around it that are not part of it: a pause sign or
-/// a sajdah sign after it, a section sign before it. A small seen inside a
-/// word (وَيَبْصُۜطُ, 2:245) stays.
-String withoutOuterSigns(Word word) => word.text.replaceAll(_outerSigns, '').trim();
-
 /// The words of an ayah to show around word number [at] (from 0): up to
 /// [neighbours], evenly before and after it. At the start or the end of the
 /// ayah the other side gets more. [widthOf] is the width of a word with the

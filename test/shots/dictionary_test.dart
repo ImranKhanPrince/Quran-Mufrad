@@ -16,6 +16,13 @@ Widget _frame(ShotEnv env, Widget child, [Brightness brightness = Brightness.lig
 Finder _letter(String letter) =>
     find.descendant(of: find.byType(LetterStrip), matching: find.text(letter));
 
+Lemma _lemma(ShotEnv env, String key) {
+  final [text, root] = key.split('|');
+  return env.repo
+      .lemmasOfRoot(env.repo.rootByLetters(root)!)
+      .firstWhere((l) => foldArabic(l.text) == foldArabic(text));
+}
+
 void main() {
   for (final (name, size, brightness) in [
     ('dictionary-phone', ShotSize.phone, Brightness.light),
@@ -80,6 +87,58 @@ void main() {
         await settle(tester);
         await snap(tester, 'dictionary-search-$name$suffix');
       });
+    }
+  }
+
+  // The same screens in Madinah.
+  for (final brightness in Brightness.values) {
+    for (final (window, size, width) in [
+      ('360', ShotSize.phone, 360.0),
+      ('448', ShotSize.phone, 448.0),
+      ('tablet', ShotSize.tablet, null),
+      ('desktop', ShotSize.desktop, null),
+    ]) {
+      Future<ShotEnv> pump(WidgetTester tester, Widget Function(ShotEnv env) page) async {
+        final env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+        await pumpShot(tester, _frame(env, page(env), brightness), size);
+        if (width != null) tester.view.physicalSize = Size(width, 900) * size.pixelRatio;
+        await settle(tester, frames: 40);
+        return env;
+      }
+
+      final suffix = '$window-${brightness.name}';
+      shotTest('madinah lists $suffix', (tester) async {
+        await pump(tester, (_) => const DictionaryScreen());
+        await snap(tester, 'madinah-dictionary-$suffix');
+        for (final (name, query) in [
+          ('root', 'أمن'),
+          ('spend', 'spend'),
+          ('no-root', 'جهنم'),
+          ('particle', 'from'),
+          // Marks far above and below the line.
+          ('live', 'live'),
+          ('weak', 'weak'),
+        ]) {
+          await tester.enterText(find.byType(TextField), query);
+          await settle(tester);
+          await snap(tester, 'madinah-dictionary-$name-$suffix');
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      for (final (name, key, scroll) in [
+        ('believed', 'آمَنَ|أمن', 120.0),
+        ('weakened', 'مُسْتَضْعَف|ضعف', 0.0),
+        ('prostrated', 'سَجَدَ|سجد', 2600.0),
+      ]) {
+        shotTest('madinah places $name $suffix', (tester) async {
+          await pump(tester, (env) => OccurrencesPage(lemma: _lemma(env, key)));
+          if (scroll > 0) await tester.drag(find.byType(CustomScrollView), Offset(0, -scroll));
+          await settle(tester, frames: 40);
+          await snap(tester, 'madinah-places-$name-$suffix');
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   }
 

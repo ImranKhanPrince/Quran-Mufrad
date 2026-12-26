@@ -35,6 +35,14 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
   /// The word that was tapped and is still loading.
   Lemma? _pending;
 
+  /// Has the focus while a word is open and nothing in the page has it, as after
+  /// a tap, so that Escape is heard.
+  final FocusNode _page = FocusNode(debugLabel: 'page with words', skipTraversal: true);
+
+  /// The word whose row was tapped last. The panel may have gone on to another
+  /// word since, through a form.
+  Lemma? _openedFrom;
+
   final ValueNotifier<int?> _selected = ValueNotifier(null);
 
   /// [Lemma.id] of the row to show as selected: the word that is open, or the
@@ -55,6 +63,7 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _words?.dispose();
+    _page.dispose();
     _covered.dispose();
     _selected.dispose();
     scroll.dispose();
@@ -76,6 +85,8 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
       return;
     }
     final request = ++_request;
+    _openedFrom = lemma;
+    if (!_page.hasFocus) _page.requestFocus();
     // Back to the open word before another one was there.
     if (words.lemma?.id == lemma.id) return _wait(null);
     var word = ready;
@@ -101,11 +112,75 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
     _showSelected();
   }
 
-  /// Closes the open word, and drops one that is still loading.
+  /// Closes the open word, and drops one that is still loading. If the focus
+  /// was in the panel it goes to the row that opened the word.
   void closeWord() {
+    final row = _isInPanel(FocusManager.instance.primaryFocus) ? _openedFrom : null;
     _request++;
     _wait(null);
     words.close();
+    if (row == null) return;
+    _page.requestFocus();
+    unawaited(_focusRow(row));
+  }
+
+  static bool _isInPanel(FocusNode? node) =>
+      node?.context?.findAncestorWidgetOfExactType<WordPanel>() != null;
+
+  /// Takes the focus back when something in the page has let go of it, such as
+  /// a note that was edited, and nothing else has taken it.
+  void _onPageFocus(bool focused) {
+    if (focused || !mounted || _selected.value == null) return;
+    final now = FocusManager.instance.primaryFocus;
+    if (now == null || _page.ancestors.contains(now)) _page.requestFocus();
+  }
+
+  /// Where the row of [lemma] is in [scroll], for a list that builds only the
+  /// rows on screen. Null if it has none.
+  ({double offset, double extent})? placeOfRow(Lemma lemma) => null;
+
+  /// Gives the focus to the row of [lemma] and brings it into view, unless
+  /// something else in the page has taken the focus in the meantime.
+  Future<void> _focusRow(Lemma lemma) async {
+    // The column has its new width after a frame.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_page.hasPrimaryFocus) return;
+    var row = _rowNode(lemma);
+    if (row == null) {
+      final place = placeOfRow(lemma);
+      if (place == null || !scroll.hasClients) return;
+      final position = scroll.position;
+      scroll.jumpTo(
+        (place.offset - (position.viewportDimension - place.extent) / 2).clamp(
+          0.0,
+          position.maxScrollExtent,
+        ),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_page.hasPrimaryFocus) return;
+      row = _rowNode(lemma);
+    }
+    final box = row?.context?.findRenderObject();
+    if (row == null || box == null) return;
+    row.requestFocus();
+    for (final policy in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      unawaited(scroll.position.ensureVisible(box, alignmentPolicy: policy));
+    }
+  }
+
+  /// The focus node of the row of [lemma], whose key is its id.
+  FocusNode? _rowNode(Lemma lemma) {
+    final key = ValueKey(lemma.id);
+    bool isInRow(FocusNode node) {
+      var found = false;
+      node.context?.visitAncestorElements((element) => !(found = element.widget.key == key));
+      return found;
+    }
+
+    return _page.traversalDescendants.where(isInRow).firstOrNull;
   }
 
   Future<void> _keepClearOfSheet(BuildContext row, Lemma lemma) async {
@@ -171,60 +246,65 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
     final window = WindowClass.of(context);
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): closeWord},
-      child: ListenableBuilder(
-        listenable: Listenable.merge([words, _selected]),
-        builder: (context, child) => PopScope(
-          // The sheet has a scope of its own, and the pane that stays is not
-          // something to go back from.
-          canPop: _pending == null && (words.word == null || paneStays || !window.hasWordPane),
-          onPopInvokedWithResult: _onBack,
-          child: child!,
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ListenableBuilder(
-              listenable: words,
-              child: FocusTraversalGroup(child: main),
-              builder: (context, main) => Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (listPane != null)
-                    SizedBox(
-                      key: const ValueKey('list pane'),
-                      width: WindowClass.listPaneWidth,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: FocusTraversalGroup(child: listPane)),
-                          const Hairline.vertical(),
-                        ],
+      child: Focus(
+        focusNode: _page,
+        includeSemantics: false,
+        onFocusChange: _onPageFocus,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([words, _selected]),
+          builder: (context, child) => PopScope(
+            // The sheet has a scope of its own, and the pane that stays is not
+            // something to go back from.
+            canPop: _pending == null && (words.word == null || paneStays || !window.hasWordPane),
+            onPopInvokedWithResult: _onBack,
+            child: child!,
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ListenableBuilder(
+                listenable: words,
+                child: FocusTraversalGroup(child: main),
+                builder: (context, main) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (listPane != null)
+                      SizedBox(
+                        key: const ValueKey('list pane'),
+                        width: WindowClass.listPaneWidth,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: FocusTraversalGroup(child: listPane)),
+                            const Hairline.vertical(),
+                          ],
+                        ),
                       ),
-                    ),
-                  Expanded(key: const ValueKey('main'), child: main!),
-                  if (window.hasWordPane && (paneStays || words.word != null))
-                    SizedBox(
-                      key: const ValueKey('word pane'),
-                      width: window.wordPaneWidth,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Hairline.vertical(),
-                          Expanded(
-                            child: WordPanel(
-                              controller: words,
-                              onClose: paneStays ? null : closeWord,
+                    Expanded(key: const ValueKey('main'), child: main!),
+                    if (window.hasWordPane && (paneStays || words.word != null))
+                      SizedBox(
+                        key: const ValueKey('word pane'),
+                        width: window.wordPaneWidth,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Hairline.vertical(),
+                            Expanded(
+                              child: WordPanel(
+                                controller: words,
+                                onClose: paneStays ? null : closeWord,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (!window.hasWordPane)
-              WordSheet(controller: words, onHeight: (height) => _covered.value = height),
-          ],
+              if (!window.hasWordPane)
+                WordSheet(controller: words, onHeight: (height) => _covered.value = height),
+            ],
+          ),
         ),
       ),
     );
@@ -261,7 +341,7 @@ class LemmaColumn extends StatelessWidget {
     children: [
       Transform.translate(
         offset: Offset(0, baseline - ArabicText.baselineOf(size)),
-        child: ArabicText(lemma.text, size: size, color: color),
+        child: ArabicWord(lemma.text, size: size, color: color),
       ),
       Padding(
         padding: EdgeInsets.only(top: markTop),

@@ -117,7 +117,7 @@ class ListRowFrame extends StatelessWidget {
 }
 
 /// A row of a long list, 68 high with a divider under it: two lines of Latin
-/// on the left, Arabic at 26 on the right with its baseline 33 below the top,
+/// on the left, [arabic] on the right with its baseline 33 below the top,
 /// and room for a mark from 52 to 56 (design spec 7.9 and 16). With larger
 /// text the row grows evenly above and below the Arabic.
 class ListRow extends StatelessWidget {
@@ -132,11 +132,17 @@ class ListRow extends StatelessWidget {
     this.semanticLabel,
   });
 
+  /// Size of [arabic].
+  static const double arabicSize = 26;
+
   final Widget title;
   final Widget detail;
-  final String arabic;
 
-  /// A quieter word to the left of [arabic], on the same baseline.
+  /// A root as an [ArabicText], or a dictionary word as an [ArabicWord], which
+  /// follows the font. Both at [arabicSize].
+  final Widget arabic;
+
+  /// A dictionary word to the left of [arabic], quieter, on the same baseline.
   final String? beside;
   final Widget mark;
   final VoidCallback onTap;
@@ -170,7 +176,7 @@ class ListRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpace.s16),
           if (beside != null) ...[
-            onBaseline(ArabicText(beside, size: 22, color: AppColors.of(context).t2)),
+            onBaseline(ArabicWord(beside, size: 22, color: AppColors.of(context).t2)),
             const SizedBox(width: AppSpace.s24),
           ],
           SizedBox(
@@ -179,7 +185,7 @@ class ListRow extends StatelessWidget {
               clipBehavior: Clip.none,
               alignment: Alignment.topRight,
               children: [
-                onBaseline(ArabicText(arabic, size: 26)),
+                onBaseline(arabic),
                 Positioned(top: 52 + extra, right: 0, child: mark),
               ],
             ),

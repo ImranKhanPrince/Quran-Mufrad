@@ -555,18 +555,18 @@ class _Heading extends StatelessWidget {
     final c = AppColors.of(context);
     final metrics = PanelMetrics.of(context);
     // A pause sign belongs to the ayah, and would reach over the top edge.
-    final text = wordWithoutPause(word);
+    final text = AppScope.of(context).script.plainTextOf(word);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // A very long word gets smaller and leaves the left side a third.
-        final full = textWidth(
+        final size = sizeBesideTranslit(
           context,
           text,
-          AppType.arabic(metrics.wordSize),
-          scaler: TextScaler.noScaling,
+          metrics.wordSize,
+          translit: word.translit,
+          style: AppType.translit,
+          width: constraints.maxWidth - 12,
+          share: 0.66,
         );
-        final room = (constraints.maxWidth - 12) * 0.66;
-        final size = full <= room ? metrics.wordSize : metrics.wordSize * room / full;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -598,7 +598,7 @@ class _Heading extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     widthFactor: 1,
                     heightFactor: 1,
-                    child: ArabicText(text, size: size),
+                    child: ArabicText.quran(text, size: size),
                   ),
                 ),
                 SizedBox(height: metrics.aboveMark),
@@ -623,7 +623,8 @@ class _Actions extends StatelessWidget {
 
   void _collect(BuildContext context) {
     final undo = controller.collect();
-    UndoBar.show(context, 'Collected ${wordWithoutPause(word)}', onUndo: undo);
+    final text = AppScope.of(context).script.plainTextOf(word);
+    UndoBar.show(context, 'Collected', word: text, onUndo: undo);
   }
 
   Future<void> _askToRemove(BuildContext context) async {
@@ -686,12 +687,3 @@ class _Actions extends StatelessWidget {
     );
   }
 }
-
-/// The text of [word] without the signs of the ayah around it: a pause or
-/// sajda sign at its end, the ۞ of a new part before it. A sign inside the
-/// word is part of its spelling and stays, such as the small sīn of وَيَبْصُۜطُ.
-String wordWithoutPause(Word word) => word.text.replaceAll(_ayahSigns, '').trim();
-
-final RegExp _ayahSigns = RegExp(
-  '^\u06DE\\s*|\\s+[\u06D6-\u06DC\u06E9\u200F\\s]+\$|[\u06D6-\u06DB]+\$',
-);

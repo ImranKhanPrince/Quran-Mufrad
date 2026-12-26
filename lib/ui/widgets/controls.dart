@@ -141,6 +141,9 @@ class SegmentedControl<T> extends StatelessWidget {
   static const double _track = 3;
   static const double _padding = 15;
 
+  /// Height of the whole control, 44 at the usual text size.
+  static double _heightOf(BuildContext context) => scaled(context, 38) + 2 * _track;
+
   /// Shares [total] equally, except that no segment gets less than its label
   /// needs. [needs] are the smallest widths.
   static List<double> shareWidth(List<double> needs, double total) {
@@ -185,7 +188,10 @@ class SegmentedControl<T> extends StatelessWidget {
     final widths = shareWidth(needs, outer - _track * 2 > natural ? outer - _track * 2 : natural);
 
     return Container(
-      padding: const EdgeInsets.all(_track),
+      // The track above and below belongs to the segments, so that they can be
+      // touched up to its edge.
+      height: _heightOf(context),
+      padding: const EdgeInsets.symmetric(horizontal: _track),
       decoration: BoxDecoration(
         color: c.sunken,
         borderRadius: BorderRadius.circular(AppRadius.control),
@@ -230,6 +236,7 @@ class _Segment extends StatelessWidget {
     return Tappable.builder(
       onTap: onTap,
       radius: AppRadius.segment,
+      minSize: Size(AppSpace.minTarget, SegmentedControl._heightOf(context)),
       selected: selected,
       inGroup: true,
       builder: (context, state) => Container(

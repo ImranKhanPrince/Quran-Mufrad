@@ -5,7 +5,9 @@ import 'package:mufradat/core/core.dart';
 import 'package:mufradat/features/revise/revise_screen.dart';
 import 'package:mufradat/features/revise/revise_session.dart';
 import 'package:mufradat/features/revise/session_plan.dart';
+import 'package:mufradat/features/revise/summary_view.dart';
 import 'package:mufradat/ui/shell/shell.dart';
+import 'package:mufradat/ui/widgets/widgets.dart';
 
 import 'support/shots.dart';
 
@@ -369,8 +371,15 @@ void main() {
   });
 
   /// Opens the card of [loc] with its answer showing.
-  Future<ShotEnv> reveal(WidgetTester tester, WordLoc loc, Size size, {Widget? screen}) async {
-    final env = await ShotEnv.load(tester, empty: true);
+  Future<ShotEnv> reveal(
+    WidgetTester tester,
+    WordLoc loc,
+    Size size, {
+    Widget? screen,
+    ArabicFont font = ArabicFont.amiri,
+    VoidCallback? atStart,
+  }) async {
+    final env = await ShotEnv.load(tester, empty: true, font: font);
     await tester.runAsync(() => env.repo.surah(loc.surah));
     final word = env.repo.surahIfLoaded(loc.surah)!.ayah(loc.ayah).words[loc.word - 1];
     env.store.collect(env.repo.lemmaOf(word)!, at: loc);
@@ -381,6 +390,7 @@ void main() {
     );
     tester.view.physicalSize = size * tester.view.devicePixelRatio;
     await settle(tester);
+    atStart?.call();
     await tester.tap(find.text('Start'));
     await settle(tester);
     await tester.tap(find.text('Reveal'));
@@ -430,6 +440,97 @@ void main() {
     await reveal(tester, const WordLoc(9, 111, 25), size); // أَوْفَىٰ, a noun
     expect(find.text('No verb family'), findsOneWidget);
     expect(find.textContaining('Family IV'), findsNothing);
+  });
+
+  testWidgets('the word and all made from it follow the font, the root does not', (tester) async {
+    Set<(String, String?)> arabic() => {
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(ArabicText), matching: find.byType(Text)),
+      ))
+        (text.data!, text.style!.fontFamily),
+    };
+    const loc = WordLoc(2, 257, 5); // يُخْرِجُهُم
+    for (final font in ArabicFont.values) {
+      for (final size in const [Size(390, 844), Size(834, 1194)]) {
+        late Set<(String, String?)> waiting;
+        final env = await reveal(tester, loc, size, font: font, atStart: () => waiting = arabic());
+        final script = env.repo.scriptIfLoaded(font)!;
+        final word = env.repo.surahIfLoaded(2)!.ayah(257).words[4];
+        final lemma = env.repo.lemmaOf(word)!;
+        final dictionaryWord = (script.spell(lemma.text).text, font.family);
+        expect(waiting, {dictionaryWord});
+        expect(arabic(), {
+          (env.repo.rootOf(lemma)!.spaced, ArabicFont.amiri.family),
+          for (final text in [
+            script.plainTextOf(word),
+            for (final piece in word.segments) script.spell(piece.form),
+            script.spell(familyInfo(4)!.perfect),
+          ])
+            (text.text, font.family),
+        });
+        await tester.tap(find.text('All three'));
+        await settle(tester);
+        await tester.tap(find.text('Finish'));
+        await settle(tester);
+        expect(find.text('1 word revised'), findsOneWidget);
+        expect(arabic(), {dictionaryWord});
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  testWidgets('a long word on the card makes room for its transliteration', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const loc = WordLoc(2, 137, 15); // فَسَيَكْفِيكَهُمُ
+    await reveal(tester, loc, const Size(340, 800), font: ArabicFont.madinah);
+    final translit = find.text('fasayakfīkahumu', skipOffstage: false);
+    expect(tester.getSize(translit).height, lessThan(2 * 24 * 1.3), reason: 'one line');
+  });
+
+  testWidgets('in large text the new words of the summary keep clear of each other', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final env = await ShotEnv.load(tester);
+    const flags = [Flag.root, Flag.family, Flag.meaning];
+    await pumpShot(
+      tester,
+      AppFrame(
+        repo: env.repo,
+        store: env.store,
+        child: Center(
+          child: SizedBox(
+            width: 320,
+            child: SummaryView(
+              summary: ReviseSummary(
+                stats: const SessionStats(
+                  words: 2,
+                  rootKnown: 2,
+                  rootOf: 2,
+                  familyKnown: 2,
+                  familyOf: 2,
+                  meaningKnown: 2,
+                  meaningOf: 2,
+                  at: 1,
+                ),
+                last: null,
+                improvedWords: 0,
+                gains: [(lemma: verb, flags: flags), (lemma: verb, flags: flags)],
+              ),
+              onAnotherRound: null,
+              onDone: () {},
+            ),
+          ),
+        ),
+      ),
+      ShotSize.phone,
+    );
+    final lines = find.text(ReviseSummary.describeGain(flags));
+    final (first, second) = (tester.getRect(lines.first), tester.getRect(lines.last));
+    expect(first.height, greaterThan(40), reason: 'two lines');
+    expect(second.top - first.bottom, greaterThanOrEqualTo(8));
   });
 
   testWidgets('pieces have plus signs on one line only', (tester) async {

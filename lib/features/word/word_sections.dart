@@ -186,9 +186,13 @@ class Breakdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = PanelMetrics.of(context);
     final c = AppColors.of(context);
+    final script = AppScope.of(context).script;
     final pieces = [
       for (var i = 0; i < word.segments.length; i++)
-        (arabic: word.segments[i].form, label: segmentLabel(word, i).split(' · ')),
+        (
+          arabic: script.spell(word.segments[i].form),
+          label: segmentLabel(word, i).split(' · '),
+        ),
     ];
     final plus = AppType.body.weight(400).copyWith(fontSize: 16, height: 1).on(c.t3);
     final maxLabel = scaled(context, pieces.length == 1 ? _aloneLabelWidth : _labelWidth);
@@ -196,8 +200,6 @@ class Breakdown extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        double arabicWidth(String text) =>
-            textWidth(context, text, AppType.arabic(_arabic), scaler: TextScaler.noScaling);
         double labelWidth(List<String> lines) => [
           textWidth(context, lines.first, _PieceLabel.first),
           if (lines.length > 1) textWidth(context, lines[1], _PieceLabel.second),
@@ -205,7 +207,7 @@ class Breakdown extends StatelessWidget {
 
         var needed = 0.0;
         for (final p in pieces) {
-          needed += arabicWidth(p.arabic).ceil() + 8 + labelWidth(p.label).ceil();
+          needed += p.arabic.width(_arabic).ceil() + 8 + labelWidth(p.label).ceil();
         }
         needed += (pieces.length - 1) * (24 + textWidth(context, '+', plus).ceil());
         final layout = BreakdownLayout.choose(
@@ -215,7 +217,7 @@ class Breakdown extends StatelessWidget {
         );
 
         if (layout == BreakdownLayout.stacked) {
-          final column = pieces.map((p) => arabicWidth(p.arabic)).reduce(math.max).ceilToDouble();
+          final column = pieces.map((p) => p.arabic.width(_arabic)).reduce(math.max).ceilToDouble();
           return _Section(
             top: 4,
             bottom: 8,
@@ -256,7 +258,7 @@ class Breakdown extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
               ],
-              ArabicText(p.arabic, size: _arabic),
+              ArabicText.quran(p.arabic, size: _arabic),
               const SizedBox(width: 8),
               _PieceLabel(p.label, maxWidth: maxLabel),
             ],
@@ -315,7 +317,7 @@ class _StackedPiece extends StatelessWidget {
   /// From the top of a 40 high row.
   static const double _baseline = 32;
 
-  final String arabic;
+  final QuranText arabic;
   final double arabicWidth;
   final Widget label;
 
@@ -337,7 +339,7 @@ class _StackedPiece extends StatelessWidget {
               Positioned(
                 right: 0,
                 top: _baseline - ArabicText.baselineOf(Breakdown._arabic),
-                child: ArabicText(arabic, size: Breakdown._arabic),
+                child: ArabicText.quran(arabic, size: Breakdown._arabic),
               ),
             ],
           ),
@@ -505,7 +507,7 @@ class DictionaryWord extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        ArabicText(lemma.text, size: 32),
+        ArabicWord(lemma.text, size: 32),
       ],
     );
     return _Section(
@@ -544,13 +546,9 @@ class Forms extends StatelessWidget {
     if (forms.length <= 3) return forms.length;
     if (forms.length > 5) return 3;
     final cell = (width - (forms.length - 1) * _columnGap) / forms.length;
+    final script = AppScope.of(context).script;
     for (final form in forms) {
-      final arabic = textWidth(
-        context,
-        form.text,
-        AppType.arabic(_arabic),
-        scaler: TextScaler.noScaling,
-      );
+      final arabic = script.spell(form.text).width(_arabic);
       final widest = form.label.split(' ').map((w) => textWidth(context, w, _label));
       if (arabic > cell || widest.any((w) => w > cell)) return 3;
     }
@@ -642,7 +640,7 @@ class _FormCell extends StatelessWidget {
         padding: const EdgeInsets.only(top: 4, bottom: 7),
         child: Column(
           children: [
-            ArabicText(form.text, size: Forms._arabic),
+            ArabicWord(form.text, size: Forms._arabic),
             const SizedBox(height: 5),
             Container(
               height: labelHeight,

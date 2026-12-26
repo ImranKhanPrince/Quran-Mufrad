@@ -226,7 +226,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WhileVisible {
     _store.collect(lemma, at: word.loc);
     UndoBar.show(
       context,
-      'Collected ${wordWithoutPause(word)}',
+      'Collected',
+      word: AppScope.of(context).script.plainTextOf(word),
       onUndo: () => _store.restore(lemma, before),
     );
   }

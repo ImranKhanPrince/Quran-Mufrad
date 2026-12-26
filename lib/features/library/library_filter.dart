@@ -173,7 +173,10 @@ class _Query {
       for (final rest in SearchRules.withoutPrefixes(_text)) {
         yield (lemma) => spelled(lemma, ' $rest ');
       }
-      if (_text.length >= SearchRules.fewLetters) yield (lemma) => spelled(lemma, _text);
+      // Inside a word, or for one or two letters at its start: a word that is
+      // still being typed.
+      final part = _text.length < SearchRules.fewLetters ? ' $_text' : _text;
+      yield (lemma) => spelled(lemma, part);
     }
   }
 

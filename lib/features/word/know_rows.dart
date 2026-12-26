@@ -327,6 +327,7 @@ class _FamilyAnswerState extends State<_FamilyAnswer> {
     final c = AppColors.of(context);
     final store = widget.controller.store;
     final family = widget.family;
+    final pattern = AppScope.of(context).script.spell(family.perfect);
     final motion = AppMotion.reveal;
     return AnimatedSize(
       duration: motion.of(context),
@@ -349,14 +350,9 @@ class _FamilyAnswerState extends State<_FamilyAnswer> {
                     name: family.title,
                     pattern: Tuck(
                       top: _pattern * 0.267,
-                      child: ArabicText(family.perfect, size: _pattern),
+                      child: ArabicText.quran(pattern, size: _pattern),
                     ),
-                    patternWidth: textWidth(
-                      context,
-                      family.perfect,
-                      AppType.arabic(_pattern),
-                      scaler: TextScaler.noScaling,
-                    ),
+                    patternWidth: pattern.width(_pattern),
                   ),
                   CrossFade(
                     motion: motion,
@@ -454,3 +450,29 @@ double textWidth(BuildContext context, String text, TextStyle style, {TextScaler
   painter.dispose();
   return width;
 }
+
+/// Size of a word that shares [width] with its transliteration, [size] if it
+/// can. A long word gets smaller: it takes at most [share] of the width, and
+/// it gives way, down to 0.7 of its size, where the transliteration would
+/// otherwise break inside a word.
+double sizeBesideTranslit(
+  BuildContext context,
+  QuranText word,
+  double size, {
+  required String translit,
+  required TextStyle style,
+  required double width,
+  required double share,
+}) {
+  final left = translit
+      .split(_translitBreaks)
+      .map((part) => textWidth(context, part, style).ceil())
+      .reduce(math.max);
+  final full = word.width(size);
+  final largest = math.min(1.0, width * share / full);
+  final beside = (width - left) / full;
+  return size * (beside < 0.7 ? largest : math.min(largest, beside));
+}
+
+/// Where a transliteration may go on in the next line.
+final RegExp _translitBreaks = RegExp('(?<=-)| ');

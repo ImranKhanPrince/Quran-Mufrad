@@ -9,7 +9,7 @@ import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'settings_parts.dart';
 
-/// Theme and Arabic size, with a line of Quran text at the chosen size.
+/// Theme, Arabic font and Arabic size, with a line of Quran text as chosen.
 class AppearanceSection extends StatelessWidget {
   const AppearanceSection({super.key});
 
@@ -21,10 +21,17 @@ class AppearanceSection extends StatelessWidget {
       builder: (context, settings, _) => SettingsSection(
         label: 'Appearance',
         children: [
-          _ThemeRow(
+          _ChoiceRow(
+            label: 'Theme',
+            segments: const {
+              AppTheme.system: 'System',
+              AppTheme.light: 'Light',
+              AppTheme.dark: 'Dark',
+            },
             value: settings.theme,
             onChanged: (theme) => store.updateSettings((s) => s.copyWith(theme: theme)),
           ),
+          const _ArabicFontRow(),
           _ArabicSizeRow(
             value: settings.arabicScale,
             onChanged: (scale) => store.updateSettings((s) => s.copyWith(arabicScale: scale)),
@@ -37,11 +44,19 @@ class AppearanceSection extends StatelessWidget {
   }
 }
 
-class _ThemeRow extends StatelessWidget {
-  const _ThemeRow({required this.value, required this.onChanged});
+/// A label with its choices beside it, one of which is on.
+class _ChoiceRow<T> extends StatelessWidget {
+  const _ChoiceRow({
+    required this.label,
+    required this.segments,
+    required this.value,
+    required this.onChanged,
+  });
 
-  final AppTheme value;
-  final ValueChanged<AppTheme> onChanged;
+  final String label;
+  final Map<T, String> segments;
+  final T value;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -53,18 +68,116 @@ class _ThemeRow extends StatelessWidget {
       spacing: AppSpace.s16,
       runSpacing: AppSpace.s4,
       children: [
-        const SettingsText('Theme'),
-        SegmentedControl<AppTheme>(
-          segments: const {
-            AppTheme.system: 'System',
-            AppTheme.light: 'Light',
-            AppTheme.dark: 'Dark',
-          },
-          value: value,
-          onChanged: onChanged,
-        ),
+        SettingsText(label),
+        SegmentedControl<T>(segments: segments, value: value, onChanged: onChanged),
       ],
     ),
+  );
+}
+
+/// "Arabic font". The choice loads while the old font stays on screen. If it
+/// cannot be loaded, [AppData] puts the setting back, and a line here says so
+/// until a font has been changed.
+class _ArabicFontRow extends StatefulWidget {
+  const _ArabicFontRow();
+
+  @override
+  State<_ArabicFontRow> createState() => _ArabicFontRowState();
+}
+
+class _ArabicFontRowState extends State<_ArabicFontRow> {
+  UserStore? _store;
+
+  /// The font on screen.
+  late ArabicFont _shown;
+
+  /// The setting as this row last saw it.
+  late ArabicFont _chosen;
+
+  /// [_chosen] is on its way to the screen.
+  bool _loading = false;
+  bool _failed = false;
+
+  /// How often a font could not be loaded, so that each time is announced.
+  int _failures = 0;
+
+  /// The change of the setting comes from this row.
+  bool _choosing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final AppScope(:store, :script) = AppScope.of(context);
+    _shown = script.font;
+    if (store != _store) {
+      _store?.settings.removeListener(_onSettings);
+      _store = store..settings.addListener(_onSettings);
+      _chosen = store.settings.value.arabicFont;
+      _loading = false;
+      // The chosen font could not be opened when the app started.
+      _failed = _chosen != _shown;
+    }
+    if (_chosen == _shown) _loading = _failed = false;
+  }
+
+  @override
+  void dispose() {
+    _store?.settings.removeListener(_onSettings);
+    super.dispose();
+  }
+
+  void _onSettings() {
+    final font = _store!.settings.value.arabicFont;
+    if (_choosing || font == _chosen) return;
+    setState(() {
+      _chosen = font;
+      // Back to what is on screen without a tap: it could not be loaded.
+      if (font == _shown && _loading) {
+        _failed = true;
+        _failures++;
+      }
+      _loading = font != _shown;
+    });
+  }
+
+  void _choose(ArabicFont font) {
+    void set(ArabicFont font) => _store!.updateSettings((s) => s.copyWith(arabicFont: font));
+    setState(() {
+      _chosen = font;
+      _loading = font != _shown;
+      if (!_loading) _failed = false;
+    });
+    _choosing = true;
+    // After a failed start the setting still names the font that is missing.
+    // Only a change makes [AppData] try again.
+    if (_store!.settings.value.arabicFont == font) set(_shown);
+    set(font);
+    _choosing = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _ChoiceRow(
+        label: 'Arabic font',
+        segments: const {ArabicFont.madinah: 'Madinah', ArabicFont.amiri: 'Amiri'},
+        value: _loading ? _chosen : _shown,
+        onChanged: _choose,
+      ),
+      if (_failed)
+        Padding(
+          key: ValueKey(_failures),
+          padding: const EdgeInsets.only(top: AppSpace.s4, bottom: AppSpace.s8),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              'That font could not be loaded.',
+              style: AppType.meta.on(AppColors.of(context).t2),
+            ),
+          ),
+        ),
+    ],
   );
 }
 
@@ -117,32 +230,63 @@ class _ArabicSizeRow extends StatelessWidget {
   );
 }
 
-/// The start of 2:2, at the reader's size.
+/// The start of 2:2, at the reader's size and in the font on screen.
 class _Sample extends StatelessWidget {
   const _Sample({required this.size});
-
-  static const String _text = 'ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَ';
 
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: BoxConstraints(
-      minHeight: math.max(76, size * AppType.arabicHeight + AppSpace.s16),
-    ),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: AppColors.of(context).sunken,
-      borderRadius: BorderRadius.circular(AppRadius.control),
-    ),
-    // Wraps rather than shrinking, so the size shown is the size chosen.
-    child: Text(
-      _text,
-      style: AppType.arabic(size, AppColors.of(context).t1),
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.center,
-      textScaler: TextScaler.noScaling,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final script = AppScope.of(context).script;
+    final words = [for (final word in sampleWords) script.plainTextOf(word)];
+    return Container(
+      constraints: BoxConstraints(
+        minHeight: math.max(76, size * AppType.arabicHeight + AppSpace.s16),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.sunken,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      // Wraps rather than shrinking, so the size shown is the size chosen.
+      child: Text.rich(
+        TextSpan(
+          style: words.first.style(size, c.t1),
+          children: [
+            for (final (i, word) in words.indexed) ...[
+              if (i > 0) const TextSpan(text: ' '),
+              word.span(size, c.t1),
+            ],
+          ],
+        ),
+        strutStyle: words.first.strut(size),
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+  }
 }
+
+/// The first four words of 2:2. They are here because the surah may not be in
+/// memory; a script needs only their place and text.
+@visibleForTesting
+final sampleWords = [
+  _word(1, '\u0630\u064E\u0670\u0644\u0650\u0643\u064E'), // ذَٰلِكَ
+  _word(2, '\u0671\u0644\u0652\u0643\u0650\u062A\u064E\u0640\u0670\u0628\u064F'), // ٱلْكِتَـٰبُ
+  _word(3, '\u0644\u064E\u0627'), // لَا
+  _word(4, '\u0631\u064E\u064A\u0652\u0628\u064E'), // رَيْبَ
+];
+
+Word _word(int number, String text) => Word(
+  loc: WordLoc(2, 2, number),
+  text: text,
+  gloss: '',
+  translit: '',
+  lemmaId: -1,
+  mainSegment: 0,
+  segments: const [],
+);

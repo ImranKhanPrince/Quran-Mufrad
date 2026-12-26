@@ -13,14 +13,23 @@ import 'package:mufradat/features/library/library_screen.dart';
 import 'package:mufradat/features/library/root_figures.dart';
 import 'package:mufradat/features/library/root_groups.dart';
 import 'package:mufradat/features/library/root_page.dart';
+import 'package:mufradat/features/library/word_host.dart';
 import 'package:mufradat/features/word/word_panel.dart';
 import 'package:mufradat/ui/shell/shell.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
+import 'support/drawn_arabic.dart';
 import 'support/shots.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// What the row of أَمِنَ says on the page of its root.
+  late String amina;
+  setUpAll(() async {
+    final repo = await QuranRepo.load();
+    amina = repo.lemmaByKey('أَمِنَ|أمن')!.gloss.trim();
+  });
 
   group('filters and figures', () {
     late QuranRepo repo;
@@ -138,6 +147,21 @@ void main() {
         expect(found('فبينفقون'), [anfaqa]); // not in the Quran like that
       });
 
+      test('a word after ل and the article, which are joined in writing', () {
+        for (final (letters, searches) in [
+          ('قلم', ['للقلم', 'وللقلم', 'القلم']),
+          ('قلب', ['للقلب', 'وللقلب']),
+          ('حمد', ['للحمد']),
+          ('ليل', ['لليل']),
+        ]) {
+          final lemma = repo.lemmas.firstWhere((l) => foldArabic(l.text) == letters);
+          store.collect(lemma);
+          for (final search in searches) {
+            expect(found(search), contains(lemma), reason: search);
+          }
+        }
+      });
+
       test('nothing that was found before is lost, and the order stays', () {
         for (final search in ['a', 'he', 'to', 'in', 'be', 'book', 'امن', 'ا', 'من', 'كت', 'شئ']) {
           final before = [
@@ -152,6 +176,17 @@ void main() {
               if (after.contains(l)) l,
           ]);
         }
+      });
+
+      test('a word that is still being typed is found by its first letters', () {
+        final dha = repo.lemmas.firstWhere((l) => foldArabic(l.text) == 'ذا');
+        store.collect(dha);
+        for (final search in ['ه', 'هذ', 'هذا', 'ذل', 'ذلك']) {
+          expect(found(search), contains(dha), reason: search);
+        }
+        // Only at the start of a word, and only if nothing else has them.
+        expect(found('قو'), isEmpty); // ينفقون
+        expect(found('من'), isNot(contains(kitab)));
       });
 
       test('a status does not make the search looser', () {
@@ -298,7 +333,7 @@ void main() {
     final (env, _) = await pump(tester, (repo) => RootPage(root: repo.rootByLetters('أمن')!));
     await tap(tester, find.textContaining('safety', findRichText: true).first);
     await tester.enterText(find.byType(TextField), 'to be safe ');
-    await tap(tester, find.text('entrusts'));
+    await tap(tester, find.text(amina));
     expect(env.store.rootNote(env.repo.rootByLetters('أمن')!), 'to be safe');
     expect(find.byType(TextField), findsNothing);
   });
@@ -553,7 +588,7 @@ void main() {
   testWidgets('dragging the sheet leaves the list alone and gives it room', (tester) async {
     for (final (page, row, type) in <(Widget Function(QuranRepo), String, Type)>[
       ((_) => const LibraryScreen(), 'he spent', WordRow),
-      ((repo) => rootPage(repo, 'أمن'), 'entrusts', RootGroupView),
+      ((repo) => rootPage(repo, 'أمن'), amina, RootGroupView),
     ]) {
       await pumpAt(tester, 390, page);
       final rows = find.byType(type, skipOffstage: false).first;
@@ -587,7 +622,7 @@ void main() {
 
     await tap(tester, find.text('Roots'));
     await tap(tester, find.text('safety, security, being free from fear'));
-    await tap(tester, find.text('entrusts'));
+    await tap(tester, find.text(amina));
     expect(find.byType(WordPanel), findsOneWidget);
     await back();
     expect(find.byType(WordPanel), findsNothing);
@@ -667,7 +702,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final (page, row, widths) in <(Widget Function(QuranRepo), String, List<double>)>[
       ((_) => const LibraryScreen(), 'he spent', [760, 834, 1000, 1194, 1279]),
-      ((r) => rootPage(r, 'أمن'), 'entrusts', [760, 834, 1000, 1194, 1280, 1440]),
+      ((r) => rootPage(r, 'أمن'), amina, [760, 834, 1000, 1194, 1280, 1440]),
     ]) {
       for (final width in widths) {
         for (final scale in [1.0, 1.3]) {
@@ -805,6 +840,308 @@ void main() {
     await settle(tester);
     expect(find.text('Close word'), findsOneWidget);
     semantics.dispose();
+  });
+
+  FocusNode focus() => FocusManager.instance.primaryFocus!;
+  bool isIn<T extends Widget>() => focus().context!.findAncestorWidgetOfExactType<T>() != null;
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pump();
+  }
+
+  testWidgets('Escape closes a word that was opened by mouse or touch', (tester) async {
+    for (final size in ShotSize.values) {
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        final env = await ShotEnv.load(tester);
+        await pumpShot(
+          tester,
+          MufradatApp(key: UniqueKey(), repo: env.repo, store: env.store),
+          size,
+        );
+        await tap(tester, find.text('Library'));
+        final open = find.byWidgetPredicate((w) => w is WordPanel && w.controller.word != null);
+        Future<void> openAndEscape(String gloss) async {
+          await tester.tap(find.text(gloss).hitTestable().first, kind: kind);
+          await settle(tester);
+          expect(open, findsOneWidget, reason: '$gloss $size $kind');
+          await press(tester, LogicalKeyboardKey.escape);
+          await settle(tester);
+          expect(open, findsNothing, reason: '$gloss $size $kind');
+        }
+
+        await openAndEscape('he spent');
+        await openAndEscape('he spent');
+        // From the search field, which lets go of the keyboard.
+        await tester.enterText(find.byType(TextField), 'spent');
+        await settle(tester);
+        await openAndEscape('he spent');
+        await tap(tester, find.text('Roots'));
+        await tester.enterText(find.byType(TextField), '');
+        await settle(tester);
+        await tap(tester, find.text('safety, security, being free from fear'));
+        await openAndEscape(amina);
+        await undoBarGone(tester);
+      }
+    }
+  });
+
+  testWidgets('Escape saves a note, and then closes the word', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final env = await pumpAt(tester, 834, (_) => const LibraryScreen());
+    await tap(tester, find.text('he spent'));
+    await tap(tester, find.bySemanticsLabel('Add how it morphed'));
+    final field = find.descendant(of: find.byType(WordPanel), matching: find.byType(TextField));
+    await tester.enterText(field, 'to run out');
+    await press(tester, LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(field, findsNothing);
+    expect(find.byType(WordPanel), findsOneWidget);
+    expect(env.store.entryOf(env.repo.lemmaByKey('أَنفَقَ|نفق')!)!.note, 'to run out');
+    await press(tester, LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(WordPanel), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('after closing from inside the pane the focus is on the row it came from', (
+    tester,
+  ) async {
+    /// Tabs to the cross, or to what stands [after] it in the pane.
+    Future<void> tabIntoPane({int after = 0}) async {
+      for (var i = 0; i < 200 && !isIn<WordPanel>(); i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      expect(isIn<WordPanel>(), isTrue);
+      for (var i = 0; i < after; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+    }
+
+    // A list so long that the row is gone when the focus reaches the pane.
+    await pumpAt(
+      tester,
+      1000,
+      (_) => const LibraryScreen(),
+      prepare: (env) => env.repo.lemmas.where((l) => l.hasRoot).take(80).forEach(env.store.collect),
+    );
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)),
+        )
+        .position;
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.escape]) {
+      for (var i = 0; i < 40 && !isIn<WordRow>(); i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      await press(tester, LogicalKeyboardKey.tab);
+      final row = focus().context!.findAncestorWidgetOfExactType<WordRow>()!;
+      await press(tester, LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(WordPanel), findsOneWidget);
+      await tabIntoPane(after: key == LogicalKeyboardKey.enter ? 0 : 1);
+      expect(position.pixels, greaterThan(3000));
+      expect(rowOf(row.entry.lemma), findsNothing);
+      await press(tester, key);
+      await settle(tester);
+      expect(find.byType(WordPanel), findsNothing);
+      expect(
+        focus().context!.findAncestorWidgetOfExactType<WordRow>()?.entry.lemma,
+        row.entry.lemma,
+      );
+      final list = tester.getRect(find.byType(CustomScrollView));
+      final shown = tester.getRect(rowOf(row.entry.lemma));
+      expect(shown.top, greaterThanOrEqualTo(list.top));
+      expect(shown.bottom, lessThanOrEqualTo(list.bottom));
+      focus().unfocus();
+      await tester.pump();
+    }
+
+    // The root page, opened there with the mouse.
+    await pumpAt(tester, 834, (repo) => rootPage(repo, 'أمن'));
+    await tester.ensureVisible(find.text(amina));
+    await tester.tap(find.text(amina), kind: PointerDeviceKind.mouse);
+    await settle(tester);
+    await tabIntoPane();
+    await press(tester, LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.byType(WordPanel), findsNothing);
+    final around = find.byElementPredicate((e) => e == focus().context);
+    expect(find.descendant(of: around, matching: find.text(amina)), findsOneWidget);
+    expect(tester.getRect(find.text(amina)).bottom, lessThan(844));
+  });
+
+  testWidgets('the title is never cut, and stands clear of Words and Roots', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (width, opens, scale, whole) in [
+      (760.0, true, 1.3, false),
+      (768.0, true, 1.3, false),
+      (834.0, true, 1.3, true),
+      (320.0, false, 1.15, false),
+      (320.0, false, 1.3, false),
+      (360.0, false, 1.0, true),
+      (390.0, false, 1.3, true),
+      (834.0, false, 1.0, true),
+    ]) {
+      final reason = '$width at $scale';
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await pumpAt(
+        tester,
+        width,
+        // Beside the rail, as in the app.
+        (_) => Padding(
+          padding: EdgeInsets.only(left: width < 600 ? 0 : WindowClass.railWidth),
+          child: const LibraryScreen(),
+        ),
+      );
+      if (opens) await tap(tester, find.text('he spent'));
+      final title = find.text('My words');
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(of: title, matching: find.byType(RichText)),
+      );
+      expect(text.size.width, greaterThanOrEqualTo(text.getMaxIntrinsicWidth(36)), reason: reason);
+      final shown = tester.getRect(title);
+      expect(shown.height, whole ? text.size.height : lessThan(36 * scale), reason: reason);
+      expect(shown.height, greaterThan(23), reason: reason);
+      final views = tester.getRect(find.byType(SegmentedControl<LibraryView>));
+      expect(views.left - shown.right, greaterThanOrEqualTo(12), reason: reason);
+    }
+  });
+
+  // ------------------------------------------------------------ the Arabic font
+
+  testWidgets('in Madinah dictionary words change their font, roots do not', (tester) async {
+    final env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+    final script = env.repo.scriptIfLoaded(ArabicFont.madinah)!;
+    for (final width in [390.0, 1440.0]) {
+      Future<void> show(Widget page) async {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          AppFrame(
+            key: UniqueKey(),
+            repo: env.repo,
+            store: env.store,
+            nav: RecordingAppNav(tab: AppTab.library),
+            child: page,
+          ),
+        );
+        await settle(tester);
+      }
+
+      await show(const LibraryScreen());
+      final rows = tester.widgetList<WordRow>(find.byType(WordRow)).toList();
+      expect(rows, hasLength(greaterThan(5)));
+      expectDrawnIn(script, tester, [for (final r in rows) script.spell(r.entry.lemma.text)]);
+      await tap(tester, find.text('Roots'));
+      expectDrawnIn(script, tester, []);
+
+      final root = env.repo.rootByLetters('أمن')!;
+      await show(RootPage(root: root));
+      expectDrawnIn(script, tester, [
+        for (final lemma in env.repo.lemmasOfRoot(root)) script.spell(lemma.text),
+        for (final group in rootGroups(env.repo, root))
+          if (group.family case final family?) script.spell(family.perfect),
+      ]);
+    }
+    // The message too.
+    final semantics = tester.ensureSemantics();
+    final lemma = env.repo.lemmaByKey('أَمِنَ|أمن')!;
+    await tap(tester, find.bySemanticsLabel('Collect ${lemma.text}'));
+    final bar = tester.widget<RichText>(find.textContaining('Collected', findRichText: true));
+    final word = script.spell(lemma.text);
+    final spans = <TextSpan>[];
+    bar.text.visitChildren((span) {
+      spans.add(span as TextSpan);
+      return true;
+    });
+    final drawn = spans.where((span) => span.text == word.text).single;
+    expect(drawn.style!.fontFamily, script.font.family);
+    semantics.dispose();
+    await undoBarGone(tester);
+  });
+
+  testWidgets('rows are as high in Madinah as in Amiri, the words on the same line', (
+    tester,
+  ) async {
+    Future<List<Object>> places(ArabicFont font, double width, bool isRoot) async {
+      final env = await ShotEnv.load(tester, font: font);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppFrame(
+          key: UniqueKey(),
+          repo: env.repo,
+          store: env.store,
+          child: isRoot ? rootPage(env.repo, 'أمن') : const LibraryScreen(),
+        ),
+      );
+      await settle(tester);
+      return [
+        for (final word in find.byType(ArabicWord).evaluate())
+          () {
+            final rect = tester.getRect(find.byWidget(word.widget));
+            return (word.widget.toString(), rect.right, rect.top, rect.bottom);
+          }(),
+        for (final mark in find.byType(FlagMark).evaluate())
+          tester.getRect(find.byWidget(mark.widget)),
+      ];
+    }
+
+    for (final width in [360.0, 834.0, 1440.0]) {
+      for (final isRoot in [false, true]) {
+        final amiri = await places(ArabicFont.amiri, width, isRoot);
+        expect(amiri, hasLength(greaterThan(10)));
+        // Family patterns stand beside their numeral, so only their right edge
+        // differs.
+        Object line(Object place) => place is (String, double, double, double)
+            ? (place.$3, place.$4, isRoot ? null : place.$2)
+            : place;
+        expect(
+          (await places(ArabicFont.madinah, width, isRoot)).map(line),
+          amiri.map(line),
+          reason: '$width $isRoot',
+        );
+      }
+    }
+  });
+
+  testWidgets('the columns of a root page are measured again in another font', (tester) async {
+    for (final letters in ['ضعف', 'غني']) {
+      List<Rect> counts() => [
+        for (final e in find.textContaining('×').evaluate())
+          tester.getRect(find.byWidget(e.widget)),
+      ];
+      List<double> glosses() => [
+        for (final e in find.byType(LemmaColumn).evaluate())
+          tester.getRect(find.byWidget(e.widget)).left,
+      ];
+      final env = await pumpAt(tester, 360, (repo) => rootPage(repo, letters));
+      final amiri = glosses();
+      await tester.runAsync(() => env.repo.script(ArabicFont.madinah));
+      env.store.updateSettings((s) => s.copyWith(arabicFont: ArabicFont.madinah));
+      await settle(tester);
+      final after = [counts(), glosses()];
+      // As on a page that was in Madinah from the start.
+      await tester.pumpWidget(
+        AppFrame(
+          key: UniqueKey(),
+          repo: env.repo,
+          store: env.store,
+          child: rootPage(env.repo, letters),
+        ),
+      );
+      await settle(tester);
+      expect(after, [counts(), glosses()], reason: letters);
+      if (letters == 'ضعف') expect(glosses(), isNot(amiri));
+      expect(glosses().toSet(), hasLength(1), reason: 'one column');
+      env.store.updateSettings((s) => s.copyWith(arabicFont: ArabicFont.amiri));
+      await settle(tester);
+    }
   });
 
   // ------------------------------------------------ search in the whole Quran

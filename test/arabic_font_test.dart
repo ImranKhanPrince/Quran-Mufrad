@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/app.dart';
 import 'package:mufradat/core/core.dart';
@@ -11,22 +8,23 @@ import 'package:mufradat/ui/shell/shell.dart';
 import 'package:mufradat/ui/theme/theme.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
+import 'support/font_bundle.dart';
 import 'support/shots.dart';
 
 /// The setting "Arabic font": switching it while the app runs, and the widgets
 /// that follow it.
 void main() {
   group('switching', () {
-    late _SlowBundle bundle;
+    late FontBundle bundle;
     late QuranRepo repo;
     late UserStore store;
 
     /// The app at 2:60, in [font]; the files of the other font are held back
-    /// until [_SlowBundle.release].
+    /// until [FontBundle.release].
     Future<void> open(WidgetTester tester, ArabicFont font) async {
       await tester.runAsync(() async {
         await loadAppFonts();
-        bundle = _SlowBundle();
+        bundle = FontBundle();
         repo = await QuranRepo.load(bundle: bundle, firstSurah: 2);
         store = await UserStore.open(repo: repo, storage: MemoryStorage(), autosave: false);
         if (font == ArabicFont.madinah) {
@@ -287,26 +285,4 @@ void main() {
       await settle(tester);
     });
   });
-}
-
-/// The app's assets; the files of the Madinah font wait for [release].
-class _SlowBundle extends CachingAssetBundle {
-  final List<String> asked = [];
-  final Completer<void> _gate = Completer();
-  bool _broken = false;
-
-  void release({bool broken = false}) {
-    _broken = broken;
-    if (!_gate.isCompleted) _gate.complete();
-  }
-
-  @override
-  Future<ByteData> load(String key) async {
-    if (key.endsWith('madinah.json') || key.contains('UthmanicHafs')) {
-      asked.add(key);
-      await _gate.future;
-      if (_broken) throw FlutterError('no $key');
-    }
-    return rootBundle.load(key);
-  }
 }

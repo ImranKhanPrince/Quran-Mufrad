@@ -200,7 +200,7 @@ class _WaitingWords extends StatelessWidget {
           for (final lemma in words)
             Padding(
               padding: const EdgeInsets.only(bottom: 6.3),
-              child: ArabicText(lemma.text, size: 29, color: AppColors.of(context).t2),
+              child: ArabicWord(lemma.text, size: 29, color: AppColors.of(context).t2),
             ),
         ],
       ),

@@ -77,7 +77,7 @@ class _RootListRowState extends State<RootListRow> with WhileVisible {
       ].join('. '),
       title: meanings,
       detail: _Detail(figures),
-      arabic: root.spaced,
+      arabic: ArabicText(root.spaced, size: ListRow.arabicSize),
       beside: via?.text,
       mark: SingleFlagMark(rootMarkOf(_status), Flag.root),
     );
@@ -103,7 +103,7 @@ class WordListRow extends StatelessWidget {
         semanticLabel: '${lemma.text}. ${meanings.spoken}. $figures. ${describeMark(mark)}',
         title: meanings,
         detail: _Detail(figures),
-        arabic: lemma.text,
+        arabic: ArabicWord(lemma.text, size: ListRow.arabicSize),
         mark: FlagMark(mark, listRow: true),
       ),
     );

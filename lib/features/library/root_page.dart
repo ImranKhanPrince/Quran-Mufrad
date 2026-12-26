@@ -77,7 +77,12 @@ class _RootPageState extends State<RootPage> with WordHost {
   }
 
   RootColumns _columnsFor(BuildContext context, double rowWidth, {required bool wide}) {
-    final key = (rowWidth, wide, MediaQuery.textScalerOf(context));
+    final key = (
+      rowWidth,
+      wide,
+      MediaQuery.textScalerOf(context),
+      AppScope.of(context).script.font,
+    );
     if (key != _measuredFor) {
       _measuredFor = key;
       _columns = rootColumns(context, _groups, rowWidth: rowWidth, wide: wide);

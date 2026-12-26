@@ -130,9 +130,20 @@ class LibraryHeader extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(controls.title, maxLines: 1, softWrap: false, style: AppType.title),
+                    // Smaller where large text leaves it too little room.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        controls.title,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: AppType.title,
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: AppSpace.s12),
                 controls._views(),
               ],
             ),

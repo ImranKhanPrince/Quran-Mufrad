@@ -184,7 +184,7 @@ class _Header extends StatelessWidget {
                 children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: ArabicText(lemma.text, size: compact ? 36 : 44),
+                    child: ArabicWord(lemma.text, size: compact ? 36 : 44),
                   ),
                   const SizedBox(height: AppSpace.s8),
                   LemmaMark(lemma, size: compact ? MarkSize.sm : MarkSize.lg),
@@ -278,38 +278,48 @@ class _PlaceState extends State<_Place> {
     if (mounted) setState(() => _ayah = ayah);
   }
 
-  /// The words around this one in one line, at most [maxWidth] wide.
-  TextPainter _phrase(Ayah ayah, double maxWidth) {
+  /// The words around this one in one line, at most [maxWidth] wide, and how
+  /// wide they are.
+  ({TextSpan line, StrutStyle? strut, double width}) _phrase(Ayah ayah, double maxWidth) {
     final c = AppColors.of(context);
+    final script = AppScope.of(context).script;
     final at = widget.loc.word - 1;
-    final style = AppType.arabic(_arabicSize, c.t3);
     final painter = TextPainter(textDirection: TextDirection.rtl);
-    final texts = <int, String>{};
-    String text(int index) => texts[index] ??= withoutOuterSigns(ayah.words[index]);
+    final texts = <int, QuranText>{};
+    QuranText text(int index) => texts[index] ??= script.plainTextOf(ayah.words[index]);
+    final style = text(at).style(_arabicSize, c.t3);
     final (:from, :to) = wordsAround(
       at,
       ayah.words.length,
       maxWidth: maxWidth,
       widthOf: (index) {
         painter
-          ..text = TextSpan(text: '${text(index)}\u00A0', style: style)
+          ..text = TextSpan(
+            style: style,
+            children: [
+              text(index).span(_arabicSize),
+              const TextSpan(text: '\u00A0'),
+            ],
+          )
           ..layout();
         return painter.width;
       },
     );
-    return painter
-      ..text = TextSpan(
-        style: style,
-        children: [
-          for (var i = from; i < at; i++) TextSpan(text: '${text(i)} '),
-          TextSpan(
-            text: text(at),
-            style: TextStyle(color: c.t1),
-          ),
-          for (var i = at + 1; i <= to; i++) TextSpan(text: ' ${text(i)}'),
+    final line = TextSpan(
+      style: style,
+      children: [
+        for (var i = from; i <= to; i++) ...[
+          if (i > from) const TextSpan(text: ' '),
+          text(i).span(_arabicSize, i == at ? c.t1 : c.t3),
         ],
-      )
+      ],
+    );
+    painter
+      ..text = line
       ..layout();
+    final width = painter.width;
+    painter.dispose();
+    return (line: line, strut: text(at).strut(_arabicSize), width: width);
   }
 
   @override
@@ -322,14 +332,9 @@ class _PlaceState extends State<_Place> {
     // Larger text needs its room mostly in the English line.
     final baseline = 38 + (height - placeRowHeight) / 3;
 
-    InlineSpan? arabic;
-    var arabicWidth = 0.0;
-    if (ayah != null) {
-      final phrase = _phrase(ayah, compact ? widget.width : widget.width * 0.62);
-      arabic = phrase.text;
-      arabicWidth = phrase.width;
-      phrase.dispose();
-    }
+    final phrase = ayah == null
+        ? null
+        : _phrase(ayah, compact ? widget.width : widget.width * 0.62);
     final reference = Text.rich(
       TextSpan(
         text: loc.ayahLabel,
@@ -367,7 +372,7 @@ class _PlaceState extends State<_Place> {
           if (compact)
             line(reference, baseline: scaled(context, 73))
           else ...[
-            line(reference, baseline: baseline, right: arabicWidth + AppSpace.s24),
+            line(reference, baseline: baseline, right: (phrase?.width ?? 0) + AppSpace.s24),
             if (ayah != null)
               line(
                 Text(
@@ -379,12 +384,13 @@ class _PlaceState extends State<_Place> {
                 baseline: scaled(context, 74),
               ),
           ],
-          if (arabic != null)
+          if (phrase != null)
             Positioned(
               right: 0,
               top: baseline - ArabicText.baselineOf(_arabicSize),
               child: Text.rich(
-                arabic,
+                phrase.line,
+                strutStyle: phrase.strut,
                 textDirection: TextDirection.rtl,
                 textScaler: TextScaler.noScaling,
                 softWrap: false,

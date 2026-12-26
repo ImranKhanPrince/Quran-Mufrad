@@ -310,27 +310,6 @@ void main() {
   });
 
   group('content', () {
-    test('a word is trimmed of the signs of the ayah, never of its own', () {
-      String trimmed(String text) => wordWithoutPause(
-        Word(
-          loc: const WordLoc(2, 1, 1),
-          text: text,
-          gloss: '',
-          translit: '',
-          lemmaId: 0,
-          mainSegment: 0,
-          segments: const [],
-        ),
-      );
-      expect(trimmed('ٱلْحَشْرِ ۚ'), 'ٱلْحَشْرِ');
-      expect(trimmed('مَّرْقَدِنَا ۜ ۗ'), 'مَّرْقَدِنَا');
-      expect(trimmed('ٱلْعَظِيمِ ۩\u200f'), 'ٱلْعَظِيمِ');
-      expect(trimmed('۞ إِنَّ'), 'إِنَّ');
-      expect(trimmed('وَيَبْصُۜطُ'), 'وَيَبْصُۜطُ', reason: 'the small sīn is its spelling');
-      expect(trimmed('بَصْۜطَةًۭ ۖ'), 'بَصْۜطَةًۭ');
-      expect(trimmed('عَذَابٌ'), 'عَذَابٌ');
-    });
-
     test('grammar values are split from their remarks', () {
       expect(Grammar.factsOf(at(3, 2)), [
         (label: 'Tense', value: 'Present-future', remark: 'muḍāriʿ'),
@@ -355,14 +334,23 @@ void main() {
   });
 
   group('panel', () {
+    /// The Arabic on show, each text with its font.
+    Set<(String, String?)> arabicOf(WidgetTester tester) => {
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(ArabicText), matching: find.byType(Text)),
+      ))
+        (text.data!, text.style!.fontFamily),
+    };
+
     Future<({ShotEnv env, WordController words, RecordingAppNav nav})> pump(
       WidgetTester tester, {
       ShotSize size = ShotSize.tablet,
       bool empty = false,
       WordLoc? loc,
       ValueChanged<double>? onHeight,
+      ArabicFont font = ArabicFont.amiri,
     }) async {
-      final env = await ShotEnv.load(tester, empty: empty);
+      final env = await ShotEnv.load(tester, empty: empty, font: font);
       final words = WordController(repo: env.repo, store: env.store);
       final nav = RecordingAppNav();
       await pumpShot(
@@ -468,6 +456,73 @@ void main() {
       }
       expect(tester.getRect(find.text('Outside the ten families')).right, lessThan(360 - 16));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the word and all made from it follow the font, the root does not', (tester) async {
+      const loc = WordLoc(2, 257, 5); // يُخْرِجُهُم
+      for (final font in ArabicFont.values) {
+        final (:words, nav: _, :env) = await pump(tester, loc: loc, font: font);
+        final script = env.repo.scriptIfLoaded(font)!;
+        words.revealAll();
+        await settle(tester);
+        final word = words.word!;
+        final lemma = words.lemma!;
+        expect(arabicOf(tester), {
+          (env.repo.rootOf(lemma)!.spaced, ArabicFont.amiri.family),
+          for (final text in [
+            script.plainTextOf(word),
+            script.spell(familyInfo(4)!.perfect),
+            for (final piece in word.segments) script.spell(piece.form),
+            script.spell(lemma.text),
+            for (final form in attestedForms(env.repo, lemma)) script.spell(form.text),
+          ])
+            (text.text, font.family),
+        });
+
+        await tap(tester, find.text('Collect word'));
+        final message = tester.widget<Text>(
+          find.byWidgetPredicate(
+            (w) => w is Text && (w.textSpan?.toPlainText().startsWith('Collected') ?? false),
+          ),
+        );
+        final families = <String, String?>{};
+        message.textSpan!.visitChildren((span) {
+          if (span is TextSpan && span.text != null) families[span.text!] = span.style?.fontFamily;
+          return true;
+        });
+        expect(families[script.plainTextOf(word).text], font.family);
+        await endUndo(tester);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('the signs of the ayah stay out of the heading', (tester) async {
+      const loc = WordLoc(59, 2, 12); // ٱلْحَشْرِ ۚ
+      for (final font in ArabicFont.values) {
+        final (:words, nav: _, :env) = await pump(tester, loc: loc, font: font);
+        final script = env.repo.scriptIfLoaded(font)!;
+        final (whole, plain) = (script.textOf(words.word!), script.plainTextOf(words.word!));
+        expect(whole, isNot(plain));
+        expect(arabicOf(tester), contains((plain.text, font.family)));
+        expect(arabicOf(tester), isNot(contains((whole.text, font.family))));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a long word makes room for its transliteration', (tester) async {
+      const loc = WordLoc(2, 137, 15); // فَسَيَكْفِيكَهُمُ
+      final (:words, nav: _, :env) = await pump(tester, loc: loc, font: ArabicFont.madinah);
+      final translit = find.text('fasayakfīkahumu');
+      expect(tester.getSize(translit).height, 26, reason: 'one line, not broken inside the word');
+      final heading = find.byType(ArabicText).first;
+      expect(tester.widget<ArabicText>(heading).size, inInclusiveRange(30, 34));
+      expect(
+        tester.getTopLeft(heading).dx,
+        greaterThanOrEqualTo(tester.getTopRight(translit).dx + 12),
+      );
+      await tester.runAsync(() async => words.open(await env.repo.wordAt(amana)));
+      await settle(tester);
+      expect(tester.widget<ArabicText>(heading).size, 44);
     });
 
     testWidgets('the count of a dictionary word opens all its places', (tester) async {

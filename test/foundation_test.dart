@@ -211,6 +211,37 @@ void main() {
       expect(taps, 2);
     });
 
+    testWidgets('segments can be touched up to the edge of their track', (tester) async {
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final scale in [1.0, 1.3]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        var value = 0;
+        await tester.pumpWidget(
+          _themed(
+            StatefulBuilder(
+              builder: (context, setState) => SegmentedControl<int>(
+                segments: const {0: 'Words', 1: 'Roots'},
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+              ),
+            ),
+          ),
+        );
+        final track = tester.getRect(find.byType(SegmentedControl<int>));
+        expect(track.height, moreOrLessEquals(38 * scale + 6));
+        for (final (label, y) in [
+          ('Roots', track.top + 1),
+          ('Words', track.top + 1),
+          ('Roots', track.bottom - 1),
+          ('Words', track.bottom - 1),
+        ]) {
+          await tester.tapAt(Offset(tester.getCenter(find.text(label)).dx, y));
+          await tester.pump();
+          expect(value, label == 'Words' ? 0 : 1, reason: '$label at $y, $scale');
+        }
+      }
+    });
+
     testWidgets('slider moves in steps by tap, drag and key', (tester) async {
       var value = 1.0;
       await tester.pumpWidget(

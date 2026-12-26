@@ -272,6 +272,73 @@ void main() {
       },
     );
   }
+
+  // The same reader in the Madinah font.
+  for (final dark in [false, true]) {
+    final suffix = dark ? '-dark' : '';
+    for (final (width, height) in [(360.0, 740.0), (448.0, 997.0)]) {
+      final window = Size(width, height);
+      final name = 'reader-madinah-${width.round()}';
+      _shot(
+        '$name$suffix',
+        ShotSize.phone,
+        font: ArabicFont.madinah,
+        window: window,
+        dark: dark,
+        prepare: _dense,
+      );
+      _shot(
+        '$name-collect$suffix',
+        ShotSize.phone,
+        font: ArabicFont.madinah,
+        window: window,
+        dark: dark,
+        at: (2, 3),
+        prepare: _few,
+        // Collected without opening: the bar is over the text.
+        act: (t, env) => _holdWord(t, const WordLoc(2, 3, 4)),
+      );
+      _shot(
+        '$name-gloss$suffix',
+        ShotSize.phone,
+        font: ArabicFont.madinah,
+        window: window,
+        dark: dark,
+        prepare: _gloss,
+      );
+      _shot(
+        '$name-basmala$suffix',
+        ShotSize.phone,
+        font: ArabicFont.madinah,
+        window: window,
+        dark: dark,
+        at: (2, 1),
+      );
+      _shot(
+        '$name-largest$suffix',
+        ShotSize.phone,
+        font: ArabicFont.madinah,
+        window: window,
+        dark: dark,
+        prepare: (env) async {
+          await _dense(env);
+          env.store.updateSettings((s) => s.copyWith(arabicScale: 1.6, showGloss: true));
+        },
+      );
+    }
+    for (final size in [ShotSize.tablet, ShotSize.desktop]) {
+      _shot(
+        'reader-madinah-${size.name}$suffix',
+        size,
+        font: ArabicFont.madinah,
+        dark: dark,
+        act: (t, env) async {
+          await _tapWord(t, amana);
+          await _tapText(t, 'Reveal all');
+        },
+      );
+    }
+  }
 }
 
 // -------------------------------------------------------------------- states
@@ -350,13 +417,14 @@ void _shot(
   bool dark = false,
   (int, int) at = (2, 2),
   double textScale = 1,
+  ArabicFont font = ArabicFont.amiri,
   Size? window,
   EdgeInsets? insets,
   Future<void> Function(ShotEnv env)? prepare,
   Future<void> Function(WidgetTester tester, ShotEnv env)? act,
 }) {
   shotTest(name, (tester) async {
-    final env = await ShotEnv.load(tester);
+    final env = await ShotEnv.load(tester, font: font);
     await tester.runAsync(() async => prepare?.call(env));
     env.store.updateSettings((s) => s.copyWith(lastSurah: at.$1, lastAyah: at.$2));
     if (size == ShotSize.phone) {

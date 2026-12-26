@@ -8,12 +8,15 @@ import 'package:mufradat/core/core.dart';
 import 'package:mufradat/features/dictionary/dictionary_rows.dart';
 import 'package:mufradat/features/dictionary/dictionary_screen.dart';
 import 'package:mufradat/features/dictionary/letters.dart';
+import 'package:mufradat/features/dictionary/list_parts.dart';
 import 'package:mufradat/features/dictionary/occurrence_rows.dart';
 import 'package:mufradat/features/dictionary/occurrences_page.dart';
 import 'package:mufradat/features/dictionary/root_list_row.dart';
 import 'package:mufradat/ui/shell/shell.dart';
+import 'package:mufradat/ui/theme/theme.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
+import 'support/drawn_arabic.dart';
 import 'support/shots.dart';
 
 void main() {
@@ -202,21 +205,22 @@ void main() {
     });
 
     test('only signs around a word are left out', () async {
+      String plain(Word word) => repo.uthmani.plainTextOf(word).text;
       Future<void> check(int s, int a, int w, String sign) async {
         final word = await repo.wordAt(WordLoc(s, a, w));
         expect(word.text, contains(sign));
-        expect(withoutOuterSigns(word), word.text.replaceAll(sign, '').trim());
+        expect(plain(word), word.text.replaceAll(sign, '').trim());
       }
 
       await check(2, 26, 1, '۞');
       await check(75, 27, 2, '\u06DC'); // a pause sign after a space
       final yabsut = await repo.wordAt(const WordLoc(2, 245, 14));
       expect(yabsut.text, contains('\u06DC')); // this seen belongs to the word
-      expect(withoutOuterSigns(yabsut), yabsut.text);
+      expect(plain(yabsut), yabsut.text);
       for (final surah in [2, 7, 18]) {
         for (final ayah in (await repo.surah(surah)).ayahs) {
           for (final word in ayah.words) {
-            final text = withoutOuterSigns(word);
+            final text = plain(word);
             expect(stripMarks(text), stripMarks(word.text).replaceAll('۞', '').trim());
           }
         }
@@ -448,16 +452,134 @@ void main() {
         final line = find.textContaining(phrase, findRichText: true);
         expect(line, findsOneWidget);
         final spans = (tester.widget<RichText>(line).text as TextSpan).children!.single as TextSpan;
-        final ink = [
+        final ink = {
           for (final span in spans.children!.cast<TextSpan>())
-            if (span.style?.color != null) span.text,
-        ];
-        expect(ink, [words[1].text]);
+            if (span.text != ' ') span.text: span.style!.color,
+        };
+        expect(ink.length, 5);
+        final color = AppColors.of(tester.element(line));
+        expect(ink.remove(words[1].text), color.t1);
+        expect(ink.values.toSet(), {color.t3});
         expect(
           find.textContaining('Who believe in the unseen'),
           size == ShotSize.phone ? findsNothing : findsOneWidget,
         );
       }
+    });
+
+    group('in Madinah', () {
+      Future<void> pump(WidgetTester tester, ShotEnv env, Widget page, ShotSize size) async {
+        await pumpShot(
+          tester,
+          AppFrame(key: UniqueKey(), repo: env.repo, store: env.store, child: page),
+          size,
+        );
+        await settle(tester, frames: 40);
+      }
+
+      testWidgets('dictionary words change their font, roots and letters do not', (tester) async {
+        final env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+        final script = env.repo.scriptIfLoaded(ArabicFont.madinah)!;
+        await pump(tester, env, const DictionaryScreen(), ShotSize.phone);
+        expectDrawnIn(script, tester, []);
+        expect(drawnArabic(tester)[ArabicFont.amiri.family], contains('أ ب ب'));
+        final hell = env.repo.lemmas.firstWhere((l) => foldArabic(l.text) == foldArabic('جهنم'));
+        final believed = env.repo.lemmasOfRoot(env.repo.rootByLetters('أمن')!).first;
+        for (final (query, lemma) in [('يؤمنون', believed), ('جهنم', hell)]) {
+          await tester.enterText(find.byType(TextField), query);
+          await tester.pump();
+          expectDrawnIn(script, tester, [script.spell(lemma.text)]);
+        }
+      });
+
+      testWidgets('the words around a place have the text of their font', (tester) async {
+        final env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+        final script = env.repo.scriptIfLoaded(ArabicFont.madinah)!;
+        // Under a sukun, which the two fonts write with different code points.
+        final lemma = env.repo.lemmaByKey('أَنفَقَ|نفق')!;
+        for (final size in [ShotSize.phone, ShotSize.tablet]) {
+          await pump(tester, env, OccurrencesPage(lemma: lemma), size);
+          final words = env.repo.surahIfLoaded(2)!.ayah(3).words;
+          expect(words.last.lemmaId, lemma.id);
+          final line = find.textContaining(
+            words.skip(3).map((word) => word.text).join(' '),
+            findRichText: true,
+          );
+          final color = AppColors.of(tester.element(line));
+          final spans = (tester.widget<RichText>(line).text as TextSpan).children!.single;
+          expect(
+            [
+              for (final span in (spans as TextSpan).children!.cast<TextSpan>())
+                if (span.text != ' ') (span.text, span.style!.color),
+            ],
+            [
+              for (final word in words.skip(3))
+                (script.plainTextOf(word).text, word == words.last ? color.t1 : color.t3),
+            ],
+          );
+          // Nothing on the page has the text of one font in the other.
+          final all = {
+            script.spell(lemma.text).text,
+            for (var s = 1; s <= 114; s++)
+              for (final ayah in env.repo.surahIfLoaded(s)?.ayahs ?? const <Ayah>[])
+                for (final word in ayah.words) script.plainTextOf(word).text,
+          };
+          final drawn = drawnArabic(tester);
+          expect(all, containsAll(drawn.remove(script.font.family)!));
+          expect(drawn.values.single.where((text) => stripMarks(text) != text), isEmpty);
+        }
+      });
+
+      testWidgets('rows are as high as in Amiri, and the words stand where they stood', (
+        tester,
+      ) async {
+        /// Rows and words by their place, each word by its box, its baseline and
+        /// its right edge.
+        Future<List<Object>> places(ArabicFont font, Widget Function(QuranRepo) page, String query,
+            ShotSize size) async {
+          final env = await ShotEnv.load(tester, font: font);
+          await pump(tester, env, page(env.repo), size);
+          if (query.isNotEmpty) {
+            await tester.enterText(find.byType(TextField), query);
+            await tester.pump();
+          }
+          final rows = find.byType(ListRowFrame);
+          expect(rows, findsWidgets);
+          return [
+            for (var i = 0; i < rows.evaluate().length; i++) tester.getRect(rows.at(i)),
+            for (final element in find.byType(RichText).evaluate())
+              if (hasArabic((element.widget as RichText).text.toPlainText()))
+                () {
+                  final box = element.renderObject! as RenderParagraph;
+                  final rect = box.localToGlobal(Offset.zero) & box.size;
+                  final baseline = box.computeDryBaseline(
+                    const BoxConstraints(),
+                    TextBaseline.alphabetic,
+                  );
+                  return (
+                    rect.top.toStringAsFixed(1),
+                    rect.bottom.toStringAsFixed(1),
+                    rect.right.toStringAsFixed(1),
+                    baseline.toStringAsFixed(1),
+                  );
+                }(),
+          ];
+        }
+
+        for (final size in [ShotSize.phone, ShotSize.tablet]) {
+          for (final (page, query) in <(Widget Function(QuranRepo), String)>[
+            ((_) => const DictionaryScreen(), 'امن'),
+            ((_) => const DictionaryScreen(), 'جهنم'),
+            ((repo) => OccurrencesPage(lemma: repo.lemmaByKey('أَنفَقَ|نفق')!), ''),
+          ]) {
+            expect(
+              await places(ArabicFont.madinah, page, query, size),
+              await places(ArabicFont.amiri, page, query, size),
+              reason: '$query $size',
+            );
+          }
+        }
+      });
     });
 
     testWidgets('a place of another family says so, and so does the header', (tester) async {
