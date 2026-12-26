@@ -118,6 +118,10 @@ class Segment {
 /// also where the Quran only has other forms of it. The few verbs for which
 /// that form is not in use or not certain show a form that does occur, and
 /// [isCitation] is false.
+///
+/// For other words [text] is the word as it stands alone: هادٍ, عِبادَة, ظُلْمَة. The
+/// corpus files some of them under what is left of a plural or of a word with a
+/// pronoun (عِبادَت); tool/spelling.py puts that right.
 @immutable
 class Lemma {
   const Lemma({
@@ -155,7 +159,8 @@ class Lemma {
   /// meaningful for verbs.
   final bool hasPerfect;
 
-  /// Index into [QuranRepo.roots], or -1 when the word has no root.
+  /// Index into [QuranRepo.roots], or -1 when the word has no root. For one word,
+  /// مُغِيرَة, it is another root than the corpus has, whose letters are in [key].
   final int rootId;
 
   /// Verb form (family) 1–10, or the number of a pattern outside the ten
@@ -198,9 +203,10 @@ class Lemma {
   /// A 2nd-person masculine singular imperative attested in the Quran, or empty.
   final String imperative;
 
-  /// Stable identity for saved data: "lemma|root letters". The lemma is the
-  /// one the corpus uses, which for many verbs is not [text] ("أَحْبَبْ|حبب" for
-  /// أَحَبَّ). It must never change.
+  /// Stable identity for saved data: "word|root letters", both as the corpus has
+  /// them. For many verbs and some 110 other words that is not [text]
+  /// ("أَحْبَبْ|حبب" for أَحَبَّ, "عِبادَت|عبد" for عِبادَة), so never take a key apart to show
+  /// it. It must never change.
   final String key;
 
   bool get hasRoot => rootId >= 0;

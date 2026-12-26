@@ -14,6 +14,7 @@ Writes
   assets/data/surah/NNN.json      words of each surah, ayah by ayah
   assets/data/madinah.json        the same words as the Madinah font needs them:
                                   every spelling once, and its number for each word
+  assets/data/deep-words.json     words that need a higher line in Amiri
 
 Formats are positional arrays to keep the files small; lib/core/quran_repo.dart
 is the reader and documents every field.
@@ -24,11 +25,13 @@ import pathlib
 import re
 import unicodedata
 
+import deep_words
 import meanings
 import morphology
 import names
 import noun_family
 import search_index
+import spelling
 import verb_citation
 
 ROOT = pathlib.Path(__file__).parent.parent
@@ -136,10 +139,9 @@ def main() -> None:
         """Counts a word of the text for its dictionary word; the number of that."""
         place, text, gloss = here[:3]
         mform, mpos, mfeats = segs[main]
-        root_id = root_number(root)
+        lemma_id = lemma_number(lemma, root_number(root))
         if root:
-            root_counts[root_id] += 1
-        lemma_id = lemma_number(lemma, root_id)
+            root_counts[root_number(spelling.shown_root(lemma, root))] += 1
         info = lem_info[lemma_id]
         info["count"] += 1
         info["pos"][mpos] += 1
@@ -225,15 +227,20 @@ def main() -> None:
                 place = s * 1_000_000 + a * 1000 + i
                 text = aw["text_uthmani"].strip()
                 translit = (aw["transliteration"]["text"] or "").strip()
-                pieces = [[sg[0], feat_id(sg[1], sg[2])] for sg in segs]
+                pieces = [[spelling.piece(sg[0], text), feat_id(sg[1], sg[2])] for sg in segs]
                 here = [place, text, gloss, translit, main, pieces]
 
                 word = [text, gloss, translit, -1, main, pieces]
-                if (s, a, i) in morphology.MOVED:
+                moved_from = morphology.MOVED.get((s, a, i))
+                if (s, a, i) in spelling.APART:
+                    was, apart = spelling.APART[(s, a, i)]
+                    assert lemma == was, f"the word at {s}:{a}:{i} is {lemma}"
+                    moved_from, lemma = (lemma, root), apart
+                if moved_from:
                     # Dictionary words are numbered by their first place in the
                     # corpus' files. One that a correction adds comes last, so that
                     # the number of every other stays what it was.
-                    was, was_root = morphology.MOVED[(s, a, i)]
+                    was, was_root = moved_from
                     lemma_number(was, root_number(was_root))
                     late.append((word, ((s, a, i), lemma, root, here, segs, main)))
                 elif lemma:
@@ -307,6 +314,7 @@ def main() -> None:
         return unicodedata.normalize("NFC", info["text"]), root
 
     books = verb_citation.Dictionaries()
+    spelling.check([(*key_of(info), top(info["pos"])) for info in lem_info])
     how = collections.Counter()
     lemma_rows = []
     # By lemma: its first place, with the word there. In an entry of two families
@@ -378,6 +386,16 @@ def main() -> None:
                     places.append(len(first_rows))
                     first_rows.append(here)
             tenses[lemma_id] = places
+        else:
+            word, root = key_of(info)
+            row[0] = spelling.shown(info["text"], root)
+            if root:
+                row[1] = roots[spelling.shown_root(word, root)]
+            # Only for a word that is shown in another spelling or under another
+            # root than the corpus has: that spelling, if it differs, and the
+            # number of that root. They stay the word's identity.
+            if (row[0], row[1]) != (info["text"], info["root"]):
+                row += [info["text"] if info["text"] != row[0] else "", info["root"]]
         gloss = chosen.gloss(key_of(info), row[0], info["glosses"], is_verb, passive)
         row[6] = names.write(gloss, name_spellings)
         family = verb_citation.shown_family(
@@ -386,14 +404,23 @@ def main() -> None:
             outside[row[0]] = (row[2], family)
             row[2] = family
         lemma_rows.append(row)
-        spelled.append(search_index.forms_field([row[0], row[7], row[9]], info["spelled"]))
     families = collections.defaultdict(set)  # of the verbs of a root
     for row in lemma_rows:
         if row[3] == "V":
             families[row[1]] |= {row[2], *(f for f, _ in row[13])}
     noun_family.check([
-        (row[0], root_names[row[1]], row[2], row[4], families[row[1]])
-        for row in lemma_rows if row[3] == "N" and row[1] >= 0])
+        (info["text"], row[0], root_names[row[1]], row[2], row[4], families[row[1]])
+        for info, row in zip(lem_info, lemma_rows) if row[3] == "N" and row[1] >= 0])
+    shown = {(row[0], row[1]) for row in lemma_rows}
+    for info, row in zip(lem_info, lemma_rows):
+        headwords = [row[0], row[7], row[9]]
+        if row[3] != "V":
+            headwords += spelling.typed(row[0])
+            # The spelling of the corpus too, which the app showed before; not where
+            # it is another word of the root by now, as هَواء is.
+            if (info["text"], row[1]) not in shown:
+                headwords.append(info["text"])
+        spelled.append(search_index.forms_field(headwords, info["spelled"]))
     print("verbs", dict(how))
     print("family corrected", moved)
     print("outside the ten families", outside)
@@ -425,6 +452,8 @@ def main() -> None:
         root_list[i] = k
 
     dump(OUT / "meta.json", {"surahs": meta})
+    assert len(set(deep_words.DEEP)) == len(deep_words.DEEP)
+    dump(OUT / "deep-words.json", deep_words.DEEP)
     lex = dump(OUT / "lexicon.json", {
         "roots": root_list, "rootCounts": root_counts, "lemmas": lemma_rows,
     })

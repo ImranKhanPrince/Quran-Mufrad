@@ -33,7 +33,7 @@ class QuranRepo {
   final List<Lemma> lemmas;
 
   /// Word forms (exact [Word.text]) with a mark far below the line, such as
-  /// عَظِيمٌۭ in Amiri Quran. See [QuranScript.isDeep] and the design spec, 4.3.
+  /// مُّسْتَقِيمٍۢ in Amiri Quran. See [QuranScript.isDeep] and the design spec, 4.3.
   final Set<String> deepWords;
 
   final Map<String, Lemma> _byKey;
@@ -454,11 +454,14 @@ class _Lexicon {
     for (var i = 0; i < rows.length; i++) {
       final r = rows[i] as List;
       final rootId = r[1] as int;
-      // Verbs have four more fields: the lemma of the corpus where it is not
+      // Verbs have four more fields: the word of the corpus where it is not
       // the text, what the text is, whether the perfect occurs, and the places
-      // of another family (0 for those of a noun).
-      final isVerb = r.length > 10;
-      final corpusLemma = isVerb && r[10] != '' ? r[10] : r[0];
+      // of another family (0 for those of a noun). Other words have two more if
+      // they are shown in another spelling or under another root than in the
+      // corpus: its word, or '' if only the root differs, and its root.
+      final isVerb = r[3] == 'V';
+      final corpusWord = r.length > 10 && r[10] != '' ? r[10] : r[0];
+      final corpusRoot = !isVerb && r.length > 10 ? r[11] as int : rootId;
       lemmas.add(Lemma(
         id: i,
         text: r[0] as String,
@@ -471,7 +474,7 @@ class _Lexicon {
         imperfect: r[7] as String,
         imperfectTag: r[8] as String,
         imperative: r[9] as String,
-        key: '$corpusLemma|${rootId >= 0 ? rootLetters[rootId] : ''}',
+        key: '$corpusWord|${corpusRoot >= 0 ? rootLetters[corpusRoot] : ''}',
         textTags: isVerb ? r[11] as String : '',
         hasPerfect: isVerb && r[12] == 1,
         otherForms: isVerb && (r[13] as List).isNotEmpty

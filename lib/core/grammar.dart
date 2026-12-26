@@ -91,6 +91,7 @@ const _particleLabels = <String, String>{
   'RSLT': 'result particle',
   'PRO': 'prohibition particle',
   'PRP': 'lām of purpose',
+  'IMPV': 'lām of command',
   'CIRC': 'circumstantial wāw',
   'SUP': 'supplemental particle',
   'PREV': 'preventive mā',
@@ -112,6 +113,10 @@ const _particleLabels = <String, String>{
   'REM': 'resumption particle',
   'ACC': 'accusative particle (inna and its sisters)',
 };
+
+/// The other piece with the tag EMPH: the نّ at the end of a verb, also written
+/// as an alif with tanwīn.
+const _nunOfEmphasis = 'nūn of emphasis';
 
 const _nounKindLabels = <String, String>{
   'ACT_PCPL': 'active participle',
@@ -149,11 +154,16 @@ String kindLabel(TagSet tags) {
     case 'V':
       return 'verb';
     case 'N':
+      // Two pieces that the corpus files with the nouns: the hamza in front of a
+      // question, أَفَلَا, and the كُمْ of أَرَءَيْتَكُمْ. Not مَن and ما, which are nouns.
+      if (tags.isPrefix && tags.has('INTG')) return _particleLabels['INTG']!;
+      if (tags.isSuffix && tags.has('ADDR')) return _particleLabels['ADDR']!;
       for (final e in _nounKindLabels.entries) {
         if (tags.has(e.key)) return e.value;
       }
       return tags.has('ADJ') ? 'adjective' : 'noun';
     default:
+      if (tags.isSuffix && tags.has('EMPH')) return _nunOfEmphasis;
       for (final t in tags.tags.skip(1)) {
         final l = _particleLabels[t];
         if (l != null) return l;
@@ -195,7 +205,7 @@ String lemmaTextLabel(Lemma lemma) => switch (lemma.textTags) {
       _ => 'Form in the Quran',
     };
 
-/// What is unusual about the entry of a verb, or empty.
+/// What is unusual about the entry of a word, or empty.
 ///
 /// The corpus files a few verbs together with another of their root; then some
 /// places belong to another family than [Lemma.form]: "4 places are family I".
@@ -203,13 +213,17 @@ String lemmaTextLabel(Lemma lemma) => switch (lemma.textTags) {
 /// The forms of others it files under two entries, so that the page of a root
 /// lists the same verb twice: "listed twice", "also under family IV". Where
 /// both are true the first is said here, and the second by the other entry.
+/// Some nouns have two entries that look the same as well: أَمانَة, شَهْوَة, and
+/// مُهْتَدي and مُهْتَدِي, which only the unwritten vowel of the ي tells apart.
 String lemmaTwinNote(QuranRepo repo, Lemma lemma) {
   final others = lemmaOtherFamilies(lemma);
   if (others.isNotEmpty) return others;
   final root = repo.rootOf(lemma);
-  if (root == null || !lemma.isVerb) return '';
+  if (root == null) return '';
+  String looks(Lemma l) => l.text.replaceFirst(RegExp('\u0650ي\$'), 'ي');
   for (final l in repo.lemmasOfRoot(root)) {
-    if (l.id == lemma.id || !l.isVerb || l.text != lemma.text) continue;
+    if (l.id == lemma.id || l.isVerb != lemma.isVerb || looks(l) != looks(lemma)) continue;
+    if (!lemma.isVerb) return 'listed twice';
     final family = familyInfo(l.form);
     return l.form == lemma.form || family == null
         ? 'listed twice'
@@ -234,7 +248,12 @@ String lemmaOtherFamilies(Lemma lemma) => [
 /// What stands in place of a family for a word that has none.
 const String noFamily = 'No verb family';
 
-const _subjectForms = {'ت', 'نا', 'وا', 'و', 'ون', 'ا', 'ان', 'ن', 'تم', 'تن', 'تما', 'ين', 'ي', 'ى'};
+/// The subject endings of a verb, without vowels: also تمو, which تم becomes before
+/// another pronoun (رَأَيْتُمُوهُ), تا of two women, and the ءو of تَبَوَّءُو.
+const _subjectForms = {
+  'ت', 'نا', 'وا', 'و', 'ون', 'ا', 'ان', 'ن', 'تم', 'تن', 'تما', 'ين', 'ي', 'ى', //
+  'تمو', 'تا', 'ءو',
+};
 
 final _marks = RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF]');
 
@@ -354,6 +373,8 @@ List<GrammarFact> grammarFacts(Word word) {
         'IND' => const GrammarFact('Mood', 'Indicative · marfūʿ', 'مَرْفُوع'),
         'SUBJ' => const GrammarFact('Mood', 'Subjunctive · manṣūb', 'مَنْصُوب'),
         'JUS' => const GrammarFact('Mood', 'Jussive · majzūm', 'مَجْزُوم'),
+        // The nun takes the place of the ending that shows a mood.
+        'EMPH' => const GrammarFact('Mood', 'With the $_nunOfEmphasis', 'نُون التَّوْكِيد'),
         _ => const GrammarFact('Mood', '—'),
       };
       return [tense, person, voice, mood];

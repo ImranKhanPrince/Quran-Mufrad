@@ -4,7 +4,8 @@ A participle or a verbal noun shows its family by its shape, once the root is
 known: مُعْتَدٍ of عدو can only be of VIII. `check` compares the family every noun has
 in the app's data with that. What it finds belongs in `DERIVED` of morphology.py,
 or, if the noun only looks like one, in the lists here; the build stops until it
-is in one of them.
+is in one of them. The shape is that of the word the app shows (spelling.py), the
+lists name it as the corpus does.
 """
 import collections
 import unicodedata
@@ -24,14 +25,14 @@ NO_FAMILY = {
 # of I as well.
 NOT_OF_THREE = {"كِتاب", "كِتابِي", "خِلاف", "رِباط", "فِداء", "عِشار"}
 # The same word as a participle or a verbal noun but for its ending, with a meaning
-# of its own, or for doing something once: زَجْرَة, "a single shout".
-NOT_TWINS = {"طائِفَة", "والِد", "فاكِهَة", "مَرَّة", "زَجْرَة", "بَطْشَة", "دَكَّة"}
+# of its own (بَسْطَة, "abundance"), or for doing something once: زَجْرَة, "a single shout".
+NOT_TWINS = {"طائِفَة", "والِد", "والِدَي", "فاكِهَة", "مَرَّة", "زَجْرَة", "بَطْشَة", "دَكَّة", "بَصطَة"}
 # Rightly of their family, in a shape `shapes` does not know: plurals (فُجّار, جَوار,
-# رَواسِي), intensive forms (تَوّاب, أَفّاك), spellings of the Quran (مُحْى, مُؤْصَدَة with a hamza) and verbal
-# nouns that lost a letter (إِقام).
+# رَواسِي), intensive forms (تَوّاب, أَفّاك), a spelling of the Quran (مُؤْصَدَة with a hamza)
+# and verbal nouns that lost a letter (إِقام).
 OTHER_SHAPES = {
     "تَوّاب", "حُكّام", "حَفِيظ", "فَعّال", "رَواسِي", "أَفّاك", "فُجّار", "جَوار", "حَمّالَة",
-    "مَبْسُوطَتان", "مَوْءُدَة", "مُتَحَيِّز", "مُحْى", "مُؤْصَدَة", "مُنشَآت", "إِقامَت", "إِقام", "إِلاف", "كِذّاب",
+    "مَبْسُوطَتان", "مُتَحَيِّز", "مُؤْصَدَة", "مُنشَآت", "إِقامَت", "إِقام", "كِذّاب",
 }
 
 
@@ -100,19 +101,20 @@ def _stems(lemma: str) -> set[str]:
 
 
 def check(nouns: list) -> None:
-    """`nouns`: (corpus lemma, root, family, kind, families of the verbs of its root)."""
+    """`nouns`: (word of the corpus, word shown, root, family, kind, families of the
+    verbs of its root)."""
     twins = collections.defaultdict(set)
     known = {}
-    for lemma, root, family, _, _ in nouns:
+    for _, shown, root, family, _, _ in nouns:
         if len(root) == 3:
-            twins[(root, min(_stems(lemma), key=len))].add(family)
+            twins[(root, min(_stems(shown), key=len))].add(family)
     slips = []
-    for lemma, root, family, kind, verbs in nouns:
+    for lemma, shown, root, family, kind, verbs in nouns:
         if len(root) != 3 or family > 10:
             continue
         if root not in known:
             known[root] = shapes(root)
-        found = set().union(*(known[root].get(s, ()) for s in _stems(lemma)))
+        found = set().union(*(known[root].get(s, ()) for s in _stems(shown)))
         lemma = unicodedata.normalize("NFC", lemma)
         if family:
             # Verbal nouns of I have many shapes, and verb-like nouns none.
@@ -123,6 +125,6 @@ def check(nouns: list) -> None:
         found = {(f, k) for f, k in found if f > 1 and ((f, k) != (3, "VN") or 3 in verbs)}
         if found and lemma not in NO_FAMILY | NOT_OF_THREE:
             slips.append(f"{lemma} ({root}): no family, looks like {sorted(found)}")
-        elif twins[(root, min(_stems(lemma), key=len))] - {0} and lemma not in NOT_TWINS:
+        elif twins[(root, min(_stems(shown), key=len))] - {0} and lemma not in NOT_TWINS:
             slips.append(f"{lemma} ({root}): no family, unlike its twin")
     assert not slips, "nouns to look at, see noun_family.py:\n  " + "\n  ".join(slips)

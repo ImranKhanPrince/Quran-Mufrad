@@ -138,7 +138,7 @@ void main() {
     expect(lemmaTwinNote(repo, byKey('أَغْنَتْ|غني')), 'listed twice');
     expect(lemmaTwinNote(repo, byKey('آمَنَ|أمن')), isEmpty);
     final twins = repo.lemmas
-        .where((l) => l.otherForms.isEmpty && lemmaTwinNote(repo, l).isNotEmpty);
+        .where((l) => l.isVerb && l.otherForms.isEmpty && lemmaTwinNote(repo, l).isNotEmpty);
     expect(twins, hasLength(19));
   });
 
@@ -172,6 +172,7 @@ void main() {
       'دَسَّى|دسو': 2, // دَسَّى
       'تَلَظَّى|لظي': 5, // تَلَظَّى
       'تَعالَ|علو': 6, // تَعالَ, the command of تَعالَى
+      'يُغاثُ|غيث': 1, // "be given rain", of غَيْث, and not أَغاثَ, "to help"
     };
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).form, value, reason: key);
@@ -253,6 +254,42 @@ void main() {
     expect((await loadCardPlace(repo, store, showed)).word.lemmaId, showed.id);
   });
 
+  test('أَدْعِيَآء, "adopted sons", is the plural of دَعِيّ and not of دُعاء, "the call"', () async {
+    const places = [WordLoc(33, 4, 18), WordLoc(33, 37, 40)];
+    final son = byKey('دَعِيّ|دعو');
+    expect((son.text, son.form, son.kind, son.count), ('دَعِيّ', 0, 'N', 2));
+    expect(son.gloss.toLowerCase(), contains('adopted son'));
+    expect(await repo.occurrences(son), places);
+    for (final loc in places) {
+      expect((await repo.wordAt(loc)).lemmaId, son.id);
+    }
+
+    final call = byKey('دُعاء|دعو');
+    expect(call.gloss, contains('call'));
+    expect(call.count, 20);
+    for (final loc in places) {
+      expect(await repo.occurrences(call), isNot(contains(loc)));
+      // A card of دُعاء that was collected here still opens, at a place that has it.
+      final store = await UserStore.open(repo: repo, storage: MemoryStorage(), autosave: false);
+      store.collect(call, at: loc);
+      final card = await store.cardLocation(store.entryOf(call)!);
+      expect((await repo.wordAt(card)).lemmaId, call.id);
+      expect(cardPlaceIfLoaded(repo, store, call), isNull);
+      expect((await loadCardPlace(repo, store, call)).word.lemmaId, call.id);
+    }
+  });
+
+  test('no imperfect is taken from a verb with the nūn of emphasis', () {
+    // نَصْبِرَ was cut from وَلَنَصْبِرَنَّ, and shown as "we endure".
+    expect(byKey('صَبَرَ|صبر').imperfect, 'تَصْبِرُ');
+    // Only in لَا يَحْطِمَنَّكُمْ: no plain form to show.
+    expect(byKey('يَحْطِمَ|حطم').imperfect, '');
+    for (final l in repo.lemmas) {
+      if (!l.imperfectTag.endsWith('MOOD:IND')) continue;
+      expect(l.imperfect, isNot(endsWith('\u064E')), reason: '${l.key} ${l.imperfect}');
+    }
+  });
+
   test('أَرْسَى, "he made firm", is family IV and in the past', () async {
     final arsa = byKey('أَرْسَى|رسو');
     expect((arsa.form, arsa.hasPerfect, arsa.imperfect), (4, true, ''));
@@ -273,6 +310,29 @@ void main() {
       (28, 56, 3): '2MS', // تَهْدِى
       (63, 4, 3): '3FS', // تُعْجِبُكَ
       (12, 111, 11): 'MOOD:IND', // يُفْتَرَىٰ
+      (6, 50, 20): 'MOOD:IND', // إِلَّا مَا يُوحَىٰٓ
+      (41, 6, 6): 'MOOD:IND', // يُوحَىٰٓ
+      (2, 87, 22): 'MOOD:IND', // بِمَا لَا تَهْوَىٰٓ
+      (36, 78, 8): 'MOOD:IND', // مَن يُحْىِ ٱلْعِظَـٰمَ
+      (11, 105, 2): 'MOOD:IND', // يَوْمَ يَأْتِ
+      (50, 41, 3): 'MOOD:IND', // يَوْمَ يُنَادِ
+      (60, 12, 10): 'MOOD:SUBJ', // أَن لَّا يُشْرِكْنَ
+      (60, 12, 28): 'MOOD:SUBJ', // وَلَا يَعْصِينَكَ
+      (4, 65, 12): 'MOOD:SUBJ', // حَتَّىٰ ... ثُمَّ لَا يَجِدُوا۟
+      (17, 69, 18): 'MOOD:SUBJ', // ثُمَّ لَا تَجِدُوا۟
+      (57, 23, 7): 'MOOD:SUBJ', // لِّكَيْلَا ... وَلَا تَفْرَحُوا۟
+      (17, 39, 14): 'MOOD:SUBJ', // فَتُلْقَىٰ
+      (17, 93, 8): 'MOOD:SUBJ', // أَوْ تَرْقَىٰ
+      (69, 18, 4): '3FS', // لَا تَخْفَىٰ مِنكُمْ خَافِيَةٌ
+      (24, 32, 11): 'MOOD:JUS', // يُغْنِهِمُ
+      (35, 16, 4): 'MOOD:JUS', // وَيَأْتِ
+      (33, 59, 8): 'MOOD:JUS', // يُدْنِينَ
+      (2, 233, 23): 'MOOD:JUS', // لَا تُضَآرَّ
+      (12, 101, 18): 'IMPV 2MS', // تَوَفَّنِى
+      (12, 49, 8): 'VF:1 PASS', // يُغَاثُ
+      // Read both ways, and as the corpus has them.
+      (9, 120, 15): 'MOOD:JUS', // وَلَا يَرْغَبُوا۟
+      (7, 169, 26): 'MOOD:JUS', // أَن لَّا يَقُولُوا۟
     };
     for (final MapEntry(key: (s, a, w), value: tags) in expected.entries) {
       final word = await repo.wordAt(WordLoc(s, a, w));
@@ -312,6 +372,11 @@ void main() {
       'ظالِمِي|ظلم': (1, participle),
       'تَكاثُر|كثر': (6, verbal),
       'لاقِي|لقي': (1, participle),
+      // Of verbs that the Quran does not have.
+      'لِواذ|لوذ': (3, verbal),
+      'مِساس|مسس': (3, verbal),
+      'قِصاص|قصص': (3, verbal),
+      'جِهار|جهر': (3, verbal),
       // Plurals and a name, which are of no family.
       'ضِعاف|ضعف': (0, 'N'),
       'سِراع|سرع': (0, 'N'),
@@ -391,7 +456,7 @@ void main() {
       'مَرْيَم|': 'Maryam',
       'تَوْراة|': 'the Taurat',
       'سَيْناء|': 'Mount Sinai',
-      'أَحْقاف|حقف': 'in the Al-Ahqaf',
+      'أَحْقاف|حقف': 'Al-Ahqaf',
       'نَصْرانِيّ|نصر': 'a Christian',
       'جَهَنَّم|': 'Hell',
       'تَسْنِيم|سنم': 'Tasneem',
@@ -434,7 +499,7 @@ void main() {
   test('the gloss is the sense the word has at most places', () {
     const expected = {
       'حَبْل|حبل': 'a rope', // not "jugular vein"
-      'بَعْل|بعل': 'her husband', // not "Baal"
+      'بَعْل|بعل': 'a husband', // not "Baal"
       'قَدَم|قدم': 'a foot',
       'هَواء|هوي': 'the desire',
       'زَكاة|زكو': 'zakah',
@@ -471,8 +536,8 @@ void main() {
       // The gloss of أَضَلَّ ٱللَّهُ is "is let astray (by) Allah".
       'أَضَلَّ|ضلل': 'led astray',
       'ادّارَكَ|درك': 'they had overtaken one another', // not "is arrested"
-      // One place only, "it (is) scattered": then all of it.
-      'تَذْرُو|ذرو': 'it is scattered',
+      // One place only, "it (is) scattered": chosen by hand.
+      'تَذْرُو|ذرو': 'scatter',
     };
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).gloss, value, reason: key);

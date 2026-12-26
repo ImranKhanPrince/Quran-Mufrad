@@ -459,7 +459,7 @@ void main() {
       expect(again.lastSession!.score, closeTo(18 / 24, 1e-9));
       expect(UserStore.inspectBackup(store.exportJson()), 0);
       expect(() => UserStore.inspectBackup('{}'), throwsFormatException);
-      expect(repo.deepWords, contains('عَظِيمٌۭ'));
+      expect(repo.deepWords, contains('مُّسْتَقِيمٍۢ'));
       expect(familyInfo(4)!.short, 'to cause / to make (causative)');
       expect(foldForSearch('Al-Baqarah'), foldForSearch('al baqarah'));
       expect(foldForSearch("yu'minūna"), 'yuminuna');
