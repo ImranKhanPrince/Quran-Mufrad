@@ -215,12 +215,24 @@ class MadinahScript extends QuranScript {
 /// [QuranScript.spell].
 @visibleForTesting
 String madinahSpelling(String word) {
-  var text = _madinahExceptions[word] ?? word;
+  var text = (_madinahExceptions[word] ?? word)
+      .replaceFirstMapped(_bareFinalYa, (m) => '${m[1]}\u0650\u064A')
+      .replaceFirst(_openFinalYa, '\u064E\u064A\u0652');
   for (final (from, to) in _madinahSigns) {
     text = text.replaceAll(from, to);
   }
   return text.replaceAllMapped(_bareDagger, (m) => '${m[1]}${m[2]}\u064E\u0670');
 }
+
+/// A ya at the end of a word has no dots in the Madinah font, as in the printed
+/// mushaf, so only the sign before it says how it is read: a kasra for a long
+/// i, a fatha and a sukun for ay. Some dictionary words of the corpus come
+/// without that sign (مُتَّقي, كَي) and would read as if they ended in a long a.
+/// These two give it to them: a ya straight after a consonant gets the kasra,
+/// a ya after a fatha the sukun. No word of the Quran and no verb form is
+/// written that way, so they touch dictionary words only.
+final _bareFinalYa = RegExp('([\u0621-\u0626\u0628-\u063A\u0641-\u0648]\u0651?)\u064A\$');
+final _openFinalYa = RegExp('\u064E\u064A\$');
 
 /// The dictionary word of 2:72 as the corpus has it, with a dagger alif, a hamza
 /// and a sukun on one letter; the font wants the hamza on the line.

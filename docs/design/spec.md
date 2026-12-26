@@ -134,7 +134,7 @@ Root letters are shown with a space between them ("أ م ن"). Store them joined
 | A word of the Quran quoted alone | the same without the signs of the ayah around it (7.4) |
 | Dictionary words, word pieces, forms, family patterns | `Lemma.text` and the like; for Madinah respelled by rule when drawn |
 
-Madinah draws a ya at the end of a word without dots, as the printed mushaf does. In the Quran the kasra before it says that it is a long i. The dictionary words of the corpus often lack that kasra (مُتَّقي), and then look in Madinah as if they ended in a long a; Amiri shows the dots.
+Madinah draws a ya at the end of a word without dots, as the printed mushaf does. In the Quran the kasra before it says that it is a long i. Some dictionary words of the corpus lack that sign (مُتَّقي, كَي) and would look in Madinah as if they ended in a long a. When such a word is spelled for Madinah it gets the sign: the kasra before the ya (24 words), or the sukun on a ya after a fatha (4 words). The saved spelling is unchanged, and so is Amiri, which shows the dots.
 
 Roots, single letters, the letter strip, surah names, the search field and what the user types are always Amiri. Search, dictionary keys and everything saved use `Word.text` and `Lemma.text`, whatever the font.
 

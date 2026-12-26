@@ -178,6 +178,54 @@ void main() {
       expect(madinah.textOf(at(2, 72, 4)).text, contains(madinah.spell(piece).text));
     });
 
+    test('says how a ya at the end of a dictionary word is read', () {
+      // The font draws that ya without dots. Where the corpus leaves out the
+      // sign before it, the word would read as if it ended in a long a.
+      bool inDictionary(String word) => repo.lemmas.any((lemma) => lemma.text == word);
+      for (final word in const ['مُتَّقي', 'مُصَلّي', 'غاوي', 'عَمي']) {
+        expect(inDictionary(word), isTrue, reason: word);
+        expect(
+          madinah.spell(word).text,
+          '${word.substring(0, word.length - 1)}\u0650\u064A',
+          reason: word,
+        );
+      }
+      for (final word in const ['كَي', 'نَعْلَي']) {
+        expect(inDictionary(word), isTrue, reason: word);
+        expect(madinah.spell(word).text, endsWith('\u064E\u064A\u06E1'), reason: word);
+      }
+      // Words that say it already, and other endings, stay as they are.
+      for (final word in const ['الَّذِي', 'فِي', 'نَبِيّ', 'لَقِيَ', 'هَدَى']) {
+        expect(inDictionary(word), isTrue, reason: word);
+        expect(madinah.spell(word).text, word, reason: word);
+      }
+
+      // Every dictionary word that ends in a ya now says how: a kasra, a
+      // letter at rest, or a fatha with the ya at rest.
+      final said = RegExp('[\u0650\u06E1]\u064A\$|\u064E\u064A\u06E1\$');
+      var kasra = 0;
+      var sukun = 0;
+      for (final lemma in repo.lemmas) {
+        if (!lemma.text.endsWith('\u064A')) continue;
+        final spelled = madinah.spell(lemma.text).text;
+        expect(said.hasMatch(spelled), isTrue, reason: lemma.text);
+        if (spelled.endsWith('\u0650\u064A') && !lemma.text.endsWith('\u0650\u064A')) kasra++;
+        if (spelled.endsWith('\u064A\u06E1')) sukun++;
+      }
+      expect((kasra, sukun), (24, 4));
+
+      // The rule is for dictionary words: no piece of a word of the Quran and
+      // no verb form ends in a ya without its sign.
+      final unsaid = RegExp('[\u0621-\u0626\u0628-\u063A\u0641-\u0648]\u0651?\u064A\$|\u064E\u064A\$');
+      final others = {
+        for (final lemma in repo.lemmas) ...[lemma.imperfect, lemma.imperative],
+        for (final word in words)
+          for (final segment in word.segments) segment.form,
+        for (var form = 1; form <= 13; form++) ?familyInfo(form)?.perfect,
+      };
+      expect(others.where(unsaid.hasMatch), isEmpty);
+    });
+
     test('uses only signs that stand in the text of that font', () {
       final known = {for (final word in words) ...madinah.textOf(word).text.runes};
       final asked = {
