@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/core.dart' show QuranText;
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'breakpoints.dart';
@@ -13,15 +14,15 @@ import 'breakpoints.dart';
 /// ```dart
 /// final before = store.entryOf(lemma);
 /// store.collect(lemma, at: word.loc);
-/// UndoBar.show(context, 'Collected ${word.text}',
+/// UndoBar.show(context, 'Collected', word: script.plainTextOf(word),
 ///     onUndo: () => store.restore(lemma, before));
 /// ```
 abstract final class UndoBar {
   /// Shows [message] for six seconds, replacing a bar that is still up. With
-  /// [onUndo] null it is a plain confirmation without "Undo". Arabic in the
-  /// message is set in the Arabic font.
-  static void show(BuildContext context, String message, {VoidCallback? onUndo}) =>
-      _hostOf(context)._show(message, onUndo);
+  /// [onUndo] null it is a plain confirmation without "Undo". A [word] of the
+  /// Quran or the dictionary comes after the message, in its own font.
+  static void show(BuildContext context, String message, {QuranText? word, VoidCallback? onUndo}) =>
+      _hostOf(context)._show(message, word, onUndo);
 
   /// Takes the bar away early.
   static void hide(BuildContext context) => _hostOf(context)._hide();
@@ -163,10 +164,10 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     _opacity = CurvedAnimation(parent: _fade, curve: AppMotion.undoBar.curve);
   }
 
-  void _show(String message, VoidCallback? onUndo) {
+  void _show(String message, QuranText? word, VoidCallback? onUndo) {
     _timer?.cancel();
     _timer = Timer(AppMotion.undoStay, _hide);
-    setState(() => _enter(_Content(message, action: 'Undo', onAction: onUndo)));
+    setState(() => _enter(_Content(message, word: word, action: 'Undo', onAction: onUndo)));
   }
 
   /// Takes the undo bar away. A standing message is not one.
@@ -358,12 +359,13 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
 
 /// What the bar shows: an undo bar, or a [standing] message.
 class _Content {
-  _Content(this.message, {required this.action, required this.onAction})
+  _Content(this.message, {this.word, required this.action, required this.onAction})
     : standing = null,
       announce = true;
 
   _Content.of(StandingMessage this.standing)
     : message = standing.text,
+      word = null,
       action = standing.action,
       onAction = standing.onAction,
       announce = !standing._announced {
@@ -371,6 +373,7 @@ class _Content {
   }
 
   final String message;
+  final QuranText? word;
   final String action;
 
   /// Null for a confirmation without a button.
@@ -411,7 +414,7 @@ class _Bar extends StatelessWidget {
         constraints: standing ? BoxConstraints(minHeight: scaled(context, height)) : null,
         padding: standing
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4)
-            : EdgeInsets.fromLTRB(16, 0, 16, hasArabic(message) ? 2 : 0),
+            : EdgeInsets.fromLTRB(16, 0, 16, content.word != null || hasArabic(message) ? 2 : 0),
         decoration: BoxDecoration(
           color: c.accent,
           borderRadius: BorderRadius.circular(AppRadius.control),
@@ -420,7 +423,7 @@ class _Bar extends StatelessWidget {
           children: [
             Expanded(
               child: Text.rich(
-                mixedSpan(context, message, style, arabicSize: _arabicSize),
+                mixedSpan(context, message, style, arabicSize: _arabicSize, word: content.word),
                 maxLines: standing ? null : 1,
                 overflow: standing ? null : TextOverflow.ellipsis,
               ),

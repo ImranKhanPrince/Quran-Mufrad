@@ -6,7 +6,8 @@ Everything is cached under tool/.cache/ so the script can be re-run safely.
   python3 tool/fetch_quran.py
 
 Sources
-  - api.quran.com (v4): word text (Uthmani), word-by-word English gloss,
+  - api.quran.com (v4): word text (Uthmani, and the spelling of the King Fahd
+    Complex for its own font, text_qpc_hafs), word-by-word English gloss,
     transliteration, verse translation (Saheeh International, resource 20).
   - github.com/mustafa0x/quran-morphology: a corrected fork of the
     Quranic Arabic Corpus morphology v0.4 (corpus.quran.com), GPL.
@@ -37,6 +38,7 @@ QUTRUB_URL = (
     "master/libqutrub/triverbtable.py"
 )
 TRANSLATION_ID = 20  # Saheeh International
+WORD_FIELDS = ("text_uthmani", "text_qpc_hafs")
 UA = {"User-Agent": "generic-client"}
 
 
@@ -82,6 +84,34 @@ def fetch_wiktionary_verbs(out: pathlib.Path) -> None:
     out.write_text("\n".join(kept) + "\n", encoding="utf-8")
 
 
+def is_complete(chapter: pathlib.Path) -> bool:
+    """Whether a cached chapter has every field that is asked for today."""
+    return chapter.exists() and all(
+        word.get(field)
+        for verse in json.loads(chapter.read_text(encoding="utf-8"))
+        for word in verse["words"]
+        for field in WORD_FIELDS
+    )
+
+
+def fetch_chapter(number: int, verses_count: int, out: pathlib.Path) -> None:
+    verses, page = [], 1
+    while True:
+        url = (
+            f"{API}/verses/by_chapter/{number}?words=true"
+            f"&word_fields={','.join(WORD_FIELDS)}&translations={TRANSLATION_ID}"
+            f"&per_page=50&page={page}"
+        )
+        data = json.loads(get(url))
+        verses.extend(data["verses"])
+        if not data["pagination"]["next_page"]:
+            break
+        page += 1
+        time.sleep(0.15)
+    assert len(verses) == verses_count, (number, len(verses))
+    out.write_text(json.dumps(verses, ensure_ascii=False), encoding="utf-8")
+
+
 def main() -> None:
     CACHE.mkdir(exist_ok=True)
     (CACHE / "chapters").mkdir(exist_ok=True)
@@ -105,24 +135,10 @@ def main() -> None:
     for ch in chapters:
         n = ch["id"]
         out = CACHE / "chapters" / f"{n:03d}.json"
-        if out.exists():
+        if is_complete(out):
             continue
-        verses, page = [], 1
-        while True:
-            url = (
-                f"{API}/verses/by_chapter/{n}?words=true"
-                f"&word_fields=text_uthmani&translations={TRANSLATION_ID}"
-                f"&per_page=50&page={page}"
-            )
-            data = json.loads(get(url))
-            verses.extend(data["verses"])
-            if not data["pagination"]["next_page"]:
-                break
-            page += 1
-            time.sleep(0.15)
-        assert len(verses) == ch["verses_count"], (n, len(verses))
-        out.write_text(json.dumps(verses, ensure_ascii=False))
-        print(f"chapter {n}: {len(verses)} verses", flush=True)
+        fetch_chapter(n, ch["verses_count"], out)
+        print(f"chapter {n}: {ch['verses_count']} verses", flush=True)
         time.sleep(0.15)
 
 

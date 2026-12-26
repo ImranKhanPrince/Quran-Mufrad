@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'grammar.dart';
 import 'models.dart';
+import 'quran_script.dart';
 import 'search_index.dart';
 
 /// Read-only access to the bundled Quran data. Everything is offline.
@@ -22,9 +23,6 @@ class QuranRepo {
         _byKey = lexicon.byKey,
         _rootByLetters = lexicon.rootByLetters;
 
-  /// The basmala, shown above surahs whose [SurahMeta.bismillahPre] is true.
-  static const String basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
-
   /// All 114 surahs in order; index = surah number − 1.
   final List<SurahMeta> surahs;
 
@@ -35,7 +33,7 @@ class QuranRepo {
   final List<Lemma> lemmas;
 
   /// Word forms (exact [Word.text]) with a mark far below the line, such as
-  /// عَظِيمٌۭ. The reader gives these extra room; see the design spec, 4.3.
+  /// عَظِيمٌۭ in Amiri Quran. See [QuranScript.isDeep] and the design spec, 4.3.
   final Set<String> deepWords;
 
   final Map<String, Lemma> _byKey;
@@ -59,6 +57,10 @@ class QuranRepo {
   final _Once<List<List<int>>> _occ = _Once();
   final _Once<_FirstPlaces> _first = _Once();
   final _Once<SearchIndex> _search = _Once();
+  final _Once<QuranScript> _madinah = _Once();
+
+  /// The text for Amiri Quran. It is always there.
+  late final QuranScript uthmani = UthmaniScript(deepWords);
 
   /// Whether files are read on an isolate of their own. There are none on the
   /// web, where long work is done in slices instead.
@@ -68,9 +70,14 @@ class QuranRepo {
   /// Loads the surah list and the lexicon.
   ///
   /// Give the number of the surah that is shown first as [firstSurah] to have
-  /// it in memory when this completes ([surahIfLoaded]). It is read at the same
-  /// time as the lexicon, so that it costs little.
-  static Future<QuranRepo> load({AssetBundle? bundle, FutureOr<int>? firstSurah}) async {
+  /// it in memory when this completes ([surahIfLoaded]), and the font the user
+  /// chose as [arabicFont] to have its script ([scriptIfLoaded]). They are read
+  /// at the same time as the lexicon, so that they cost little.
+  static Future<QuranRepo> load({
+    AssetBundle? bundle,
+    FutureOr<int>? firstSurah,
+    FutureOr<ArabicFont>? arabicFont,
+  }) async {
     final b = bundle ?? rootBundle;
     final meta = _read(b, 'meta.json', _surahList);
     final lexicon = _read(b, 'lexicon.json', _Lexicon.fromJson);
@@ -78,8 +85,10 @@ class QuranRepo {
     final tags = _read(b, 'tags.json', _strings);
     final first = firstSurah == null ? null : _readFirst(b, firstSurah, tags);
 
-    final (surahs, words, deepWords, tagStrings, ready) =
-        await (meta, lexicon, deep, tags, first ?? Future.value()).wait;
+    final script = arabicFont == null ? null : _readFirstScript(b, arabicFont);
+
+    final (surahs, words, deepWords, tagStrings, ready, madinah) =
+        await (meta, lexicon, deep, tags, first ?? Future.value(), script ?? Future.value()).wait;
     final repo = QuranRepo._(
       List.unmodifiable(surahs),
       words,
@@ -90,6 +99,7 @@ class QuranRepo {
     if (ready case (final number, final ayahs)) {
       repo._surahCache[number] = Surah(meta: repo.meta(number), ayahs: ayahs);
     }
+    repo._madinah.value = madinah;
     return repo;
   }
 
@@ -100,6 +110,18 @@ class QuranRepo {
       final number = await surah;
       return (number, await _readAyahs(bundle, number, await tags));
     } on Object {
+      return null;
+    }
+  }
+
+  /// Null for Amiri, which needs nothing more, and when it cannot be read: the
+  /// app then starts in Amiri.
+  static Future<QuranScript?> _readFirstScript(
+      AssetBundle bundle, FutureOr<ArabicFont> font) async {
+    try {
+      return await font == ArabicFont.amiri ? null : await _readMadinah(bundle);
+    } on Object catch (e) {
+      debugPrint('Mufradat: the Madinah font could not be opened: $e');
       return null;
     }
   }
@@ -122,6 +144,29 @@ class QuranRepo {
   /// Dictionary words of [root], most frequent first.
   List<Lemma> lemmasOfRoot(RootInfo root) =>
       [for (final id in root.lemmaIds) lemmas[id]];
+
+  // ------------------------------------------------------------------ script
+
+  /// The words of the Quran for [font]. For Madinah it loads the text (830 KB)
+  /// and the font file the first time, and completes when both can be used.
+  Future<QuranScript> script(ArabicFont font) async =>
+      scriptIfLoaded(font) ?? await _madinah.load(() => _readMadinah(_bundle));
+
+  /// [script] at once, or null as long as it is not loaded.
+  QuranScript? scriptIfLoaded(ArabicFont font) => switch (font) {
+        ArabicFont.amiri => uthmani,
+        ArabicFont.madinah => _madinah.value,
+      };
+
+  static Future<QuranScript> _readMadinah(AssetBundle bundle) async {
+    // The font is no `fonts:` entry of pubspec.yaml, which the engine would
+    // load at every start.
+    final font = FontLoader(ArabicFont.madinah.family)
+      ..addFont(bundle.load('assets/fonts/UthmanicHafs_V22.ttf'));
+    final (script, _) =
+        await (_read(bundle, 'madinah.json', MadinahScript.fromJson), font.load()).wait;
+    return script;
+  }
 
   // ------------------------------------------------------------------ surahs
 

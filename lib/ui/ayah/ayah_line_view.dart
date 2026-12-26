@@ -377,22 +377,22 @@ class _LineText {
   _LineText(this.line, this.colors, WordLoc? selected)
     : _target = line.metrics.isFlashcard ? selected : null {
     final metrics = line.metrics;
-    TextPainter arabic(String text, Color color) => TextPainter(
+    TextPainter arabic(QuranText text, Color color) => TextPainter(
       text: TextSpan(
-        text: text,
-        style: metrics.arabicStyle.copyWith(color: color),
+        text: text.text,
+        style: metrics.arabicStyle(text.font).copyWith(color: color),
       ),
       textDirection: TextDirection.rtl,
       textScaler: TextScaler.noScaling,
     )..layout();
     for (final cell in line.cells) {
       final quiet = metrics.isFlashcard && cell.word.loc != _target;
-      words.add(arabic(cell.word.text, quiet ? colors.t2 : colors.t1));
+      words.add(arabic(cell.text, quiet ? colors.t2 : colors.t1));
       if (metrics.showGloss) {
         glosses.add(layoutGloss(cell.gloss, metrics, colors.t2));
       }
     }
-    if (line.ayahMark != null) ayahMark = arabic(ayahMarkText(line.ayah), colors.t3);
+    if (line.ayahMark case final mark?) ayahMark = arabic(mark.text, colors.t3);
     if (metrics.showGloss) hiddenGloss = layoutGloss('· · ·', metrics, colors.t2);
   }
 

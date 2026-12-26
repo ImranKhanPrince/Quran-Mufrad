@@ -17,6 +17,7 @@ import 'text_widths.dart';
 class WordCell {
   const WordCell({
     required this.word,
+    required this.text,
     required this.left,
     required this.width,
     required this.pause,
@@ -25,13 +26,17 @@ class WordCell {
   });
 
   final Word word;
+
+  /// [word] as it is drawn, see `QuranScript.textOf`.
+  final QuranText text;
   final double left;
   final double width;
 
-  /// The word carries a pause sign, high above the line.
+  /// The word carries a pause sign high above the line (`QuranScript.isHigh`).
   final bool pause;
 
-  /// The word is in `QuranRepo.deepWords`: its mark sits lower.
+  /// A sign reaches far below the line (`QuranScript.isDeep`): the mark sits
+  /// lower.
   final bool deep;
 
   /// Lines its gloss takes, 1 or 2 (1 when glosses are off).
@@ -71,9 +76,9 @@ class AyahLine {
   /// The words in reading order: the first is the rightmost.
   final List<WordCell> cells;
 
-  /// Where the ayah mark stands (as a cell, padding included), or null when
-  /// the ayah does not end on this line.
-  final ({double left, double width})? ayahMark;
+  /// The ayah mark and where it stands (as a cell, padding included), or null
+  /// when the ayah does not end on this line.
+  final ({QuranText text, double left, double width})? ayahMark;
 
   final AyahMetrics metrics;
 
@@ -171,17 +176,12 @@ List<int> breakIntoLines(List<double> widths, {required double available, requir
   return starts;
 }
 
-final RegExp _pauseSign = RegExp('[\u06D6-\u06DC]');
-
-/// The ayah mark: the ornament with the number of the ayah inside it.
-String ayahMarkText(int ayah) =>
-    '\u06DD${String.fromCharCodes('$ayah'.codeUnits.map((digit) => digit - 0x30 + 0x660))}';
-
 /// Lays out the whole words of one ayah in lines (design spec 4.3 and 7.1).
 ///
-/// [width] is the text column from gutter to gutter. [deepWords] is
-/// `QuranRepo.deepWords`. The function is pure and quick once the widths of
-/// the words are cached (they are measured on first use, per form and size):
+/// [width] is the text column from gutter to gutter. [script] is
+/// `AppScope.of(context).script`. The function is pure and quick once the
+/// widths of the words are cached (they are measured on first use, per form,
+/// font and size):
 /// the 128 words of 2:282 take a small fraction of a millisecond.
 ///
 /// Most callers want [AyahLayout], which wraps this and finds words.
@@ -189,14 +189,15 @@ List<AyahLine> layoutAyah(
   List<Word> words, {
   required double width,
   required AyahMetrics metrics,
-  required Set<String> deepWords,
+  required QuranScript script,
 }) {
   const padding = 2 * AyahMetrics.cellPadding;
   final loc = words.first.loc;
+  final texts = [for (final word in words) script.textOf(word)];
   final glossLines = List.filled(words.length, 1);
   final widths = List.filled(words.length, 0.0);
   for (var i = 0; i < words.length; i++) {
-    var inner = math.max(measureWord(words[i].text, metrics), metrics.minWordWidth);
+    var inner = math.max(measureWord(texts[i], metrics), metrics.minWordWidth);
     if (metrics.showGloss) {
       final gloss = measureGloss(words[i].gloss.trim(), metrics);
       inner = math.max(inner, gloss.width);
@@ -206,8 +207,8 @@ List<AyahLine> layoutAyah(
   }
 
   // The ayah mark is one with the last word, so no line can begin with it.
-  final markWidth =
-      math.max(measureWord(ayahMarkText(loc.ayah), metrics), metrics.minWordWidth) + padding;
+  final mark = script.ayahMark(loc.ayah);
+  final markWidth = math.max(measureWord(mark, metrics), metrics.minWordWidth) + padding;
   final items = [...widths]..last += metrics.gap + markWidth;
   final available = width + 2 * AyahMetrics.hang;
   final starts = breakIntoLines(items, available: available, gap: metrics.wordGap);
@@ -234,10 +235,11 @@ List<AyahLine> layoutAyah(
     for (var i = start; i < end; i++) {
       final cell = WordCell(
         word: words[i],
+        text: texts[i],
         left: right - widths[i],
         width: widths[i],
-        pause: words[i].text.contains(_pauseSign),
-        deep: deepWords.contains(words[i].text),
+        pause: script.isHigh(words[i]),
+        deep: script.isDeep(words[i]),
         glossLines: glossLines[i],
       );
       cells.add(cell);
@@ -253,7 +255,7 @@ List<AyahLine> layoutAyah(
         index: l,
         cells: List.unmodifiable(cells),
         ayahMark: isLast
-            ? (left: cells.last.left - metrics.gap - markWidth, width: markWidth)
+            ? (text: mark, left: cells.last.left - metrics.gap - markWidth, width: markWidth)
             : null,
         metrics: metrics,
         width: width,
@@ -270,16 +272,13 @@ List<AyahLine> layoutAyah(
 /// Word numbers are `WordLoc.word`: 1 is the first word of the ayah.
 @immutable
 class AyahLayout {
-  AyahLayout(
-    this.ayah, {
-    required this.width,
-    required this.metrics,
-    required Set<String> deepWords,
-  }) : lines = layoutAyah(ayah.words, width: width, metrics: metrics, deepWords: deepWords);
+  AyahLayout(this.ayah, {required this.width, required this.metrics, required this.script})
+    : lines = layoutAyah(ayah.words, width: width, metrics: metrics, script: script);
 
   final Ayah ayah;
   final double width;
   final AyahMetrics metrics;
+  final QuranScript script;
   final List<AyahLine> lines;
 
   /// Height of all lines together.
@@ -317,30 +316,30 @@ class AyahLayout {
   }
 }
 
-/// The layouts of many ayahs at one width and size, made when first asked
+/// The layouts of many ayahs at one width, size and font, made when first asked
 /// for. Make a new one when [matches] says no.
 ///
 /// An ayah costs almost nothing once its words have been measured. Measuring
 /// is the slow part: about 0.1 s for all 2,900 forms of Al-Baqarah on a
 /// desktop in debug mode. So do not ask for a whole long surah in one frame at
-/// a new size; spread it, or start the list near the ayah on screen.
+/// a new size or font; spread it, or start the list near the ayah on screen.
 class AyahLayouts {
-  AyahLayouts({required this.metrics, required this.width, required this.deepWords});
+  AyahLayouts({required this.metrics, required this.width, required this.script});
 
   final AyahMetrics metrics;
 
   /// The text column, gutter to gutter.
   final double width;
 
-  /// `QuranRepo.deepWords`.
-  final Set<String> deepWords;
+  final QuranScript script;
 
   final Map<Ayah, AyahLayout> _layouts = {};
 
-  bool matches(AyahMetrics metrics, double width) => this.metrics == metrics && this.width == width;
+  bool matches(AyahMetrics metrics, double width, QuranScript script) =>
+      this.metrics == metrics && this.width == width && this.script == script;
 
   /// The layout of [ayah]. The same object every time, so line widgets keep
   /// their painted text.
   AyahLayout of(Ayah ayah) =>
-      _layouts[ayah] ??= AyahLayout(ayah, width: width, metrics: metrics, deepWords: deepWords);
+      _layouts[ayah] ??= AyahLayout(ayah, width: width, metrics: metrics, script: script);
 }

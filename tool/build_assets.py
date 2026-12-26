@@ -12,6 +12,8 @@ Writes
                                   the perfect, imperfect and command of every verb
   assets/data/search.json         what the dictionary search looks through
   assets/data/surah/NNN.json      words of each surah, ayah by ayah
+  assets/data/madinah.json        the same words as the Madinah font needs them:
+                                  every spelling once, and its number for each word
 
 Formats are positional arrays to keep the files small; lib/core/quran_repo.dart
 is the reader and documents every field.
@@ -145,6 +147,28 @@ def dictionary_gloss(
     return ""
 
 
+# Marks, signs and the tatweel: what the two texts write differently.
+MARKS = re.compile("[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200F\\s]")
+LETTERS = str.maketrans({"ٱ": "ا", "أ": "ا", "إ": "ا", "آ": "ا", "ؤ": "و", "ئ": "ى", "ي": "ى",
+                         "ء": None})
+# افْتَرَاهُ, which the other text spells ٱفۡتَرَىٰهُ like the other places.
+OTHER_LETTERS = {(11, 13, 3): ("افتراه", "افترىه")}
+
+
+def letters(text: str) -> str:
+    return MARKS.sub("", text).translate(LETTERS)
+
+
+def madinah_word(place: tuple[int, int, int], word: dict) -> str:
+    """The word in the spelling for the Madinah font. It must be the word that
+    the rest of the app has at this place."""
+    text = word["text_qpc_hafs"].strip()
+    here, there = letters(word["text_uthmani"]), letters(text)
+    assert there and (here == there or OTHER_LETTERS.get(place) == (here, there)), (
+        f"the two texts differ at {place}: {word['text_uthmani']} and {text}")
+    return text
+
+
 def main() -> None:
     # ---- morphology: (surah, ayah) -> word no -> [segments]
     morph = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -175,17 +199,21 @@ def main() -> None:
     meta = []
     total_words = 0
     sizes = 0
+    madinah = []  # surah -> ayah -> word, in the spelling for the Madinah font
 
     for ch in chapters:
         n = ch["id"]
         verses = json.loads((CACHE / "chapters" / f"{n:03d}.json").read_text())
         ayahs = []
+        madinah.append([])
         for v in verses:
             s, a = (int(x) for x in v["verse_key"].split(":"))
             api_words = [w for w in v["words"] if w["char_type_name"] == "word"]
             mwords = morph[(s, a)]
             assert len(api_words) == len(mwords), f"word count mismatch at {s}:{a}"
             words = []
+            madinah[-1].append(
+                [madinah_word((s, a, i), aw) for i, aw in enumerate(api_words, start=1)])
             for i, aw in enumerate(api_words, start=1):
                 segs = mwords[i]
                 stems = [
@@ -422,6 +450,12 @@ def main() -> None:
         meanings.append(search_index.words_field(words))
     assert not in_english, f"no such names: {in_english}"
 
+    # The most frequent spelling first, so that most numbers are short.
+    count = collections.Counter(w for surah in madinah for ayah in surah for w in ayah)
+    madinah_forms = sorted(count, key=lambda w: (-count[w], w))
+    number = {w: i for i, w in enumerate(madinah_forms)}
+    assert count.total() == total_words
+
     feats = [None] * len(feat_table)
     for k, i in feat_table.items():
         feats[i] = k
@@ -442,10 +476,15 @@ def main() -> None:
             w for name in [*name_spellings, *names.IN_ENGLISH.values()]
             for w in search_index.gloss_words(name)}),
     })
+    mad = dump(OUT / "madinah.json", {
+        "forms": madinah_forms,
+        "surahs": [[[number[w] for w in ayah] for ayah in surah] for surah in madinah],
+    })
     print(f"words {total_words}, lemmas {len(lemma_rows)}, roots {len(root_list)}, "
           f"tag strings {len(feats)}")
     print(f"surah files {sizes/1e6:.1f} MB, lexicon {lex/1e3:.0f} KB, occ {oc/1e3:.0f} KB, "
-          f"first {fi/1e3:.0f} KB, search {se/1e3:.0f} KB")
+          f"first {fi/1e3:.0f} KB, search {se/1e3:.0f} KB, "
+          f"madinah {mad/1e3:.0f} KB with {len(madinah_forms)} spellings")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart';
 
+import '../../core/core.dart' show ArabicFont, QuranText;
 import '../theme/theme.dart';
 import '../widgets/balanced_text.dart';
 import 'ayah_metrics.dart';
@@ -8,10 +9,10 @@ import 'ayah_metrics.dart';
 /// all over the Quran, so most words of a new ayah are already here.
 ///
 /// Sizes are few (the steps of the size slider); only the last [_sizesKept]
-/// are remembered.
+/// are remembered. Each font has widths of its own.
 const int _sizesKept = 4;
 
-final Map<double, Map<String, double>> _words = {};
+final Map<(ArabicFont, double), Map<String, double>> _words = {};
 final Map<double, Map<String, GlossSize>> _glosses = {};
 
 final TextPainter _arabic = TextPainter(
@@ -19,20 +20,20 @@ final TextPainter _arabic = TextPainter(
   textScaler: TextScaler.noScaling,
 );
 
-Map<String, T> _tableOf<T>(Map<double, Map<String, T>> tables, double size) {
+Map<String, T> _tableOf<K, T>(Map<K, Map<String, T>> tables, K size) {
   final table = tables[size];
   if (table != null) return table;
   if (tables.length >= _sizesKept) tables.remove(tables.keys.first);
   return tables[size] = {};
 }
 
-/// The width of [text] in Quran type at [metrics]' size.
-double measureWord(String text, AyahMetrics metrics) =>
-    _tableOf(_words, metrics.q)[text] ??= _measureWord(text, metrics);
+/// The width of [text] in its font at [metrics]' size.
+double measureWord(QuranText text, AyahMetrics metrics) =>
+    _tableOf(_words, (text.font, metrics.q))[text.text] ??= _measureWord(text, metrics);
 
-double _measureWord(String text, AyahMetrics metrics) {
+double _measureWord(QuranText text, AyahMetrics metrics) {
   _arabic
-    ..text = TextSpan(text: text, style: metrics.arabicStyle)
+    ..text = TextSpan(text: text.text, style: metrics.arabicStyle(text.font))
     ..layout();
   return _arabic.width;
 }

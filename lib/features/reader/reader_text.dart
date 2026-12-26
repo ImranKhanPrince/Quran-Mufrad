@@ -30,7 +30,8 @@ class ReaderPlace {
 /// The text of one surah: the scrolling list, the words' gestures and the
 /// keyboard (design spec 7.1).
 ///
-/// It keeps its place when the width, the text size or the settings change.
+/// It keeps its place when the width, the text size, the settings or the
+/// Arabic font change.
 class ReaderText extends StatefulWidget {
   const ReaderText({
     super.key,
@@ -159,8 +160,13 @@ class ReaderTextState extends State<ReaderText> {
   /// and decides where they start.
   void _prepare(ReaderMetrics metrics, Size size) {
     final old = _rows;
+    final script = AppScope.of(context).script;
     final jump = old == null || _shown != widget.place;
-    final sameLayout = !jump && old.blocks.metrics == metrics && old.blocks.width == size.width;
+    final sameLayout =
+        !jump &&
+        old.blocks.metrics == metrics &&
+        old.blocks.width == size.width &&
+        old.blocks.script == script;
     final oldHeight = _height;
     _height = size.height;
     if (sameLayout &&
@@ -172,13 +178,14 @@ class ReaderTextState extends State<ReaderText> {
         old != null &&
             old.blocks.surah == widget.place.surah &&
             old.blocks.metrics == metrics &&
-            old.blocks.width == size.width
+            old.blocks.width == size.width &&
+            old.blocks.script == script
         ? old.blocks
         : ReaderBlocks(
             surah: widget.place.surah,
             metrics: metrics,
             width: size.width,
-            deepWords: AppScope.of(context).repo.deepWords,
+            script: script,
           );
     final ReaderRows rows;
     final double offset;
@@ -528,7 +535,7 @@ class _Lead extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: ArabicText(QuranRepo.basmala, size: metrics.ayah.q),
+          child: ArabicText.quran(AppScope.of(context).script.basmala, size: metrics.ayah.q),
         ),
       ),
     );

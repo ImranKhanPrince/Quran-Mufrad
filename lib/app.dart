@@ -51,8 +51,8 @@ class _MufradatAppState extends State<MufradatApp> {
     super.dispose();
   }
 
-  /// Settings change often (the reading place is one); only the theme
-  /// concerns the whole app.
+  /// Settings change often (the reading place is one); only the theme and the
+  /// Arabic font concern the whole app, and [AppData] sees to the font.
   void _onSettings() {
     final theme = widget.store.settings.value.theme;
     if (theme != _theme) setState(() => _theme = theme);
@@ -67,7 +67,7 @@ class _MufradatAppState extends State<MufradatApp> {
   };
 
   @override
-  Widget build(BuildContext context) => AppScope(
+  Widget build(BuildContext context) => AppData(
     repo: widget.repo,
     store: widget.store,
     child: AppNavScope(

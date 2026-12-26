@@ -7,6 +7,7 @@ export 'dictionary.dart';
 export 'grammar.dart';
 export 'models.dart';
 export 'quran_repo.dart';
+export 'quran_script.dart';
 export 'saved_data.dart' show RecoveryNotice, SavedData;
 export 'scheduler.dart';
 export 'search_index.dart';

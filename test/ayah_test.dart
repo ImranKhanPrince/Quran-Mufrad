@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/gestures.dart';
@@ -10,6 +11,7 @@ import 'package:mufradat/core/core.dart';
 import 'package:mufradat/ui/ayah/ayah.dart';
 import 'package:mufradat/ui/ayah/text_widths.dart';
 import 'package:mufradat/ui/shell/shell.dart';
+import 'package:mufradat/ui/theme/theme.dart';
 
 import 'support/shots.dart';
 
@@ -30,7 +32,7 @@ void main() {
 
   Ayah ayah(int number) => env.repo.surahIfLoaded(2)!.ayah(number);
   AyahLayout layout(int number, {AyahMetrics metrics = phone, double width = column}) =>
-      AyahLayout(ayah(number), width: width, metrics: metrics, deepWords: env.repo.deepWords);
+      AyahLayout(ayah(number), width: width, metrics: metrics, script: env.repo.uthmani);
   Lemma lemma(int number, int word) => env.repo.lemmaOf(ayah(number).words[word - 1])!;
 
   group('breakIntoLines', () {
@@ -80,7 +82,7 @@ void main() {
         for (final line in layout(number).lines) {
           expect(line.cells.first.right, column + 4);
           for (final (i, cell) in line.cells.indexed) {
-            final word = measureWord(cell.word.text, phone);
+            final word = measureWord(cell.text, phone);
             expect(cell.width, closeTo((word < 42 ? 42 : word) + 8, 0.001));
             if (i > 0) expect(line.cells[i - 1].left - cell.right, closeTo(4, 0.001));
           }
@@ -132,7 +134,7 @@ void main() {
               a,
               width: width,
               metrics: metrics,
-              deepWords: env.repo.deepWords,
+              script: env.repo.uthmani,
             ).lines;
             for (final line in lines) {
               expect(line.cells, isNotEmpty);
@@ -147,7 +149,7 @@ void main() {
           }
         }
       }
-      expect(ayahMarkText(282), '\u06DD\u0662\u0668\u0662');
+      expect(env.repo.uthmani.ayahMark(282).text, '\u06DD\u0662\u0668\u0662');
     });
 
     envTest('a flashcard on a larger screen centres its lines', (tester) async {
@@ -200,6 +202,167 @@ void main() {
       final gloss = layout(2, metrics: phoneGloss).lines;
       expect(gloss.first.height, phoneGloss.lineHeight(pause: true, deep: false));
       expect(gloss.last.height, phoneGloss.lineHeight(pause: false, deep: false, glossLines: 2));
+    });
+  });
+
+  group('Madinah (spec 4.3 and 7.1)', () {
+    late QuranScript madinah;
+    void madinahTest(String name, Future<void> Function(WidgetTester tester) body) =>
+        testWidgets(name, (tester) async {
+          env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+          madinah = env.repo.scriptIfLoaded(ArabicFont.madinah)!;
+          await body(tester);
+        });
+    AyahLayout layoutIn(QuranScript script, int number, {AyahMetrics metrics = phone}) =>
+        AyahLayout(ayah(number), width: column, metrics: metrics, script: script);
+
+    test('is set 1.12 times as large as Amiri', () {
+      expect(phone.arabicStyle(ArabicFont.amiri).fontSize, 30);
+      expect(phone.arabicStyle(ArabicFont.amiri).fontFamily, 'Amiri Quran');
+      expect(phone.arabicStyle(ArabicFont.madinah).fontSize, closeTo(30 * 1.12, 0.001));
+      expect(phone.arabicStyle(ArabicFont.madinah).fontFamily, 'KFGQPC Hafs');
+    });
+
+    madinahTest('its lines are plain: no additions for pauses and deep words', (tester) async {
+      final plain = phone.lineHeight(pause: false, deep: false);
+      for (final number in [2, 7, 61]) {
+        final lines = layoutIn(madinah, number).lines;
+        expect(lines.map((l) => l.height).toSet(), {plain});
+        expect(lines.map((l) => l.baseline).toSet(), {1.55 * 30});
+        // Amiri has at least one taller line in each of them.
+        expect(layout(number).lines.map((l) => l.height).toSet(), isNot({plain}));
+      }
+    });
+
+    madinahTest('the two fonts share no widths', (tester) async {
+      // Both fonts write مِن with the same code points.
+      final (inAmiri, inMadinah) = (env.repo.uthmani.spell('مِن'), madinah.spell('مِن'));
+      expect(inAmiri.text, inMadinah.text);
+      final width = measureWord(inAmiri, phone);
+      expect(measureWord(inMadinah, phone), isNot(closeTo(width, 0.1)));
+      expect(measureWord(inAmiri, phone), width);
+      // As wide as the text that is painted.
+      expect(measureWord(inMadinah, phone), closeTo(inMadinah.width(30), 0.001));
+      expect(measureWord(inAmiri, phone), closeTo(inAmiri.width(30), 0.001));
+    });
+
+    madinahTest('cells hold the text of the script, and the mark its own form', (tester) async {
+      final lines = layoutIn(madinah, 2).lines;
+      expect(lines.first.cells[3].text, madinah.textOf(ayah(2).words[3]));
+      expect(lines.first.cells[3].text.text, 'رَيۡبَۛ');
+      expect(lines.last.ayahMark!.text, madinah.ayahMark(2));
+      expect(layout(2).lines.last.ayahMark!.text, env.repo.uthmani.ayahMark(2));
+    });
+
+    madinahTest('layouts are kept for one script only', (tester) async {
+      final layouts = AyahLayouts(metrics: phone, width: column, script: madinah);
+      expect(layouts.matches(phone, column, madinah), isTrue);
+      expect(layouts.matches(phone, column, env.repo.uthmani), isFalse);
+    });
+
+    madinahTest('a block follows the font', (tester) async {
+      await pumpShot(
+        tester,
+        AppFrame(
+          repo: env.repo,
+          store: env.store,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: column,
+              child: AyahBlock(ayah: ayah(3), metrics: phone),
+            ),
+          ),
+        ),
+        ShotSize.phone,
+      );
+      Set<ArabicFont> fonts() => {
+        for (final view in tester.widgetList<AyahLineView>(find.byType(AyahLineView)))
+          for (final cell in view.line.cells) cell.text.font,
+      };
+      expect(fonts(), {ArabicFont.madinah});
+      env.store.updateSettings((s) => s.copyWith(arabicFont: ArabicFont.amiri));
+      await tester.pump();
+      expect(fonts(), {ArabicFont.amiri});
+    });
+
+    madinahTest('every word of the Quran keeps inside a plain line', (tester) async {
+      // All words, side by side on rows that are far apart: there must be no
+      // ink above the highlight of a plain word and none below the top of its
+      // mark, or a sign would leave the one and touch the other.
+      const q = 20.0;
+      const m = AyahMetrics.reader(q: q, gap: 4);
+      const size = Size(4000, 3000);
+      const rowHeight = 4 * q;
+      final outside = <String>[];
+      await tester.runAsync(() async {
+        final texts = <String, QuranText>{};
+        for (final meta in env.repo.surahs) {
+          for (final ayah in (await env.repo.surah(meta.number)).ayahs) {
+            for (final word in ayah.words) {
+              final text = madinah.textOf(word);
+              texts[text.text] ??= text;
+            }
+          }
+        }
+        expect(texts, hasLength(21211));
+        final waiting = texts.values.toList().reversed.toList();
+        while (waiting.isNotEmpty) {
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder);
+          final rows = <String>[];
+          for (
+            var top = 0.0;
+            top + rowHeight <= size.height && waiting.isNotEmpty;
+            top += rowHeight
+          ) {
+            var left = q;
+            var row = '';
+            while (waiting.isNotEmpty) {
+              final painter = TextPainter(
+                text: TextSpan(
+                  text: waiting.last.text,
+                  style: m.arabicStyle(ArabicFont.madinah).copyWith(color: const Color(0xFF000000)),
+                ),
+                textDirection: TextDirection.rtl,
+              )..layout();
+              if (left + painter.width + q > size.width) break;
+              final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+              painter.paint(canvas, Offset(left, top + 2 * q - baseline));
+              left += painter.width + q / 2;
+              painter.dispose();
+              row += ' ${waiting.removeLast().text}';
+            }
+            rows.add(row);
+          }
+          final picture = recorder.endRecording();
+          final image = await picture.toImage(size.width.toInt(), size.height.toInt());
+          final bytes = (await image.toByteData())!;
+          final alpha = Uint32List.sublistView(bytes);
+          bool hasInk(double y) {
+            final start = y.toInt() * image.width;
+            return Iterable<int>.generate(
+              image.width,
+              (x) => alpha[start + x] >>> 24,
+            ).any((a) => a > 60);
+          }
+
+          for (final (i, row) in rows.indexed) {
+            final baseline = i * rowHeight + 2 * q;
+            expect(hasInk(baseline - 4), isTrue);
+            for (var y = i * rowHeight; y < (i + 1) * rowHeight; y++) {
+              if (y >= baseline - m.highlightAbove(pause: false) &&
+                  y < baseline + m.markTop(deep: false)) {
+                continue;
+              }
+              if (hasInk(y)) outside.add('${(y - baseline) / q}q in$row');
+            }
+          }
+          image.dispose();
+          picture.dispose();
+        }
+      });
+      expect(outside, isEmpty);
     });
   });
 

@@ -74,11 +74,11 @@ class ReaderBlocks {
     required this.surah,
     required this.metrics,
     required this.width,
-    required Set<String> deepWords,
+    required this.script,
   }) : _layouts = AyahLayouts(
          metrics: metrics.ayah,
          width: metrics.textWidth(width),
-         deepWords: deepWords,
+         script: script,
        ) {
     var words = 0;
     _wordsUpTo = [0, for (final ayah in surah.ayahs) words += ayah.words.length];
@@ -86,6 +86,7 @@ class ReaderBlocks {
 
   final Surah surah;
   final ReaderMetrics metrics;
+  final QuranScript script;
 
   /// Of the whole page, gutters included.
   final double width;

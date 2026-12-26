@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'models.dart';
 import 'quran_repo.dart';
+import 'quran_script.dart';
 import 'saved_data.dart';
 import 'scheduler.dart';
 import 'storage.dart';
@@ -166,6 +167,7 @@ class Settings {
   const Settings({
     this.theme = AppTheme.system,
     this.arabicScale = 1.0,
+    this.arabicFont = ArabicFont.madinah,
     this.showTranslation = true,
     this.showGloss = false,
     this.selfTest = true,
@@ -179,6 +181,10 @@ class Settings {
 
   /// Multiplier on Arabic text size, 0.8 – 1.6.
   final double arabicScale;
+
+  /// The type of the words of the Quran. What is on screen is
+  /// `AppScope.of(context).script`, which follows once the font is loaded.
+  final ArabicFont arabicFont;
 
   /// Show the verse translation under each ayah.
   final bool showTranslation;
@@ -202,6 +208,7 @@ class Settings {
   Settings copyWith({
     AppTheme? theme,
     double? arabicScale,
+    ArabicFont? arabicFont,
     bool? showTranslation,
     bool? showGloss,
     bool? selfTest,
@@ -213,6 +220,7 @@ class Settings {
       Settings(
         theme: theme ?? this.theme,
         arabicScale: (arabicScale ?? this.arabicScale).clamp(0.8, 1.6),
+        arabicFont: arabicFont ?? this.arabicFont,
         showTranslation: showTranslation ?? this.showTranslation,
         showGloss: showGloss ?? this.showGloss,
         selfTest: selfTest ?? this.selfTest,
@@ -225,6 +233,7 @@ class Settings {
   Map<String, Object?> _toJson() => {
         'theme': theme.name,
         'arabicScale': arabicScale,
+        'arabicFont': arabicFont.name,
         'showTranslation': showTranslation,
         'showGloss': showGloss,
         'selfTest': selfTest,
@@ -241,6 +250,7 @@ class Settings {
     return const Settings().copyWith(
       theme: AppTheme.values.asNameMap()[j['theme']],
       arabicScale: _as<num>(j['arabicScale'])?.toDouble(),
+      arabicFont: ArabicFont.values.asNameMap()[j['arabicFont']],
       showTranslation: _as(j['showTranslation']),
       showGloss: _as(j['showGloss']),
       selfTest: _as(j['selfTest']),
@@ -256,6 +266,7 @@ class Settings {
       other is Settings &&
       other.theme == theme &&
       other.arabicScale == arabicScale &&
+      other.arabicFont == arabicFont &&
       other.showTranslation == showTranslation &&
       other.showGloss == showGloss &&
       other.selfTest == selfTest &&
@@ -265,8 +276,8 @@ class Settings {
       other.lastAyah == lastAyah;
 
   @override
-  int get hashCode => Object.hash(theme, arabicScale, showTranslation, showGloss, selfTest,
-      collectOnTap, sessionLength, lastSurah, lastAyah);
+  int get hashCode => Object.hash(theme, arabicScale, arabicFont, showTranslation, showGloss,
+      selfTest, collectOnTap, sessionLength, lastSurah, lastAyah);
 }
 
 /// [value] if it is a [T], otherwise null.

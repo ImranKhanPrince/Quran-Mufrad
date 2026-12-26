@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../../core/core.dart' show Settings;
+import '../../core/core.dart' show ArabicFont, Settings;
 import '../shell/breakpoints.dart';
 import '../theme/theme.dart';
 import '../widgets/mark_painter.dart';
@@ -19,8 +19,13 @@ enum AyahMode {
 
 /// Every measure of a line of Quran text (design spec 4.3, 7.1, 7.6).
 ///
+/// They are the same for every font: fonts are set so that their letters come
+/// out equally large ([AppType.arabicFactor]), and the additions for high and
+/// deep signs come from the script (`QuranScript.isHigh`, `isDeep`), which has
+/// none for Madinah.
+///
 /// Compares by value, so it can be a cache key: a layout stays valid as long
-/// as its metrics and width are equal.
+/// as its metrics, its width and its script are equal.
 @immutable
 class AyahMetrics {
   /// Reader lines at Arabic size [q].
@@ -82,7 +87,7 @@ class AyahMetrics {
 
   final AyahMode mode;
 
-  /// The Arabic font size.
+  /// The Arabic size, as the size of Amiri Quran.
   final double q;
 
   /// Space between the last word and the ayah mark, and between words
@@ -105,12 +110,12 @@ class AyahMetrics {
   double get glossMaxWidth => 92 * glossScale;
   double get glossLineHeight => 16 * glossScale;
 
-  /// From the top of a line to its baseline. A line that contains a pause
-  /// sign is taller here.
+  /// From the top of a line to its baseline. [pause] is for a line with a word
+  /// for which `QuranScript.isHigh` is true: a pause sign in Amiri Quran.
   double baseline({required bool pause}) => (pause ? 1.80 : 1.55) * q;
 
   /// From the baseline to the top edge of the mark. [deep] is for the words
-  /// in `QuranRepo.deepWords`.
+  /// for which `QuranScript.isDeep` is true.
   double markTop({required bool deep}) => (deep ? 1.12 : 0.80) * q;
 
   /// From the baseline to the top of the gloss.
@@ -119,8 +124,8 @@ class AyahMetrics {
   /// The height of a line, in whole pixels: 84, 89 and 95 for a plain reader
   /// line at 30, 32 and 34.
   ///
-  /// [pause] and [deep] say whether any word of the line has a pause sign or
-  /// is a deep word, [glossLines] how many lines its longest gloss takes.
+  /// [pause] and [deep] say whether any word of the line has a high pause sign
+  /// or is a deep word, [glossLines] how many lines its longest gloss takes.
   double lineHeight({required bool pause, required bool deep, int glossLines = 1}) {
     final double below;
     if (isFlashcard) {
@@ -144,9 +149,9 @@ class AyahMetrics {
   }
 
   /// Quran text without a line height: it is placed by its baseline.
-  TextStyle get arabicStyle => TextStyle(
-    fontFamily: AppType.arabicFamily,
-    fontSize: q,
+  TextStyle arabicStyle(ArabicFont font) => TextStyle(
+    fontFamily: font.family,
+    fontSize: q * AppType.arabicFactor(font),
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
   );

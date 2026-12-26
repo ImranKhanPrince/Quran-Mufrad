@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/core.dart' show ArabicFont, QuranText;
+
 /// The type scale (design spec, section 3).
 ///
 /// The styles carry no colour. Text is `t1` unless told otherwise:
@@ -11,6 +13,9 @@ import 'package:flutter/widgets.dart';
 abstract final class AppType {
   static const String sans = 'Mufradat Sans';
   static const String serif = 'Mufradat Serif';
+
+  /// For roots, letters, surah names and what the user types. The words of the
+  /// Quran and of the dictionary bring their family with them, see [QuranText].
   static const String arabicFamily = 'Amiri Quran';
 
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
@@ -175,10 +180,15 @@ abstract final class AppType {
   /// Distance from the top of an interface Arabic box to its baseline, in em.
   static const double arabicBaseline = 1.482;
 
-  /// Interface Arabic (spec 3.2): everything except reader and flashcard
-  /// lines. Prefer the `ArabicText` widget, which also sets the direction and
-  /// exempts the text from system scaling. Never clip the box: ink may pass
-  /// its bottom by 0.15em.
+  /// How much larger a font is set than the size that is asked for. The Madinah
+  /// font is small for its size: at 1.12 its letters and words come out as
+  /// large as those of Amiri Quran.
+  static double arabicFactor(ArabicFont font) => font == ArabicFont.madinah ? 1.12 : 1;
+
+  /// Interface Arabic (spec 3.2) in Amiri: roots, letters, surah names. For a
+  /// [QuranText] use its `style`. Prefer the `ArabicText` widget, which also
+  /// sets the direction and exempts the text from system scaling. Never clip
+  /// the box: ink may pass its bottom by 0.15em.
   static TextStyle arabic(double size, [Color? color]) => TextStyle(
     fontFamily: arabicFamily,
     fontSize: size,
@@ -190,6 +200,55 @@ abstract final class AppType {
     leadingDistribution: TextLeadingDistribution.proportional,
     fontFeatures: const [],
   );
+}
+
+/// How a [QuranText] is drawn as interface Arabic. The font comes from the text
+/// itself.
+///
+/// ```dart
+/// ArabicText.quran(text, size: 26)                      // by itself
+/// Text.rich(                                            // several in a line
+///   TextSpan(children: [for (final t in texts) t.span(26, c.t1), …]),
+///   strutStyle: texts.first.strut(26),
+///   textScaler: TextScaler.noScaling,
+/// )
+/// ```
+extension QuranTextStyle on QuranText {
+  /// [size] is the size on the Arabic scale (spec 3.2), the same for every
+  /// font.
+  TextStyle style(double size, [Color? color]) => AppType.arabic(
+    size,
+    color,
+  ).copyWith(fontFamily: font.family, fontSize: size * AppType.arabicFactor(font));
+
+  /// The text in its [style], for a rich text or a `TextPainter`. Screen
+  /// readers get [spoken].
+  TextSpan span(double size, [Color? color]) =>
+      TextSpan(text: text, style: style(size, color), semanticsLabel: spoken);
+
+  /// Gives a line of this font the box and the baseline of [AppType.arabic] at
+  /// [size]. A line of Amiri has them by itself.
+  StrutStyle? strut(double size) => font == ArabicFont.amiri
+      ? null
+      : StrutStyle(
+          fontFamily: AppType.arabicFamily,
+          fontSize: size,
+          height: AppType.arabicHeight,
+          leadingDistribution: TextLeadingDistribution.proportional,
+          forceStrutHeight: true,
+        );
+
+  /// How wide the text is at [size].
+  double width(double size) {
+    final painter = TextPainter(
+      text: span(size),
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
 }
 
 /// Shorthands for the two things feature code changes about a text style.

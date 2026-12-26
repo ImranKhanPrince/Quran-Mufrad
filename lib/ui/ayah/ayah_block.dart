@@ -70,7 +70,7 @@ class AyahBlock extends StatefulWidget {
         ayah.words,
         width: width,
         metrics: metrics,
-        deepWords: AppScope.of(context).repo.deepWords,
+        script: AppScope.of(context).script,
       ).length >
       lines;
 
@@ -83,19 +83,16 @@ class _AyahBlockState extends State<AyahBlock> {
 
   /// Kept between builds, so that the lines keep their painted text.
   AyahLayout _layout(double width) {
+    final script = AppScope.of(context).script;
     final last = _last;
     if (last != null &&
         last.ayah == widget.ayah &&
         last.metrics == widget.metrics &&
-        last.width == width) {
+        last.width == width &&
+        last.script == script) {
       return last;
     }
-    return _last = AyahLayout(
-      widget.ayah,
-      width: width,
-      metrics: widget.metrics,
-      deepWords: AppScope.of(context).repo.deepWords,
-    );
+    return _last = AyahLayout(widget.ayah, width: width, metrics: widget.metrics, script: script);
   }
 
   @override

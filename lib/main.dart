@@ -12,13 +12,16 @@ void main() {
 }
 
 /// Everything the first frame shows, read side by side: the Quran data, the
-/// user's words, and the surah he left off in, so that the reader opens with
-/// its text.
+/// user's words, the surah he left off in, so that the reader opens with its
+/// text, and the Arabic font he chose, so that no other shows first.
 @visibleForTesting
 Future<(QuranRepo, UserStore)> loadApp({Storage? storage}) async {
   final place = storage ?? Storage.platform();
   final saved = SavedData.read(place);
-  final repo = await QuranRepo.load(firstSurah: saved.then((data) => data.lastSurah));
+  final repo = await QuranRepo.load(
+    firstSurah: saved.then((data) => data.lastSurah),
+    arabicFont: saved.then((data) => data.arabicFont),
+  );
   final store = await UserStore.open(repo: repo, storage: place, saved: saved);
   // In memory already, unless the saved place was not a sound one.
   await repo.surah(store.settings.value.lastSurah);

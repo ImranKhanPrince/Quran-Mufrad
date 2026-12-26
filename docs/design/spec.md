@@ -53,14 +53,16 @@ All files are in `fonts/` with their licences. Copy them to the app's `assets/fo
 
 | File | Family, weight | Use |
 |---|---|---|
-| `AmiriQuran-Regular.ttf` | `Amiri Quran` 400 | all Arabic |
+| `UthmanicHafs_V22.ttf` | `KFGQPC Hafs` 400 | "Madinah", the default: words of the Quran and of the dictionary (3.2) |
+| `AmiriQuran-Regular.ttf` | `Amiri Quran` 400 | roots, letters, surah names, search and notes always; all Arabic when "Amiri" is chosen |
 | `MufradatSans-Regular.ttf`, `-Medium`, `-SemiBold` | `Mufradat Sans` 400, 500, 600 | everything the user operates: buttons, labels, counts, glosses |
 | `MufradatSerif-Regular.ttf`, `-Medium` | `Mufradat Serif` 400, 500 | everything the user reads: translation, meanings, notes, titles |
 | `MufradatSerif-Italic.ttf` | `Mufradat Serif` 400 italic | row and section labels, transliteration |
-| `OFL-AmiriQuran.txt`, `OFL-SourceSans3.txt`, `OFL-SourceSerif4.txt` | | show under Settings, "Text, fonts and licences" |
+| `KFGQPC-Hafs.txt`, `OFL-AmiriQuran.txt`, `OFL-SourceSans3.txt`, `OFL-SourceSerif4.txt` | | show under Settings, "Text, fonts and licences" |
 
 - Mufradat Sans and Mufradat Serif are Source Sans 3 and Source Serif 4, cut to static weights and to the characters the app needs (about 680 KB in all). They are renamed because the Source Sans licence reserves the name "Source". Every Latin character in the app's data was checked and is present, including ā ī ū ḍ ḥ ṣ ṭ ẓ ʿ. `fonts/source/` holds the originals; do not bundle it.
 - Static files, so `FontWeight.w500` works directly. No `FontVariation` needed.
+- **The Madinah font** is the KFGQPC Uthmanic Script HAFS font of the King Fahd Complex, version 22. Its licence allows use and passing on, but no change: the file goes into the app byte for byte, never cut down or renamed. It is a plain asset, not listed under `fonts:`, because everything listed there loads at every start, also for a user of Amiri. `QuranRepo.script` loads it with `FontLoader`.
 - Turn on tabular figures for interface numbers: `fontFeatures: [FontFeature.tabularFigures()]`. Not in translations.
 
 ```yaml
@@ -124,7 +126,19 @@ Never add letter spacing, bold or a colour other than `t1`, `t2`, `t3`.
 
 Root letters are shown with a space between them ("أ م ن"). Store them joined.
 
-**Interface Arabic** (everything except reader and flashcard lines): `TextStyle(height: 2.0)`. In Flutter this gives a box of 2.0em with the baseline 1.482em from the top. Lemma ink reaches 1.33em above and 0.67em below the baseline, so up to 0.15em can fall below the box. Never clip these boxes, and leave the gap to the next element that the component specs give.
+**Two fonts, two texts.** `Settings.arabicFont` is "Madinah" (the default, also when nothing or something unknown is saved) or "Amiri". The two fonts write the same words with different code points, and each draws the text of the other wrongly: U+0652 is the sukun in Amiri Quran and the circle over a silent letter in Madinah. So a word and its font always come together, as a `QuranText` from the `QuranScript` in `AppScope`.
+
+| Follows the chosen font | How |
+|---|---|
+| Ayahs, basmala, ayah number | the font's own text: `Word.text` for Amiri, `madinah.json` for Madinah |
+| A word of the Quran quoted alone | the same without the signs of the ayah around it (7.4) |
+| Dictionary words, word pieces, forms, family patterns | `Lemma.text` and the like; for Madinah respelled by rule when drawn |
+
+Roots, single letters, the letter strip, surah names, the search field and what the user types are always Amiri. Search, dictionary keys and everything saved use `Word.text` and `Lemma.text`, whatever the font.
+
+The sizes above hold for both fonts. Madinah is small for its size, so it is set **1.12 times** as large; then its letters and words are as large as those of Amiri.
+
+**Interface Arabic** (everything except reader and flashcard lines): `TextStyle(height: 2.0)`. In Flutter this gives a box of 2.0em with the baseline 1.482em from the top. Lemma ink reaches 1.33em above and 0.67em below the baseline, so up to 0.15em can fall below the box. Never clip these boxes, and leave the gap to the next element that the component specs give. Madinah gets the same box and baseline from a forced strut of Amiri Quran at the size of the table.
 
 ## 4. The marks
 
@@ -158,7 +172,9 @@ Without colour it still reads: position says which flag, thickness says known or
 
 ### 4.3 Reader line box
 
-Measured over all 21,295 distinct word forms of the text. Pause signs reach 1.81em above the baseline, nearly everything else stays within 1.40em. Below the baseline 99.3% stays within 0.75em; a low meem under a final letter (عَظِيمٌۭ, 2:7) reaches 0.95em. The ink and baseline measurements were confirmed in Flutter's own text engine (`scratch/flutter-probe.png`); the deep-word offset (1.12q) and the pause-sign height (0.25q) were set later and checked in the mockups only.
+**Amiri.** Measured over all 21,295 distinct word forms of the text. Pause signs reach 1.81em above the baseline, nearly everything else stays within 1.40em. Below the baseline 99.3% stays within 0.75em; a low meem under a final letter (عَظِيمٌۭ, 2:7) reaches 0.95em. The ink and baseline measurements were confirmed in Flutter's own text engine (`scratch/flutter-probe.png`); the deep-word offset (1.12q) and the pause-sign height (0.25q) were set later and checked in the mockups only.
+
+**Madinah.** Measured in Flutter over all 21,211 forms of its text, at 1.12q: ink reaches 1.38q above and 0.71q below the baseline, pause signs and low meems included. So a line of Madinah is always a plain line, and the additions below for pause signs and deep words are **for Amiri only**. `QuranScript.isHigh` and `isDeep` say so.
 
 From the baseline of a line:
 
@@ -176,7 +192,7 @@ From the baseline of a line:
 - **Lists** use the same rule: the top edge of the mark is 0.80em below the lemma's baseline (21 at size 26, 19 at size 24), never measured from the text box.
 - Bundle `deep-words.json` as an asset and test with a `Set<String>` lookup on the word's exact text.
 
-In Flutter, use a `TextPainter` with **no** `height`. The baseline is `computeDistanceToActualBaseline(TextBaseline.alphabetic)` (1.815em). Paint at `lineTop + 1.55q - baseline` (1.80q in a line with a pause sign).
+In Flutter, use a `TextPainter` with **no** `height`. The baseline is `computeDistanceToActualBaseline(TextBaseline.alphabetic)` (1.815em for Amiri; it differs by font, so always ask the painter). Paint at `lineTop + 1.55q - baseline` (1.80q in a line with a pause sign).
 
 ## 5. Space, shape, elevation
 
@@ -217,9 +233,10 @@ From top to bottom: ayah number (13 / 16, weight 500, `t3`), Arabic lines, trans
 - **Opening at an ayah:** from 600 wide the ayah starts 4 under the bar (6 on expanded), as the first ayah of a surah does. The divider of the ayah before, which would fall in that space, is not drawn.
 - **Word cell:** width = max(word width, 42) + 8. Gap between cells: 4 phone, 5 medium, 6 expanded; add 4 when glosses are on. So every word gets at least a 54 wide target. The Arabic and the mark are centred in the cell.
 - **Gloss:** centred, at most 92 wide, two lines, then ellipsis. Its width also counts for the cell. Trim the source text (some glosses end in a space).
-- **Ayah mark:** `۝` followed by the number in Arabic digits, `t3`, not tappable, never separated from the last word.
-- **Line breaking:** fill lines from the right. Then, while the last line is narrower than 40% of the width, the line before it has more than two words, and moving its last word down leaves the last line shorter than the line before it was, move that word down. Lines align right and are never justified. `Wrap` cannot do this; write `List<AyahLine> layoutAyah(words, width, q, showGloss)` as a pure function that caches word widths by (text, q).
-- **Selected word:** `sunken2`, radius 10, 1 wider than the cell on each side, from 1.45q above the baseline to 6 below the mark (4 below the gloss when glosses are on). If the word itself carries a pause sign, it starts 1.9q above the baseline, so the sign is inside. Text colour does not change. See `extras/reader-phone-pause.png`.
+- **Ayah mark:** in Amiri `۝` followed by the number in Arabic digits, in Madinah the digits alone, which draw the ring themselves (`QuranScript.ayahMark`); `t3`, not tappable, never separated from the last word.
+- **Line breaking:** fill lines from the right. Then, while the last line is narrower than 40% of the width, the line before it has more than two words, and moving its last word down leaves the last line shorter than the line before it was, move that word down. Lines align right and are never justified. `Wrap` cannot do this; write `layoutAyah(words, width, metrics, script)` as a pure function that caches word widths by (font, text, q). The fonts break lines at different words, so a change of font lays the ayahs out again.
+- **Selected word:** `sunken2`, radius 10, 1 wider than the cell on each side, from 1.45q above the baseline to 6 below the mark (4 below the gloss when glosses are on). If the word itself carries a pause sign, it starts 1.9q above the baseline, so the sign is inside (Amiri only; in Madinah the sign is inside anyway). Text colour does not change. See `extras/reader-phone-pause.png`.
+- **Line of a sajdah:** Madinah draws the line over the words of a sajdah (22:18, 13:15), as the printed mushaf does. It belongs to the ink of each word, so there may be a hairline gap between two words, and it may reach past the cell into the gutter. Do not clip it.
 - **Tap:** opens the word in the panel. With "Collect on tap" on (Settings; **on by default**), tapping an uncollected word in the reader also collects it and shows the undo bar. This is how capturing stays one tap. Undo makes it uncollected again and leaves the panel open. Taps elsewhere (root page, forms, library) only open the word. Use one gesture detector per line and choose the cell nearest to the tap, so gaps and the full line height count.
 - **Long press** (450 ms, light haptic): collects the word without opening the panel, and shows the undo bar, whatever the setting. On a word already collected it opens the panel. The marks key says so: "Hold a word to collect it".
 - **Words with no dictionary form** (disconnected letters): the panel shows heading, gloss and breakdown only. Nothing can be collected.
@@ -483,7 +500,8 @@ Write "×" (U+00D7) after counts, " · " between facts, and sentence case everyw
 - **"Last time"** on the flashcard needs the flags from before grading: read them when the card opens.
 - List rows show `Lemma.gloss` as it is in the lexicon ("believed", "he spent"): the gloss of a place where the word stands in its dictionary form, if the Quran has one. Names have a capital in every gloss ("Musa", "Hell"); words the translation writes with a capital out of reverence or at the start of a sentence do not ("a book", "he said"). Panel and flashcard show the gloss of the word in its ayah ("believe").
 - **Saving:** words and notes are saved 1.5 s after a change, settings and the reading place on their own after 0.8 s, the backup within 30 s; all of it at every pause. Writes run one after another. `saveFailed` is true while the last changes are not saved; `notice` (until `dismissNotice()`) says what was found damaged at the start (9.2, Settings). The shell tells both wherever the user is (7.5). A start takes the save if it can be read. If not, it reads both other copies, the one before the save and the backup, and takes the one saved last (`savedAt`; the one before the save if they are equal). The backup is usually the newer one, so mostly nothing is lost. A damaged save, or a damaged copy before it, is set aside under a dated name before anything is written. So is a backup that clearly holds more words than the app has. `UserStore.isEmpty` says whether there is nothing of the user's yet, no words and no notes; what this version cannot read counts as his.
-- **Start:** `loadApp` reads the save, the Quran data and the last surah (`QuranRepo.load(firstSurah: …)`) side by side. After the first frame it calls `QuranRepo.warmUp()`, which loads the first place of every word. From then on `firstWordIfReady(lemma, tense: …)` answers at once; `firstWord` and `firstWordOfTense` wait for it. None of them loads a surah or `occ.json`.
+- **Start:** `loadApp` reads the save, the Quran data and the last surah (`QuranRepo.load(firstSurah: …, arabicFont: …)`) side by side. With "Madinah" chosen this includes its text, parsed off the main thread, and its font, so the first frame already has the right font; with "Amiri" neither is read. If they cannot be read, the app stays in Amiri. After the first frame it calls `QuranRepo.warmUp()`, which loads the first place of every word. From then on `firstWordIfReady(lemma, tense: …)` answers at once; `firstWord` and `firstWordOfTense` wait for it. None of them loads a surah or `occ.json`.
+- **Arabic font:** `AppData` follows `Settings.arabicFont` and hands the matching `QuranScript` down in `AppScope`. The old font stays on screen until the text and the file of the new one are there. If they cannot be read, the setting goes back.
 - **Hidden pages:** screens follow the store with `VisibleBuilder` or `WhileVisible`, so they do no work while another tab or page is on top.
 
 ## 14. Check on a device

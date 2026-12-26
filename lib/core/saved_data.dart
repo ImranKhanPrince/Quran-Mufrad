@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'quran_script.dart';
 import 'storage.dart';
+import 'user_store.dart' show Settings;
 
 /// Parses a Mufradat document: a save, a backup or an exported copy. Throws
 /// [FormatException] if [text] is anything else.
@@ -91,6 +93,13 @@ class SavedData {
       }
     }
     return 1;
+  }
+
+  /// The font the app will start in, as [UserStore.open] reads it.
+  ArabicFont get arabicFont {
+    final saved = (settings ?? words)?['settings'];
+    return ArabicFont.values.asNameMap()[saved is Map ? saved['arabicFont'] : null] ??
+        const Settings().arabicFont;
   }
 
   /// Reads the words, and moves damaged copies out of the way of the next

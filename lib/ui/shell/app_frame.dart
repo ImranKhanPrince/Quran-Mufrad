@@ -21,6 +21,9 @@ import 'undo_bar.dart';
 /// expect(nav.calls, ['openRoot أمن']);
 /// ```
 ///
+/// The Arabic font is the one of the store's settings, if [repo] has it in
+/// memory, otherwise Amiri: load it first with `repo.script(font)`.
+///
 /// There is no navigation bar or rail, so [child] gets the whole window. To
 /// see a screen with them, pump `MufradatApp`.
 class AppFrame extends StatefulWidget {
@@ -49,7 +52,7 @@ class _AppFrameState extends State<AppFrame> {
   late final RecordingAppNav _ownNav = RecordingAppNav();
 
   @override
-  Widget build(BuildContext context) => AppScope(
+  Widget build(BuildContext context) => AppData(
     repo: widget.repo,
     store: widget.store,
     child: AppNavScope(

@@ -13,11 +13,11 @@
 /// The reader flattens a surah into rows and gives each line its own row:
 ///
 /// ```dart
-/// // When the width, the settings or the text size change:
+/// // When the width, the settings, the text size or the Arabic font change:
 /// final layouts = AyahLayouts(
 ///   metrics: AyahMetrics.readerOf(context, settings),
 ///   width: columnWidth - 2 * gutter,       // the text column, gutter to gutter
-///   deepWords: repo.deepWords,
+///   script: AppScope.of(context).script,
 /// );
 ///
 /// // Row heights for itemExtentBuilder:

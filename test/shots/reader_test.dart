@@ -410,7 +410,7 @@ class _AppState extends State<_App> {
   }
 
   @override
-  Widget build(BuildContext context) => AppScope(
+  Widget build(BuildContext context) => AppData(
     repo: widget.env.repo,
     store: widget.env.store,
     child: AppNavScope(

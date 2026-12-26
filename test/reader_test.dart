@@ -42,7 +42,7 @@ void main() {
       surah: repo.surahIfLoaded(surah)!,
       metrics: metrics,
       width: 390,
-      deepWords: repo.deepWords,
+      script: repo.uthmani,
     );
 
     Future<void> load(WidgetTester tester) async {
@@ -302,7 +302,7 @@ void main() {
       await tester.fling(find.byType(CustomScrollView), const Offset(0, 600), 4000);
       await settle(tester, frames: 40);
       expect(saved(), (2, 1));
-      expect(find.text(QuranRepo.basmala), findsOneWidget);
+      expect(find.text(env.repo.uthmani.basmala.text), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await open(tester, at: (2, 286));
       await tester.fling(find.byType(CustomScrollView), const Offset(0, -3000), 9000);
@@ -584,7 +584,7 @@ void main() {
       await tester.tap(find.text('An-Nas'));
       await settle(tester);
       expect(saved(), (114, 1));
-      expect(find.text(QuranRepo.basmala), findsOneWidget);
+      expect(find.text(env.repo.uthmani.basmala.text), findsOneWidget);
     });
 
     testWidgets('on a tablet it slides over the word pane; a word closes it', (tester) async {

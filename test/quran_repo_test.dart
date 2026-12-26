@@ -29,6 +29,60 @@ void main() {
     expect(repo.surahIfLoaded(1), isNull);
   });
 
+  test('start-up reads the Madinah text and font only for who has chosen it', () async {
+    final bundle = _CountingBundle();
+    final amiri = await QuranRepo.load(bundle: bundle, arabicFont: Future.value(ArabicFont.amiri));
+    expect(bundle.read.toSet(), {'meta.json', 'lexicon.json', 'deep-words.json', 'tags.json'});
+    expect(amiri.scriptIfLoaded(ArabicFont.amiri)!.font, ArabicFont.amiri);
+    expect(amiri.scriptIfLoaded(ArabicFont.madinah), isNull);
+
+    // Read beside the rest, not after it: all are asked for before one is there.
+    bundle
+      ..read.clear()
+      ..hold = true;
+    final loading = QuranRepo.load(
+      bundle: bundle,
+      firstSurah: Future.value(2),
+      arabicFont: Future.value(ArabicFont.madinah),
+    );
+    await pumpEventQueue();
+    expect(bundle.read.toSet(), containsAll(_madinahFiles));
+    bundle.hold = false;
+    final madinah = await loading;
+    expect(madinah.scriptIfLoaded(ArabicFont.madinah)!.font, ArabicFont.madinah);
+    expect(bundle.read.where(_madinahFiles.contains), hasLength(2));
+  });
+
+  test('a script is loaded once, when it is first asked for', () async {
+    expect(await repo.script(ArabicFont.amiri), same(repo.uthmani));
+    expect(bundle.read, isEmpty);
+    final both = await Future.wait([
+      repo.script(ArabicFont.madinah),
+      repo.script(ArabicFont.madinah),
+    ]);
+    expect(both.first, same(both.last));
+    expect(await repo.script(ArabicFont.madinah), same(both.first));
+    expect(repo.scriptIfLoaded(ArabicFont.madinah), same(both.first));
+    expect(bundle.read.toSet(), _madinahFiles);
+    expect(bundle.read, hasLength(2));
+  });
+
+  test('a Madinah script that cannot be read does not stop the start', () async {
+    for (final broken in _madinahFiles) {
+      final bundle = _CountingBundle()..missing = broken;
+      final repo = await QuranRepo.load(
+        bundle: bundle,
+        arabicFont: Future.value(ArabicFont.madinah),
+      );
+      expect(repo.lemmas, isNotEmpty);
+      expect(repo.scriptIfLoaded(ArabicFont.madinah), isNull);
+      // And it is tried again when it is asked for.
+      await expectLater(repo.script(ArabicFont.madinah), throwsA(anything));
+      bundle.missing = null;
+      expect((await repo.script(ArabicFont.madinah)).font, ArabicFont.madinah);
+    }
+  });
+
   test('a first surah that cannot be read does not stop the start', () async {
     for (final surah in [Future<int>.error('no settings'), Future.value(115)]) {
       final repo = await QuranRepo.load(firstSurah: surah);
@@ -152,11 +206,19 @@ void main() {
       }
     }
     final index = await web.loadSearchIndex();
+    final script = await web.script(ArabicFont.madinah);
     QuranRepo.useIsolates = true;
     expect(index.looseForms, (await repo.loadSearchIndex()).looseForms);
+    for (final ayah in here.ayahs) {
+      for (final word in ayah.words) {
+        expect(script.textOf(word), (await repo.script(ArabicFont.madinah)).textOf(word));
+      }
+    }
     expect((await web.occurrences(web.lemmas.first)).length, web.lemmas.first.count);
   });
 }
+
+const _madinahFiles = {'madinah.json', 'assets/fonts/UthmanicHafs_V22.ttf'};
 
 void _expectSame(Word a, Word b) {
   Object of(Word w) => (
@@ -176,6 +238,9 @@ class _CountingBundle extends AssetBundle {
   final List<String> read = [];
   bool broken = false;
 
+  /// One file that is not there.
+  String? missing;
+
   /// Files asked for now are given out when this is false again.
   bool get hold => _held != null;
   Completer<void>? _held;
@@ -190,8 +255,10 @@ class _CountingBundle extends AssetBundle {
 
   @override
   Future<ByteData> load(String key) async {
-    read.add(key.replaceFirst('assets/data/', ''));
+    final file = key.replaceFirst('assets/data/', '');
+    read.add(file);
     if (_held case final held?) await held.future;
+    if (file == missing) throw FlutterError('no $key');
     if (broken) throw FlutterError('no $key');
     return rootBundle.load(key);
   }

@@ -237,7 +237,7 @@ class _Reader extends StatelessWidget {
     final layouts = AyahLayouts(
       metrics: AyahMetrics.readerOf(context, scope.store.settings.value),
       width: column - 2 * gutter - numberWidth,
-      deepWords: scope.repo.deepWords,
+      script: scope.script,
     );
     final surah = scope.repo.surahIfLoaded(2)!;
     final wide = scene.size.size.width >= 1000;

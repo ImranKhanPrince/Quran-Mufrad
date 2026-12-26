@@ -416,6 +416,27 @@ void main() {
       expect(decode(storage.backup), decode(store.exportJson()));
     });
 
+    test('the Arabic font is saved, and is Madinah where nothing sound is', () async {
+      final storage = MemoryStorage();
+      final store = await open(storage);
+      expect(store.settings.value.arabicFont, ArabicFont.madinah);
+      store.updateSettings((s) => s.copyWith(arabicFont: ArabicFont.amiri));
+      expect(store.settings.value, isNot(const Settings()));
+      expect(store.settings.value.copyWith(lastAyah: 3).arabicFont, ArabicFont.amiri);
+      await store.flush();
+      expect(jsonDecode(storage.settings!)['settings']['arabicFont'], 'amiri');
+      expect((await open(storage)).settings.value, store.settings.value);
+      // A backup brings it along.
+      final other = await open(MemoryStorage());
+      other.importJson(store.exportJson(), merge: false);
+      expect(other.settings.value.arabicFont, ArabicFont.amiri);
+
+      for (final saved in [<String, Object?>{}, {'arabicFont': 'naskh'}, {'arabicFont': 7}]) {
+        final read = await open(MemoryStorage()..settings = jsonEncode({'settings': saved}));
+        expect(read.settings.value, const Settings(), reason: '$saved');
+      }
+    });
+
     test('settings and the reading place rewrite nothing but themselves', () async {
       final storage = _Recorder();
       final store = await open(storage);

@@ -65,8 +65,14 @@ class ShotEnv {
   final UserStore store;
 
   /// Loads fonts and data (once per test run) and builds a seeded store.
-  /// Pass [empty] for a first-run store with nothing collected.
-  static Future<ShotEnv> load(WidgetTester tester, {bool empty = false}) async {
+  /// Pass [empty] for a first-run store with nothing collected. The words of the
+  /// Quran are in Amiri unless [font] says otherwise, whatever the app's
+  /// default is; a font named here is loaded, so it is there in the first frame.
+  static Future<ShotEnv> load(
+    WidgetTester tester, {
+    bool empty = false,
+    ArabicFont font = ArabicFont.amiri,
+  }) async {
     late ShotEnv env;
     await tester.runAsync(() async {
       await loadAppFonts();
@@ -81,6 +87,8 @@ class ShotEnv {
         autosave: false,
       );
       if (!empty) await _seed(repo, store);
+      await repo.script(font);
+      store.updateSettings((s) => s.copyWith(arabicFont: font));
       env = ShotEnv._(repo, store);
     });
     return env;
