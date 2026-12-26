@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher icon from Android 8: the letter and marks on paper. The layers
-     are drawn by tool/make_icons.py. -->
+<!-- The launcher icon from Android 8: the logo, filled to the edge so that the
+     launcher can cut it to its own shape, and its gold and cream parts alone
+     for themed icons. The layers are cut from docs/design/logo-source.png by
+     tool/make_icons.py. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />

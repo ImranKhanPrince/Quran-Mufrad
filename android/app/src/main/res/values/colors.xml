@@ -3,6 +3,8 @@
     <!-- The app's paper colour (AppColors.light.bg), so that the window behind
          the first frame has the colour the app is about to draw. -->
     <color name="launch_bg">#FAF7F0</color>
-    <!-- Behind the launcher icon, in both themes. -->
-    <color name="ic_launcher_background">#FAF7F0</color>
+    <!-- Behind the launcher icon, in both themes: the green at the edge of
+         the logo's tile. The icon's layer covers it; it shows only if a
+         launcher moves the layer. -->
+    <color name="ic_launcher_background">#012E1C</color>
 </resources>
