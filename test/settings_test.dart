@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +20,9 @@ class _Storage extends MemoryStorage {
   bool broken = false;
   bool full = false;
 
+  /// The backup is not written before this completes.
+  Completer<void>? answer;
+
   @override
   Future<void> write(String data) async =>
       full ? throw Exception('no space') : await super.write(data);
@@ -28,6 +33,7 @@ class _Storage extends MemoryStorage {
   @override
   Future<BackupResult?> writeBackup(String data) async {
     if (broken) throw Exception('no space');
+    if (answer != null) await answer!.future;
     return web ? null : BackupResult(path: (await backupLocation())!, savedAt: DateTime(2026));
   }
 }
@@ -241,7 +247,28 @@ void main() {
     expect(tell(DataCopy.primary, 2).text, contains('A copy you exported earlier may still'));
     final kept = const RecoveryNotice(from: DataCopy.primary, records: 2).withBackupAt('kept.json');
     expect(recoveryText(kept).text, contains('The backup from before may still have what is'));
-    expect(tell(DataCopy.primary).title, 'The backup has words or notes that are not here');
+    expect(tell(DataCopy.primary), (
+      title: 'The backup has words or notes that are not here',
+      text:
+          'It is newer than the last save. To add what it has, tap Import and pick this file. '
+          'If you have imported it before, tap OK: words you removed since would come back.',
+    ));
+    for (final (from, text) in [
+      (
+        DataCopy.primary,
+        'Your words here are safe, and a new backup takes its place. If something is missing, '
+            'try Import with the old file.',
+      ),
+      (
+        null,
+        'The app started without it. If words are missing, use Import with a copy you exported.',
+      ),
+    ]) {
+      expect(recoveryText(RecoveryNotice(from: from, backupUnread: true)), (
+        title: 'The backup could not be read',
+        text: text,
+      ));
+    }
     expect(tell(null).title, 'Your saved words could not be read');
     expect(tell(null).text, contains('use Import'));
   });
@@ -328,6 +355,13 @@ void main() {
         await settle(tester);
         expect(find.text(title), findsOneWidget);
         expect(find.text('Documents/Mufradat/mufradat-backup.json'), findsOneWidget);
+        expect(
+          find.text(
+            'The app cannot open it by itself. To add its words, tap Import and pick this file. '
+            'If you have imported it before, tap OK: words you removed since would come back.',
+          ),
+          findsOneWidget,
+        );
         expect(find.textContaining('Used Mufradat before?'), findsNothing, reason: 'said already');
         if (import) {
           await _tap(tester, 'Import');
@@ -341,6 +375,45 @@ void main() {
         expect(storage.settings, contains('earlierDone'));
       }
     }
+  });
+
+  testWidgets('a backup that cannot be read is told, with where it is kept', (tester) async {
+    final storage = _Storage()
+      ..data = (await _backup(tester)).text
+      ..backup = 'nonsense';
+    final store = await _store(tester, words: 0, storage: storage);
+    await _pump(tester, store);
+    expect(find.text('The backup could not be read'), findsNothing);
+    await tester.runAsync(store.flush);
+    await settle(tester);
+    expect(find.text('The backup could not be read'), findsOneWidget);
+    expect(find.textContaining('The backup is kept as mufradat-backup-'), findsOneWidget);
+    await _tap(tester, 'OK');
+    expect(find.text('The backup could not be read'), findsNothing);
+    expect(storage.kept.values, ['nonsense']);
+  });
+
+  testWidgets('a backup folder that does not answer is told', (tester) async {
+    final storage = _Storage()..answer = Completer();
+    final store = await _store(tester, storage: storage);
+    await _pump(tester, store);
+    unawaited(store.flush());
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    expect(find.text('The last backup did not work'), findsOneWidget);
+    expect(
+      find.text('The backup folder does not answer. Use Export to save a copy.'),
+      findsOneWidget,
+    );
+    expect(storage.data, isNotNull, reason: 'the words do not wait for it');
+    await _tap(tester, 'Try again');
+    expect(find.text('The last backup did not work'), findsOneWidget);
+    storage.answer!.complete();
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.text('Saved just now'), findsOneWidget);
   });
 
   testWidgets('the path is shown only while a backup is there', (tester) async {
@@ -448,6 +521,13 @@ void main() {
     await _pump(tester, store, pick: () async => picked);
     await _tap(tester, 'Import');
     expect(find.text('Import 2 words?'), findsOneWidget);
+    expect(
+      find.text(
+        'They are added to your words. Where both have a word, the newer one is kept. Where the '
+        'notes differ, both are kept.',
+      ),
+      findsOneWidget,
+    );
     expect(store.collectedCount, 1, reason: 'nothing is written before the answer');
     await _tap(tester, 'Import');
     expect(store.collectedCount, 2);

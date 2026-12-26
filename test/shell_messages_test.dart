@@ -260,6 +260,13 @@ void main() {
     final damaged = messages.current!;
     notice.value = notice.value!.withBackupAt('kept.json');
     expect(messages.current, same(damaged));
+
+    // That the backup could not be read is news to someone who has read that
+    // it has more.
+    notice.value = const RecoveryNotice(from: DataCopy.primary);
+    notice.value = null;
+    notice.value = const RecoveryNotice(from: DataCopy.primary, backupUnread: true);
+    expect(messages.current!.text, 'The backup could not be read.');
     messages.dispose();
   });
 
@@ -271,5 +278,11 @@ void main() {
     expect(line(DataCopy.primary, 1), 'Some of your words or notes are damaged.');
     expect(line(DataCopy.primary), 'The backup has words or notes that are not here.');
     expect(line(null), 'Your saved words could not be read.');
+    for (final from in [DataCopy.primary, null]) {
+      expect(
+        recoveryLine(RecoveryNotice(from: from, backupUnread: true)),
+        'The backup could not be read.',
+      );
+    }
   });
 }

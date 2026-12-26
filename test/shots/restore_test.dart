@@ -119,6 +119,25 @@ void main() {
         await snap(tester, 'restore-newer-read-$suffix');
         await tap(tester, 'Details');
         await snap(tester, 'restore-newer-settings-$suffix');
+
+        // One that cannot be read.
+        final broken = _Phone()
+          ..data = env.store.exportJson()
+          ..backup = 'nonsense';
+        await tester.runAsync(() async {
+          store = await UserStore.open(
+            repo: env.repo,
+            storage: broken,
+            clock: () => shotNow,
+            autosave: false,
+          );
+          await store.flush();
+        });
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, env.repo, store);
+        await snap(tester, 'restore-unread-read-$suffix');
+        await tap(tester, 'Details');
+        await snap(tester, 'restore-unread-settings-$suffix');
       });
 
       shotTest('restored words $suffix', (tester) async {

@@ -48,8 +48,9 @@ Future<PickedBackup?> pickBackup() async {
 }
 
 /// Step two of an import: loads [picked] and saves. With [merge] the file is
-/// combined with what is already here and the newer copy of each word wins;
-/// without it, it replaces everything. Returns the number of words imported.
+/// combined with what is already here: the newer copy of each word wins, and
+/// notes that differ are both kept. Without it, it replaces everything. Returns
+/// the number of words imported.
 Future<int> applyBackup(UserStore store, PickedBackup picked, {bool merge = true}) async {
   final count = store.importJson(picked.text, merge: merge);
   await store.flush();

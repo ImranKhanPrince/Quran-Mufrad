@@ -24,7 +24,8 @@ Future<void> importFlow(BuildContext context, UserStore store, BackupPicker pick
   final answer = await showAppDialog(
     context,
     title: 'Import ${counted(picked.wordCount, 'word')}?',
-    text: 'They are added to your words. Where both have a word, the newer one is kept.',
+    text: 'They are added to your words. Where both have a word, the newer one is kept. Where '
+        'the notes differ, both are kept.',
     link: 'Replace everything instead',
     cancel: 'Cancel',
     confirm: 'Import',

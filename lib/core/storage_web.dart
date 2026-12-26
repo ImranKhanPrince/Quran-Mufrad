@@ -74,6 +74,9 @@ class WebStorage implements Storage {
   }
 
   @override
+  Future<String> makeReachable(String path) async => path;
+
+  @override
   Future<BackupResult?> writeBackup(String data) async => null;
 
   @override

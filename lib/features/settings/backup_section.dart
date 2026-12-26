@@ -24,6 +24,11 @@ String savedAgo(DateTime savedAt, DateTime now) {
 /// shared storage.
 String displayPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated/\d+/'), '');
 
+/// For a file that he may have imported before the app took note of that: a
+/// second import cannot know what he has removed in between.
+const _importedBefore =
+    'If you have imported it before, tap OK: words you removed since would come back.';
+
 /// What [notice] tells the user: what happened, and what he can do.
 ({String title, String text}) recoveryText(RecoveryNotice notice) {
   const missing = 'Your last changes may be missing.';
@@ -33,9 +38,15 @@ String displayPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated
     final n => '${grouped(n)} records could not be read. They stay in the saved file as they are.',
   };
   return switch (notice.from) {
+    DataCopy.primary when notice.backupUnread => (
+      title: 'The backup could not be read',
+      text: 'Your words here are safe, and a new backup takes its place. If something is '
+          'missing, try Import with the old file.',
+    ),
     DataCopy.primary when notice.records == 0 => (
       title: 'The backup has words or notes that are not here',
-      text: 'It is newer than the last save. To add what it has, tap Import and pick this file.',
+      text: 'It is newer than the last save. To add what it has, tap Import and pick this file. '
+          '$_importedBefore',
     ),
     DataCopy.primary => (
       title: 'Some of your words or notes are damaged',
@@ -53,6 +64,11 @@ String displayPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated
       title: 'Your words were restored from the backup',
       text: 'The app could not open the last save, so it opened the backup. $missing $records'
           .trimRight(),
+    ),
+    null when notice.backupUnread => (
+      title: 'The backup could not be read',
+      text: 'The app started without it. If words are missing, use Import with a copy you '
+          'exported.',
     ),
     null => (
       title: 'Your saved words could not be read',
@@ -199,7 +215,8 @@ class _EarlierBackup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Message(
     title: 'There is a backup from an earlier install',
-    text: 'The app cannot open it by itself. To add its words, tap Import and pick this file.',
+    text: 'The app cannot open it by itself. To add its words, tap Import and pick this file. '
+        '$_importedBefore',
     files: [displayPath(path)],
     onRead: onRead,
   );

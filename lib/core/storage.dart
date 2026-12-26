@@ -49,7 +49,11 @@ enum DataCopy {
 /// a place the user can reach with a file manager, so it survives a broken or
 /// reinstalled app.
 ///
-/// A caller waits for one write to finish before it starts the next.
+/// A caller waits for one write to finish before it starts the next. Only the
+/// backup goes its own way: reading, moving and writing it ([DataCopy.backup],
+/// [writeBackup], [earlierBackup]) may go on beside what is done with the
+/// private copies. These calls, [makeReachable] and [backupLocation] go to a
+/// folder that other apps share, which may be slow or never answer at all.
 abstract class Storage {
   /// The platform's storage: files on Android, localStorage on the web.
   static Storage platform() => impl.createStorage();
@@ -68,11 +72,16 @@ abstract class Storage {
   /// Replaces the settings document.
   Future<void> writeSettings(String data);
 
-  /// Moves a copy out of the way under [name] (without extension), so that no
-  /// later write can touch it, and returns where it is now. A number is added
-  /// if the name is taken. Null if there was nothing in it to keep. Throws if
-  /// it cannot be moved.
+  /// Moves a copy out of the way under [name] (without extension), beside its
+  /// own place, so that no later write can touch it, and returns where it is
+  /// now. A number is added if the name is taken. Null if there was nothing in
+  /// it to keep. Throws if it cannot be moved.
   Future<String?> setAside(DataCopy copy, String name);
+
+  /// Moves a file that [setAside] has put away in private storage to where
+  /// the user can reach it, and returns its new path, or [path] if there is no
+  /// such place.
+  Future<String> makeReachable(String path);
 
   /// Writes the backup copy. Returns null where there is no separate backup
   /// location (the web).
@@ -157,6 +166,9 @@ class MemoryStorage implements Storage {
     kept[free] = text;
     return free;
   }
+
+  @override
+  Future<String> makeReachable(String path) async => path;
 
   @override
   Future<BackupResult?> writeBackup(String data) async {

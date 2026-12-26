@@ -40,7 +40,7 @@ class ShellMessages extends ChangeNotifier {
       _recovery = null;
     } else {
       // Where the backup was moved to comes a little later and is no news here.
-      final id = '${(now.from, now.keptAt, now.records)}';
+      final id = '${(now.from, now.keptAt, now.backupUnread, now.records)}';
       if (id == _readId || (_recovery != null && id == _noticeId)) return;
       _noticeId = id;
       _recovery = StandingMessage(recoveryLine(now), action: 'Details', onAction: onDetails);
@@ -71,6 +71,7 @@ class ShellMessages extends ChangeNotifier {
 /// [notice] in one line. It only speaks of restored words if there are any.
 String recoveryLine(RecoveryNotice notice) => switch (notice.from) {
   DataCopy.previous || DataCopy.backup => 'Your words were restored from a backup copy.',
+  DataCopy.primary || null when notice.backupUnread => 'The backup could not be read.',
   DataCopy.primary when notice.records == 0 => 'The backup has words or notes that are not here.',
   DataCopy.primary => 'Some of your words or notes are damaged.',
   null => 'Your saved words could not be read.',

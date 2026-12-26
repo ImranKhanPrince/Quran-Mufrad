@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -271,6 +272,94 @@ void main() {
       expect(wordsIn(backup.readAsStringSync()), {amana.key});
     });
 
+    for (final (how, end) in [
+      ('fails', _HalfWay.fails),
+      ('fails, and so does putting back the old text', _HalfWay.failsTwice),
+      ('is cut off by the end of the app', _HalfWay.neverEnds),
+    ]) {
+      test('writing over the backup $how half way: no word is lost', () async {
+        final own = Directory('${documents.path}/backup');
+        IoStorage storage() => IoStorage(documents: documents, backupFolders: [public, own]);
+        final store = await open(storage());
+        repo.lemmas.take(20).forEach(store.collect);
+        await store.flush();
+        store.dispose();
+        final old = backup.readAsStringSync();
+
+        // Nothing can be written beside the backup from now on.
+        Directory('${backup.path}.tmp').createSync();
+        for (var n = 2; n <= 9; n++) {
+          Directory('${public.path}/mufradat-backup-$n.json').createSync();
+        }
+        now = now.add(const Duration(minutes: 1));
+        final next = await open(storage());
+        next.collect(repo.lemmas[30]);
+        final file = _FullFile(backup, end);
+        await IOOverrides.runZoned(
+          () async {
+            final flushed = next.flush();
+            if (end == _HalfWay.neverEnds) {
+              await file.halfWay.future;
+            } else {
+              await flushed;
+            }
+          },
+          createFile: (path) => path == backup.path ? file : Zone.root.run(() => File(path)),
+        );
+        expect(file.halfWay.isCompleted, isTrue);
+        next.dispose();
+        if (end == _HalfWay.fails) {
+          expect(backup.readAsStringSync(), old);
+          expect(names(own), ['mufradat-backup.json'], reason: 'the new one, in the next folder');
+        } else {
+          expect(() => decode(backup.readAsStringSync()), throwsFormatException);
+        }
+
+        // With both saves gone the best copy is still found.
+        primary.writeAsStringSync('{"app":"mufr');
+        previous.writeAsStringSync('nonsense');
+        final last = await open(storage());
+        expect(last.collectedCount, end == _HalfWay.neverEnds ? 20 : 21);
+        expect(last.notice.value!.from, DataCopy.backup);
+      });
+    }
+
+    test('damaged saves are out of the way although the shared folder never answers', () async {
+      await study();
+      primary.writeAsStringSync('{"app":"mufr 1');
+      previous.writeAsStringSync('{"app":"mufr 2');
+      final stuck = IoStorage(documents: documents, backupFolders: [_StuckFolder(public.path)]);
+      final saved = await SavedData.read(
+        stuck,
+        clock: () => now,
+        patience: const Duration(milliseconds: 200),
+      );
+      expect(saved.words!['words'], hasLength(2), reason: 'the backup itself can be read');
+      expect(saved.notice!.from, DataCopy.backup);
+      expect(saved.notice!.keptAt, isNull, reason: 'it is still on its way');
+      for (var time = 1; time <= 3; time++) {
+        await stuck.write('{"time":$time}');
+      }
+      expect(primary.readAsStringSync(), '{"time":3}');
+      expect(previous.readAsStringSync(), '{"time":2}');
+      String kept(String name) => File('${documents.path}/$name').readAsStringSync();
+      expect(kept('mufradat-damaged-2026-01-01.json'), '{"app":"mufr 1');
+      expect(kept('mufradat-damaged-2026-01-01-2.json'), '{"app":"mufr 2');
+    });
+
+    test('a damaged save that could not be moved is not written over', () async {
+      await study();
+      primary.writeAsStringSync('{"app":"mufr');
+      final place = storage();
+      Process.runSync('chmod', ['555', documents.path]);
+      await expectLater(
+          place.setAside(DataCopy.primary, 'mufradat-damaged'), throwsA(isA<FileSystemException>()));
+      Process.runSync('chmod', ['755', documents.path]);
+      await place.write('{"new":1}');
+      expect(primary.readAsStringSync(), '{"new":1}');
+      expect(File('${documents.path}/mufradat-damaged.json').readAsStringSync(), '{"app":"mufr');
+    });
+
     test('a damaged settings file costs neither words nor settings', () async {
       final first = await open(storage());
       first
@@ -428,6 +517,7 @@ void main() {
       expect(storage.log, isEmpty);
       await tester.pump(const Duration(seconds: 3));
       expect(storage.log, ['words']);
+      await tester.pump(const Duration(seconds: 10));
       store.dispose();
     });
 
@@ -563,7 +653,12 @@ void main() {
       store.collect(repo.lemmas[30]);
       await store.flush();
       expect(everything(), contains(broken));
-      expect(store.notice.value, isNull, reason: 'no word of his is missing');
+      // Nobody knows whether a word of his is in it that is not here.
+      expect(store.notice.value!.toJson(), {
+        'from': 'primary',
+        'backupAt': '${public.path}/mufradat-backup-2026-01-01.json',
+        'backupUnread': true,
+      });
     });
 
     test('a backup that failed is made up for at the next start', () async {
@@ -1124,6 +1219,449 @@ void main() {
     });
   });
 
+  group('a shared folder that is slow or never answers', () {
+    /// [count] saved words with a backup of the same.
+    Future<_Shared> saved(int count) async {
+      final text = await documentOf(count);
+      return _Shared()
+        ..data = text
+        ..backup = text;
+    }
+
+    /// Six words, the last of which reached only the backup.
+    Future<_Shared> ahead() async {
+      final storage = _Shared();
+      final store = await open(storage);
+      repo.lemmas.take(5).forEach(store.collect);
+      await store.flush();
+      now = now.add(const Duration(minutes: 1));
+      storage.brokenWords = true;
+      store.collect(repo.lemmas[7]);
+      await store.flush();
+      storage
+        ..brokenWords = false
+        ..log.clear();
+      now = now.add(const Duration(minutes: 1));
+      expect(wordsIn(storage.data), hasLength(5));
+      expect(wordsIn(storage.backup), hasLength(6));
+      return storage;
+    }
+
+    const slow = 'The backup folder does not answer. Use Export to save a copy.';
+
+    for (final (what, set, error) in <(String, void Function(_Shared), String?)>[
+      ('writing the backup', (s) => s.stuckFor('backup'), slow),
+      ('the first look at the backup', (s) => s.stuckFor('read'), slow),
+      ('the second read of the backup', (s) => s.takes['read'] = [Duration.zero, null], slow),
+      (
+        'setting the backup aside',
+        (s) => s
+          ..backup = 'nonsense'
+          ..stuckFor('aside'),
+        slow,
+      ),
+      // Nothing depends on this one.
+      ('the search for an earlier backup', (s) => s.stuckFor('earlier'), null),
+    ]) {
+      testWidgets('$what never comes back: the words are saved, and he is told', (tester) async {
+        final storage = await saved(3);
+        set(storage);
+        final before = storage.backup;
+        final store = await open(storage, autosave: true);
+        await tester.pump(const Duration(seconds: 10));
+        store.collect(repo.lemmas[10]);
+        await tester.pump(const Duration(minutes: 2));
+        expect(wordsIn(storage.data), hasLength(4));
+        expect(store.backup.value.error, error);
+        store.collect(repo.lemmas[11]);
+        await tester.pump(const Duration(minutes: 2));
+        expect(wordsIn(storage.data), hasLength(5));
+
+        // The app goes away, he tries again, and he imports a file.
+        store.updateSettings((s) => s.copyWith(lastSurah: 2));
+        var done = 0;
+        unawaited(store.flush().then((_) => done++));
+        unawaited(store.backupNow().then((_) => done++));
+        await tester.pump(const Duration(seconds: 4));
+        expect(done, 2);
+        expect(storage.settings, contains('"lastSurah":2'));
+        final file = await documentOf(8);
+        unawaited(applyBackup(store, PickedBackup(file, 8)).then((_) => done++));
+        await tester.pump(const Duration(seconds: 4));
+        expect(done, 3);
+        expect(wordsIn(storage.data), hasLength(10));
+        expect(store.saveFailed.value, isFalse);
+        expect(store.backup.value.error, error);
+        expect(storage.mostInFolder, lessThanOrEqualTo(1));
+        if (error != null) {
+          expect(storage.backup, before);
+        } else {
+          expect(wordsIn(storage.backup), hasLength(10));
+        }
+        store.dispose();
+      });
+    }
+
+    testWidgets('a slow write of the backup ends before the next one begins', (tester) async {
+      final storage = await saved(3);
+      storage.takes['backup'] = [const Duration(seconds: 60)];
+      final store = await open(storage, autosave: true);
+      store.collect(repo.lemmas[10]);
+      await tester.pump(const Duration(seconds: 35));
+      expect(store.backup.value.error, isNull);
+      store.collect(repo.lemmas[11]);
+      await tester.pump(const Duration(seconds: 20));
+      expect(store.backup.value.error, slow);
+      expect(wordsIn(storage.data), hasLength(5));
+      unawaited(store.backupNow());
+      await tester.pump(const Duration(minutes: 5));
+      expect(wordsIn(storage.backup), hasLength(5));
+      expect(store.backup.value.error, isNull);
+      expect(storage.mostInFolder, 1);
+      store.dispose();
+    });
+
+    testWidgets('a slow look at a backup that is complete changes nothing', (tester) async {
+      for (final seconds in [4, 15]) {
+        final storage = await saved(5);
+        storage.takes['read'] = [Duration(seconds: seconds), Duration(seconds: seconds)];
+        final store = await open(storage, autosave: true);
+        store.collect(repo.lemmas[9]);
+        await tester.pump(const Duration(seconds: 5));
+        expect(wordsIn(storage.data), hasLength(6), reason: 'the words do not wait longer');
+        await tester.pump(const Duration(minutes: 2));
+        expect(storage.kept, isEmpty);
+        expect(store.notice.value, isNull);
+        expect(store.backup.value.error, isNull);
+        expect(wordsIn(storage.backup), hasLength(6));
+        store.dispose();
+      }
+    });
+
+    testWidgets('a slow look still brings in what only the backup has', (tester) async {
+      for (final seconds in [4, 15]) {
+        now = DateTime(2026, 1, 1, 9);
+        final storage = await ahead();
+        storage.takes['read'] = [Duration(seconds: seconds), Duration(seconds: seconds)];
+        final store = await open(storage, autosave: true);
+        store
+          ..collect(repo.lemmas[20])
+          ..remove(repo.lemmas[2]);
+        await tester.pump(const Duration(minutes: 2));
+        expect(store.entries.map((e) => e.lemma),
+            unorderedEquals([for (final i in [0, 1, 3, 4, 7, 20]) repo.lemmas[i]]));
+        expect(wordsIn(storage.data), hasLength(6));
+        expect(wordsIn(storage.backup), hasLength(6));
+        expect(storage.kept, isEmpty);
+        expect(store.notice.value, isNull);
+        store.dispose();
+      }
+    });
+
+    testWidgets('a slow look at a newer backup of unknown origin: he is told', (tester) async {
+      final storage = await saved(5);
+      now = now.add(const Duration(minutes: 1));
+      final newer = storage.backup = await documentOf(8);
+      storage.takes['read'] = [const Duration(seconds: 4)];
+      final store = await open(storage, autosave: true);
+      store.collect(repo.lemmas[20]);
+      await tester.pump(const Duration(minutes: 2));
+      expect(storage.kept, {'mufradat-backup-2026-01-01.json': newer});
+      expect(store.notice.value!.toJson(),
+          {'from': 'primary', 'backupAt': 'mufradat-backup-2026-01-01.json'});
+      store.dispose();
+    });
+
+    testWidgets('killed before a slow look has ended: the next start tells him', (tester) async {
+      final storage = await ahead();
+      final newer = storage.backup;
+      storage.stuckFor('read');
+      final store = await open(storage, autosave: true);
+      store.collect(repo.lemmas[20]);
+      await tester.pump(const Duration(seconds: 10));
+      expect(wordsIn(storage.data), hasLength(6));
+      store.dispose();
+
+      // Once more, with other words again.
+      now = now.add(const Duration(minutes: 1));
+      final second = await open(storage, autosave: true);
+      second.collect(repo.lemmas[21]);
+      await tester.pump(const Duration(seconds: 10));
+      second.dispose();
+
+      storage.takes.clear();
+      now = now.add(const Duration(minutes: 1));
+      final next = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(next.collectedCount, 7);
+      expect(storage.kept.values, [newer]);
+      expect(next.notice.value!.backupAt, isNotNull);
+      next.dismissNotice();
+      next.collect(repo.lemmas[22]);
+      await tester.pump(const Duration(minutes: 2));
+      next.dispose();
+      final last = await open(storage, autosave: true);
+      await tester.pump(const Duration(minutes: 2));
+      expect(last.notice.value, isNull, reason: 'once');
+      expect(storage.kept, hasLength(1));
+      last.dispose();
+    });
+
+    test('a backup that cannot be read at first is looked at again', () async {
+      final storage = await ahead();
+      storage.badReads = 1;
+      final store = await open(storage);
+      await store.flush();
+      expect(store.collectedCount, 6);
+      expect(storage.kept, isEmpty);
+      expect(store.notice.value, isNull);
+      expect(wordsIn(storage.data), hasLength(6));
+    });
+
+    testWidgets('one that can no longer be read when it is due is kept', (tester) async {
+      final storage = await saved(3);
+      final before = storage.backup;
+      final store = await open(storage, autosave: true);
+      await tester.pump(const Duration(seconds: 5)); // the look, which finds nothing wrong
+      storage.badReads = 1;
+      store.collect(repo.lemmas[10]);
+      await tester.pump(const Duration(minutes: 1));
+      expect(storage.badReads, lessThan(1));
+      expect(storage.kept.values, [before]);
+      expect(store.notice.value!.backupUnread, isTrue);
+      expect(wordsIn(storage.backup), hasLength(4));
+      store.dispose();
+    });
+
+    test('one that still cannot be read is kept, and he is told that', () async {
+      final storage = await ahead();
+      final text = storage.backup;
+      storage.badReads = 9;
+      final store = await open(storage);
+      await store.flush();
+      expect(store.collectedCount, 5);
+      expect(storage.kept, {'mufradat-backup-2026-01-01.json': text});
+      expect(store.notice.value!.toJson(), {
+        'from': 'primary',
+        'backupAt': 'mufradat-backup-2026-01-01.json',
+        'backupUnread': true,
+      });
+      expect(wordsIn(storage.backup), hasLength(5));
+      storage.badReads = 0;
+      final again = await open(storage);
+      await again.flush();
+      expect(again.notice.value!.toJson(), store.notice.value!.toJson());
+      expect(storage.kept, hasLength(1));
+      // Importing it brings the word back, and answers the notice.
+      again.importJson(text!);
+      expect(again.collectedCount, 6);
+      expect(again.notice.value, isNull);
+    });
+
+    testWidgets('the app opens although the backup never answers', (tester) async {
+      // On a first run, and with a damaged save.
+      for (final data in [null, '{"app":"mufr']) {
+        final storage = _Shared()
+          ..data = data
+          ..stuckFor('read');
+        UserStore? store;
+        unawaited(open(storage, autosave: true).then((s) => store = s));
+        await tester.pump(const Duration(seconds: 8));
+        expect(store, isNull, reason: 'it may be the only copy of his words');
+        await tester.pump(const Duration(seconds: 7));
+        expect(store, isNotNull);
+        expect(store!.notice.value!.from, isNull);
+        store!.collect(amana);
+        await tester.pump(const Duration(minutes: 1));
+        expect(wordsIn(storage.data), {amana.key});
+        expect(store!.backup.value.error, slow);
+        expect(storage.kept.values, [?data]);
+        store!.dispose();
+      }
+    });
+
+    testWidgets('the only copy of the words comes late', (tester) async {
+      for (final (data, previous) in [
+        (null, null),
+        ('{"app":"mufr', await documentOf(2)),
+      ]) {
+        now = now.add(const Duration(minutes: 1));
+        final storage = _Shared()
+          ..data = data
+          ..previous = previous
+          ..backup = await documentOf(6)
+          ..takes['read'] = [const Duration(seconds: 40), const Duration(seconds: 9)];
+        now = now.add(const Duration(minutes: 1));
+        UserStore? store;
+        unawaited(open(storage, autosave: true).then((s) => store = s));
+        await tester.pump(const Duration(seconds: 15));
+        store!.collect(repo.lemmas[30]);
+        await tester.pump(const Duration(seconds: 5));
+        // They were not held up, but there is more to come.
+        expect(wordsIn(storage.data), hasLength(previous == null ? 1 : 3));
+        await tester.pump(const Duration(minutes: 2));
+        expect(store!.collectedCount, 7);
+        expect(wordsIn(storage.data), hasLength(7));
+        expect(wordsIn(storage.backup), hasLength(7));
+        expect(store!.notice.value!.from, DataCopy.backup);
+        expect(store!.notice.value!.backupAt, isNull);
+        expect(storage.kept, hasLength(data == null ? 0 : 1));
+        store!.dispose();
+      }
+    });
+
+    testWidgets('no backup after all: nothing is said to be wrong', (tester) async {
+      final storage = _Shared()..takes['read'] = [const Duration(seconds: 40)];
+      UserStore? store;
+      unawaited(open(storage, autosave: true).then((s) => store = s));
+      await tester.pump(const Duration(milliseconds: 12500));
+      expect(store!.notice.value!.toJson(), {'from': null, 'backupUnread': true});
+      await tester.pump(const Duration(seconds: 5));
+      expect(store!.notice.value, isNull);
+      expect(jsonDecode(storage.settings!)['notice'], isNull);
+      await tester.pump(const Duration(seconds: 40));
+      store!.dispose();
+    });
+  });
+
+  group('files of earlier builds', () {
+    // Written by the code of these builds: the last save, its backup, and the
+    // backup after two more changes that the save did not get.
+    for (final (build, savedAt, backupAt, save, ahead, settings) in [
+      ('1.0.0+2', 1797753900087, 1797753900090, _save2, _ahead2, _settings2),
+      ('1.0.0+3', 1797753900084, 1797753900084, _save3, _ahead3, _settings3),
+    ]) {
+      late Directory root, documents, public;
+      late File primary, backup;
+      setUp(() {
+        now = DateTime(2026, 12, 26);
+        root = Directory.systemTemp.createTempSync('mufradat-builds');
+        documents = Directory('${root.path}/app')..createSync();
+        public = Directory('${root.path}/Documents/Mufradat')..createSync(recursive: true);
+        primary = File('${documents.path}/mufradat.json')..writeAsStringSync(save);
+        File('${documents.path}/mufradat-settings.json').writeAsStringSync(settings);
+        backup = File('${public.path}/mufradat-backup.json')
+          ..writeAsStringSync(save.replaceFirst('$savedAt', '$backupAt'));
+      });
+      tearDown(() => root.deleteSync(recursive: true));
+      Future<UserStore> start() =>
+          open(IoStorage(documents: documents, backupFolders: [public]));
+
+      test('$build: everything is there, and nothing is said to be wrong', () async {
+        final had = decode(save);
+        final store = await start();
+        void same() {
+          final now = decode(store.exportJson());
+          for (final key in ['words', 'rootNotes', 'familyNotes', 'lastSession']) {
+            expect(now[key], had[key], reason: key);
+          }
+          expect(now['settings'], {'arabicFont': 'madinah', ...had['settings'] as Map});
+          expect(store.notice.value, isNull);
+        }
+
+        same();
+        expect(store.collectedCount, 4);
+        expect(store.entryOf(amana)!.note, 'he "believed"\nأَمِنَ');
+        await store.flush();
+        same();
+        expect(public.listSync(), hasLength(1), reason: 'no backup is set aside');
+
+        store.collect(repo.lemmas[40]);
+        await store.flush();
+        for (final file in [primary, backup]) {
+          final words = decode(file.readAsStringSync())['words'] as Map;
+          expect(words, hasLength(6));
+          expect(words, containsPair('كلمة|ءءء', {'s': 'l', 'n': 'unknown'}));
+        }
+        final again = await start();
+        await again.flush();
+        expect(again.notice.value, isNull);
+        expect(public.listSync(), hasLength(1));
+      });
+
+      test('$build: a save that fell behind its backup', () async {
+        backup.writeAsStringSync(ahead);
+        final store = await start();
+        await store.flush();
+        final mumin = store.entryOf(repo.lemmaByKey('مُؤْمِن|أمن')!)!;
+        if (build == '1.0.0+2') {
+          // It does not say which save it comes after: kept, and he is told.
+          expect(mumin.note, isEmpty);
+          expect(File(store.notice.value!.backupAt!).readAsStringSync(), ahead);
+        } else {
+          expect(mumin.note, 'a believer');
+          expect(store.collectedCount, 3, reason: 'he removed one');
+          expect(store.notice.value, isNull);
+          expect(public.listSync(), hasLength(1));
+        }
+      });
+    }
+  });
+
+  group('notes on a word that both sides have', () {
+    /// A word whose note is [before] in the save, [there] in a backup that is
+    /// ahead of it, and [here] after a change in the next run.
+    Future<String> after(String before, {required String there, required String here}) async {
+      now = DateTime(2026, 1, 1, 9);
+      final storage = _Recorder();
+      final store = await open(storage);
+      store
+        ..collect(amana)
+        ..setNote(amana, before);
+      await store.flush();
+      now = now.add(const Duration(minutes: 1));
+      storage.brokenWords = true;
+      store
+        ..setFlag(amana, Flag.root, true)
+        ..setNote(amana, there);
+      await store.flush();
+      storage.brokenWords = false;
+      now = now.add(const Duration(minutes: 1));
+      final next = await open(storage);
+      next
+        ..setFlag(amana, Flag.meaning, true)
+        ..setNote(amana, here);
+      await next.flush();
+      expect(next.markOf(amana).meaning, isTrue, reason: 'the newer one is kept');
+      expect((await open(storage)).entryOf(amana)!.note, next.entryOf(amana)!.note);
+      return next.entryOf(amana)!.note;
+    }
+
+    test('the side that changed it is followed', () async {
+      expect(await after('', there: 'long note', here: ''), 'long note');
+      expect(await after('old', there: 'new', here: 'old'), 'new');
+      expect(await after('old and long', there: 'old', here: 'old and long'), 'old');
+      expect(await after('old', there: '', here: 'old'), '');
+      expect(await after('old', there: 'old', here: 'new'), 'new');
+      expect(await after('old', there: 'old', here: ''), '');
+    });
+
+    test('changed on both sides, both are kept, the newer first', () async {
+      expect(await after('old', there: 'theirs', here: 'mine'), 'mine\n\ntheirs');
+      expect(await after('old', there: '', here: 'mine'), 'mine');
+      expect(await after('', there: 'a book', here: 'a book, writing'), 'a book, writing');
+    });
+
+    test('an import joins notes that differ, once', () async {
+      final old = await open(MemoryStorage());
+      old
+        ..setNote(amana, 'from the old phone')
+        ..setNote(kitab, 'a book');
+      final file = old.exportJson();
+      now = now.add(const Duration(days: 1));
+      final store = await open(MemoryStorage());
+      store
+        ..setNote(amana, 'mine')
+        ..setFlag(kitab, Flag.meaning, true);
+      for (var time = 1; time <= 2; time++) {
+        store.importJson(file);
+        expect(store.entryOf(amana)!.note, 'mine\n\nfrom the old phone');
+        expect(store.entryOf(kitab)!.note, 'a book');
+        expect(store.markOf(kitab).meaning, isTrue);
+      }
+    });
+  });
+
   group('two browser tabs', () {
     late _Browser browser;
     setUp(() => browser = _Browser());
@@ -1303,6 +1841,122 @@ class _Recorder extends MemoryStorage {
   Future<String?> backupLocation() => location?.future ?? super.backupLocation();
 }
 
+/// The shared folder of a phone, where a call can take long or never return.
+class _Shared extends _Recorder {
+  /// How long the next calls take, by kind; null for a call that never comes
+  /// back. After those they answer at once.
+  final Map<String, List<Duration?>> takes = {};
+
+  /// The next reads of the backup that fail.
+  int badReads = 0;
+
+  /// The most calls that may change something there and were under way at the
+  /// same time.
+  int mostInFolder = 0;
+  int _inFolder = 0;
+
+  void stuckFor(String kind) => takes[kind] = List.filled(99, null, growable: true);
+
+  Future<T> _after<T>(String kind, Future<T> Function() call) async {
+    final writes = kind != 'read' && kind != 'earlier';
+    if (writes) mostInFolder = math.max(mostInFolder, ++_inFolder);
+    if (takes[kind] case final List<Duration?> next when next.isNotEmpty) {
+      final time = next.removeAt(0);
+      await (time == null ? Completer<void>().future : Future<void>.delayed(time));
+    }
+    if (writes) _inFolder--;
+    return call();
+  }
+
+  @override
+  Future<String?> read([DataCopy copy = DataCopy.primary]) => copy != DataCopy.backup
+      ? super.read(copy)
+      : _after('read', () => badReads-- > 0 ? throw Exception('no answer') : super.read(copy));
+
+  @override
+  Future<String?> setAside(DataCopy copy, String name) => copy != DataCopy.backup
+      ? super.setAside(copy, name)
+      : _after('aside', () => super.setAside(copy, name));
+
+  @override
+  Future<BackupResult?> writeBackup(String data) =>
+      _after('backup', () => super.writeBackup(data));
+
+  @override
+  Future<String?> earlierBackup() => _after('earlier', super.earlierBackup);
+}
+
+/// A shared folder in which nothing new can be made: the call never returns.
+class _StuckFolder implements Directory {
+  _StuckFolder(this.path);
+
+  @override
+  final String path;
+
+  @override
+  Future<Directory> create({bool recursive = false}) => Completer<Directory>().future;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// How writing a [_FullFile] ends.
+enum _HalfWay { fails, failsTwice, neverEnds }
+
+/// A file on a full disk: half of a new text is written, and then this
+/// happens.
+class _FullFile implements File {
+  _FullFile(this.file, this.end);
+
+  final File file;
+  final _HalfWay end;
+  final Completer<void> halfWay = Completer();
+
+  Future<File> _half(List<int> bytes) async {
+    await file.writeAsBytes(bytes.sublist(0, bytes.length ~/ 2));
+    if (!halfWay.isCompleted) halfWay.complete();
+    if (end == _HalfWay.neverEnds) await Completer<void>().future;
+    throw FileSystemException('full', path, const OSError('No space left on device', 28));
+  }
+
+  @override
+  String get path => file.path;
+  @override
+  Uri get uri => file.uri;
+  @override
+  Directory get parent => file.parent;
+  @override
+  Future<bool> exists() => file.exists();
+  @override
+  Future<int> length() => file.length();
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) => file.open(mode: mode);
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) => file.readAsString(encoding: encoding);
+  @override
+  Future<Uint8List> readAsBytes() => file.readAsBytes();
+  @override
+  Future<DateTime> lastModified() => file.lastModified();
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) => _half(encoding.encode(contents));
+  @override
+  Future<File> writeAsBytes(
+    List<int> bytes, {
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) => end == _HalfWay.failsTwice
+      ? _half(bytes)
+      : file.writeAsBytes(bytes, mode: mode, flush: flush);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// What the tabs of one browser share.
 class _Browser {
   String? words;
@@ -1355,3 +2009,77 @@ class _Tab extends MemoryStorage {
     return (base: base, text: text);
   }
 }
+
+// 1.0.0+2
+const _save2 =
+    r'{"app":"mufradat","schema":1,"savedAt":1797753900087,"words":{'
+    r'"كلمة|ءءء":{"s":"l","n":"unknown"},'
+    r'"آمَنَ|أمن":{"s":"l","r":1,"f":1,"m":0,"n":"he \"believed\"\nأَمِنَ","src":[2003002],'
+    r'"a":1797753600003,"u":1797753600024,"b":0,"d":1797753600003,"rv":0,"lp":0,"lr":0},'
+    r'"كِتاب|كتب":{"s":"r","r":1,"f":0,"m":1,"src":[2002002],"a":1797753600030,'
+    r'"u":1797753600033,"b":0,"d":1797753600030,"rv":0,"lp":0,"lr":0},'
+    r'"مُؤْمِن|أمن":{"s":"l","r":1,"f":0,"m":1,"src":[],"a":1797753600039,"u":1797753600054,'
+    r'"b":0,"d":1797754200051,"rv":2,"lp":1,"lr":1797753600051},'
+    r'"كَتَبَ|كتب":{"s":"l","r":0,"f":0,"m":0,"src":[2079003],"a":1797753900078,'
+    r'"u":1797753900081,"b":0,"d":1797753900078,"rv":0,"lp":0,"lr":0}},'
+    r'"rootNotes":{"أمن":"safety"},'
+    r'"familyNotes":{"4":"to cause","11":"plain"},'
+    r'"settings":{"theme":"dark","arabicScale":1.3,"showTranslation":false,"showGloss":true,'
+    r'"selfTest":false,"collectOnTap":false,"sessionLength":10,"lastSurah":18,"lastAyah":45},'
+    r'"lastSession":{"w":9,"r":7,"ro":9,"f":3,"fo":6,"m":8,"mo":9,"at":1798000000000}}';
+const _ahead2 =
+    r'{"app":"mufradat","schema":1,"savedAt":1797754200105,"words":{'
+    r'"كلمة|ءءء":{"s":"l","n":"unknown"},'
+    r'"آمَنَ|أمن":{"s":"l","r":1,"f":1,"m":0,"n":"he \"believed\"\nأَمِنَ","src":[2003002],'
+    r'"a":1797753600003,"u":1797753600024,"b":0,"d":1797753600003,"rv":0,"lp":0,"lr":0},'
+    r'"كِتاب|كتب":{"s":"r","r":1,"f":0,"m":1,"src":[2002002],"a":1797753600030,'
+    r'"u":1797753600033,"b":0,"d":1797753600030,"rv":0,"lp":0,"lr":0},'
+    r'"مُؤْمِن|أمن":{"s":"l","r":1,"f":0,"m":1,"n":"a believer","src":[],"a":1797753600039,'
+    r'"u":1797754200096,"b":0,"d":1797754200051,"rv":2,"lp":1,"lr":1797753600051}},'
+    r'"rootNotes":{"أمن":"safety"},'
+    r'"familyNotes":{"4":"to cause","11":"plain"},'
+    r'"settings":{"theme":"dark","arabicScale":1.3,"showTranslation":false,"showGloss":true,'
+    r'"selfTest":false,"collectOnTap":false,"sessionLength":10,"lastSurah":18,"lastAyah":45},'
+    r'"lastSession":{"w":9,"r":7,"ro":9,"f":3,"fo":6,"m":8,"mo":9,"at":1798000000000}}';
+const _settings2 =
+    r'{"app":"mufradat","savedAt":1797753600072,"settings":{"theme":"dark","arabicScale":1.3,'
+    r'"showTranslation":false,"showGloss":true,"selfTest":false,"collectOnTap":false,'
+    r'"sessionLength":10,"lastSurah":18,"lastAyah":45}}';
+
+// 1.0.0+3
+const _save3 =
+    r'{"app":"mufradat","schema":1,"savedAt":1797753900084,"words":{'
+    r'"كلمة|ءءء":{"s":"l","n":"unknown"},'
+    r'"آمَنَ|أمن":{"s":"l","r":1,"f":1,"m":0,"n":"he \"believed\"\nأَمِنَ","src":[2003002],'
+    r'"a":1797753600003,"u":1797753600024,"b":0,"d":1797753600003,"rv":0,"lp":0,"lr":0},'
+    r'"كِتاب|كتب":{"s":"r","r":1,"f":0,"m":1,"src":[2002002],"a":1797753600030,'
+    r'"u":1797753600033,"b":0,"d":1797753600030,"rv":0,"lp":0,"lr":0},'
+    r'"مُؤْمِن|أمن":{"s":"l","r":1,"f":0,"m":1,"src":[],"a":1797753600039,"u":1797753600054,'
+    r'"b":0,"d":1797754200051,"rv":2,"lp":1,"lr":1797753600051},'
+    r'"كَتَبَ|كتب":{"s":"l","r":0,"f":0,"m":0,"src":[2079003],"a":1797753900075,'
+    r'"u":1797753900078,"b":0,"d":1797753900075,"rv":0,"lp":0,"lr":0}},'
+    r'"rootNotes":{"أمن":"safety"},'
+    r'"familyNotes":{"4":"to cause","11":"plain"},'
+    r'"settings":{"theme":"dark","arabicScale":1.3,"arabicFont":"madinah",'
+    r'"showTranslation":false,"showGloss":true,"selfTest":false,"collectOnTap":false,'
+    r'"sessionLength":10,"lastSurah":18,"lastAyah":45},'
+    r'"lastSession":{"w":9,"r":7,"ro":9,"f":3,"fo":6,"m":8,"mo":9,"at":1798000000000}}';
+const _ahead3 =
+    r'{"app":"mufradat","schema":1,"savedAt":1797754200096,"after":1797753900084,"words":{'
+    r'"كلمة|ءءء":{"s":"l","n":"unknown"},'
+    r'"آمَنَ|أمن":{"s":"l","r":1,"f":1,"m":0,"n":"he \"believed\"\nأَمِنَ","src":[2003002],'
+    r'"a":1797753600003,"u":1797753600024,"b":0,"d":1797753600003,"rv":0,"lp":0,"lr":0},'
+    r'"كِتاب|كتب":{"s":"r","r":1,"f":0,"m":1,"src":[2002002],"a":1797753600030,'
+    r'"u":1797753600033,"b":0,"d":1797753600030,"rv":0,"lp":0,"lr":0},'
+    r'"مُؤْمِن|أمن":{"s":"l","r":1,"f":0,"m":1,"n":"a believer","src":[],"a":1797753600039,'
+    r'"u":1797754200090,"b":0,"d":1797754200051,"rv":2,"lp":1,"lr":1797753600051}},'
+    r'"rootNotes":{"أمن":"safety"},'
+    r'"familyNotes":{"4":"to cause","11":"plain"},'
+    r'"settings":{"theme":"dark","arabicScale":1.3,"arabicFont":"madinah",'
+    r'"showTranslation":false,"showGloss":true,"selfTest":false,"collectOnTap":false,'
+    r'"sessionLength":10,"lastSurah":18,"lastAyah":45},'
+    r'"lastSession":{"w":9,"r":7,"ro":9,"f":3,"fo":6,"m":8,"mo":9,"at":1798000000000}}';
+const _settings3 =
+    r'{"app":"mufradat","savedAt":1797753600072,"settings":{"theme":"dark","arabicScale":1.3,'
+    r'"arabicFont":"madinah","showTranslation":false,"showGloss":true,"selfTest":false,'
+    r'"collectOnTap":false,"sessionLength":10,"lastSurah":18,"lastAyah":45}}';

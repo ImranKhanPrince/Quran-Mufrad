@@ -361,6 +361,15 @@ class BackupStatus {
 
   /// A problem the user should know about, or null.
   final String? error;
+
+  BackupStatus _with({String? path, required bool written, required String? error}) =>
+      BackupStatus(
+        supported: supported,
+        path: path ?? this.path,
+        written: written,
+        savedAt: savedAt,
+        error: error,
+      );
 }
 
 /// The user's words, notes and settings, with autosave.
@@ -371,8 +380,10 @@ class BackupStatus {
 ///
 /// The words document holds everything and is written when words or notes
 /// change. The settings, with the reading place, also have a small document
-/// of their own, so that reading on never rewrites the words. All writes run
-/// one after another; see [_write].
+/// of their own, so that reading on never rewrites the words. These writes run
+/// one after another; see [_write]. What is done in the shared folder of the
+/// backup runs beside them, see [_share]: a call there can take long or never
+/// come back, and must not keep the words from being saved.
 class UserStore {
   UserStore._(this.repo, this._storage, this._clock, this._autosave);
 
@@ -386,8 +397,17 @@ class UserStore {
   /// Until the backup is looked at: the first screen comes first.
   static const Duration _lookDelay = Duration(seconds: 1);
 
-  /// The longest that saving the words waits for a look at the backup.
+  /// The longest that saving the words waits for the first look at the backup.
   static const Duration _lookTimeout = Duration(seconds: 3);
+
+  /// When something in the shared folder takes too long: Settings says so, and
+  /// what the backup does not depend on is given up.
+  static const Duration _slowAfter = Duration(seconds: 10);
+  static const String _slowError =
+      'The backup folder does not answer. Use Export to save a copy.';
+
+  /// The longest that [flush] waits for the backup.
+  static const Duration _flushTimeout = Duration(seconds: 3);
 
   final QuranRepo repo;
   final Storage _storage;
@@ -447,7 +467,8 @@ class UserStore {
       _replaceWords(content);
       _loaded = content;
       _loadedAt = _savedAt = content.savedAt;
-      if (!saved.recovered) _primaryAt = content.savedAt;
+      _unseen = content.unseen ?? content.savedAt;
+      if (!saved.recovered) _startedAt = _primaryAt = content.savedAt;
       _settings.value = _sane(content.settings);
       if (content.damaged > 0) {
         damaged = true;
@@ -465,8 +486,9 @@ class UserStore {
     }
     _notice.value = notice;
     _wordsAtStart = _wordCount;
-    // It may still have what is damaged or missing here.
-    _keepBackup = damaged || saved.backupDamaged;
+    // It may still have what is damaged here.
+    _keepBackup = damaged;
+    _backupMissed = saved.backupUnread;
 
     // Put things right on disk soon.
     if (saved.recovered || damaged) _scheduleSave();
@@ -477,8 +499,8 @@ class UserStore {
     if (_autosave) {
       _lookTimer = Timer(_lookDelay, () {
         _lookTimer = null;
-        _lookDue = !_looked;
-        _write();
+        _lookDue = true;
+        _share();
       });
     }
     _elsewhere = _storage.changedElsewhere.listen(_onChangedElsewhere);
@@ -495,8 +517,13 @@ class UserStore {
     } catch (_) {
       status = const BackupStatus(supported: false);
     }
-    // A backup written in the meantime knows better.
-    if (identical(_backup.value, before)) _backup.value = status;
+    final now = _backup.value;
+    if (identical(now, before)) {
+      _backup.value = status;
+    } else if (now.supported && now.path == null) {
+      // What was found out about the backup in the meantime is newer.
+      _backup.value = now._with(path: status.path, written: now.written, error: now.error);
+    }
   }
 
   /// [settings] with a reading place that exists.
@@ -829,6 +856,8 @@ class UserStore {
   Timer? _backupTimer;
   Timer? _retryTimer;
   Timer? _lookTimer;
+  Timer? _slowTimer;
+  bool _disposed = false;
   StreamSubscription<ChangedElsewhere>? _elsewhere;
 
   // Changed since the last successful write.
@@ -847,12 +876,17 @@ class UserStore {
   // To be written by the run of [_write] that is going on or about to start.
   bool _wordsDue = false;
   bool _settingsDue = false;
-  bool _backupDue = false;
+
+  // The same for [_share].
   bool _lookDue = false;
+  bool _backupDue = false;
   bool _earlierDue = false;
 
   /// Completes when the writes that are running have finished.
   Completer<void>? _writing;
+
+  /// Completes when nothing is done in the shared folder any more.
+  Completer<void>? _sharing;
 
   /// The `savedAt` of the words as they are, unless [_savedAtStale].
   int _savedAt = 0;
@@ -862,19 +896,37 @@ class UserStore {
   /// there is none that can be read.
   int? _primaryAt;
 
-  /// What the store started from, until the backup has been looked at.
+  /// [_primaryAt] at the start.
+  int? _startedAt;
+
+  /// What the store started from, until the backup has been seen.
   _Content? _loaded;
   int _loadedAt = 0;
 
-  /// See [_lookAtBackup].
+  /// The `savedAt` of the last save whose words came from a start that saw the
+  /// backup. A backup that is newer than this may have changes that no save
+  /// has, even if the save at hand is newer still.
+  int _unseen = 0;
+
+  /// The start wanted to read the backup and could not: it would have been
+  /// taken if it is newer than what the store started from.
+  bool _backupMissed = false;
+
+  /// The first look at the backup has begun, and completes this when it is
+  /// over, whether or not the backup could be read. See [_lookAtBackup].
   bool _looked = false;
+  final Completer<void> _firstLook = Completer();
+  bool _waitedForLook = false;
+
+  /// The backup, if there is one, has been read and decided about.
+  bool _seen = false;
   bool _backupThere = false;
 
   int _wordsAtStart = 0;
   bool _backupChecked = false;
 
-  /// The backup must be set aside before the next one is written, and
-  /// [_backupHasMore] if the user must hear of it.
+  /// The backup must be set aside before the next one is written, as it must
+  /// if it was not [_seen]; with [_backupHasMore] the user must hear of it.
   bool _keepBackup = false;
   bool _backupHasMore = false;
 
@@ -885,11 +937,13 @@ class UserStore {
 
   int get _wordCount => _entries.length + _orphans.length;
 
+  bool get _timed => _autosave && !_disposed;
+
   void _scheduleSave() {
     _wordsDirty = true;
     _savedAtStale = true;
     _scheduleBackup();
-    if (!_autosave) return;
+    if (!_timed) return;
     _saveTimer ??= Timer(_saveDelay, () async {
       _saveTimer = null;
       await _encodeAhead();
@@ -900,17 +954,17 @@ class UserStore {
 
   void _scheduleBackup() {
     _backupDirty = true;
-    if (!_autosave) return;
+    if (!_timed) return;
     _backupTimer ??= Timer(_backupDelay, () {
       _backupTimer = null;
       _backupDue = true;
-      _write();
+      _share();
     });
   }
 
   void _scheduleSettings() {
     _settingsDirty = true;
-    if (!_autosave) return;
+    if (!_timed) return;
     _settingsTimer ??= Timer(_settingsDelay, () {
       _settingsTimer = null;
       _settingsDue = true;
@@ -926,12 +980,16 @@ class UserStore {
   }
 
   /// Writes any pending changes now (call when the app goes to background).
-  /// Completes when everything is written, also what another call began.
-  Future<void> flush() {
+  /// Completes when everything is written, also what another call began. It
+  /// waits for the words and the settings, and for the backup only so long.
+  Future<void> flush() async {
     _cancelTimers();
     _wordsDue = _settingsDue = _backupDue = true;
-    _lookDue = !_looked;
-    return _write();
+    await _write();
+    await _share().timeout(_flushTimeout, onTimeout: () {});
+    // The backup may have brought in words, or left something to tell.
+    _wordsDue = _settingsDue = true;
+    await _write();
   }
 
   /// Saves pending changes and writes the backup file now, whether or not
@@ -942,34 +1000,27 @@ class UserStore {
     return flush();
   }
 
-  /// Runs everything that is due, one write after the other: the words, which
-  /// matter most, then the settings, then the backup. Whatever falls due
-  /// meanwhile is done by the same run, with the state of that moment, so the
-  /// last state always wins.
+  /// Writes the words and the settings if they are due, one after the other,
+  /// the words, which matter most, first. Whatever falls due meanwhile is done
+  /// by the same run, with the state of that moment, so the last state always
+  /// wins.
   ///
   /// Before the words are written for the first time, the backup is looked
   /// at: it may have changes that they lack, and would seem to be the older
-  /// one from then on.
+  /// one from then on. But they do not wait for that longer than
+  /// [_lookTimeout].
   Future<void> _write() async {
     if (_writing case final running?) return running.future;
     final done = _writing = Completer<void>();
     try {
-      while (_lookDue || _wordsDue || _settingsDue || _backupDue || _earlierDue) {
-        if (!_looked && (_lookDue || _wordsDue || _backupDue)) {
-          _lookDue = false;
-          await _lookAtBackup();
-        } else if (_wordsDue) {
+      while (_wordsDue || _settingsDue) {
+        if (_wordsDue) {
+          if (!_waitedForLook) await _waitForLook();
           _wordsDue = false;
           await _saveWords();
-        } else if (_settingsDue) {
+        } else {
           _settingsDue = false;
           await _saveSettings();
-        } else if (_backupDue) {
-          _backupDue = false;
-          await _saveBackup();
-        } else {
-          _lookDue = _earlierDue = false;
-          await _findEarlierBackup();
         }
       }
     } finally {
@@ -978,12 +1029,66 @@ class UserStore {
     }
   }
 
+  Future<void> _waitForLook() async {
+    _waitedForLook = true;
+    _lookDue = true;
+    unawaited(_share());
+    await _firstLook.future.timeout(_lookTimeout, onTimeout: () {
+      debugPrint('Mufradat: the words are saved before the backup has been seen');
+    });
+  }
+
+  /// Does everything there is to do in the shared folder, one thing after the
+  /// other: the first look at the backup before all else, then writing it, and
+  /// the search for one of an earlier install. Only one write can ever be
+  /// under way, so none can end after a newer one and take its place.
+  Future<void> _share() async {
+    if (_sharing case final running?) return running.future;
+    final done = _sharing = Completer<void>();
+    try {
+      while (_lookDue || _backupDue || _earlierDue) {
+        if (!_looked && (_lookDue || _backupDue)) {
+          await _watched(_lookAtBackup);
+        } else if (_backupDue) {
+          _backupDue = false;
+          await _watched(_saveBackup);
+        } else {
+          if (_earlierDue) await _findEarlierBackup();
+          _earlierDue = false;
+        }
+        _lookDue = false;
+      }
+    } finally {
+      _sharing = null;
+      done.complete();
+    }
+  }
+
+  /// Tells Settings while [step] takes too long.
+  Future<void> _watched(Future<void> Function() step) async {
+    String? before;
+    _slowTimer = Timer(_slowAfter, () {
+      final status = _backup.value;
+      before = status.error;
+      _backup.value = status._with(written: status.written, error: _slowError);
+    });
+    try {
+      await step();
+    } finally {
+      _slowTimer?.cancel();
+      final status = _backup.value;
+      if (status.error == _slowError) {
+        _backup.value = status._with(written: status.written, error: before);
+      }
+    }
+  }
+
   Future<void> _saveWords() async {
     try {
       await _takeChanged();
       if (!_wordsDirty) return;
       _wordsDirty = false;
-      final document = _document();
+      final document = _document(unseen: _seen && !_backupHasMore ? null : _unseen);
       final savedAt = _savedAt;
       await _storage.write(document);
       _primaryAt = savedAt;
@@ -1023,7 +1128,7 @@ class UserStore {
     if (!_saveFailed.value) {
       _retryTimer?.cancel();
       _retryTimer = null;
-    } else if (_autosave) {
+    } else if (_timed) {
       _retryTimer ??= Timer(_retryDelay, () {
         _retryTimer = null;
         _wordsDue = _settingsDue = true;
@@ -1034,12 +1139,18 @@ class UserStore {
 
   Future<void> _saveBackup() async {
     if (!_backupDirty) return;
+    // It could not be read the first time. Now the words do not wait for it.
+    if (!_seen) await _readBackup();
     // Never replace a backup with nothing: an empty store right after a
     // reinstall must not wipe the file the user wants to restore from.
     if (isEmpty) return;
     _backupDirty = false;
     try {
       await _keepNeededBackup();
+      // Whether they could be saved is part of the document.
+      while (_writing != null) {
+        await _writing!.future;
+      }
       final r = await _storage.writeBackup(_document(after: _wordsDirty ? _primaryAt : null));
       if (r == null) {
         _backup.value = const BackupStatus(supported: false);
@@ -1053,10 +1164,8 @@ class UserStore {
     } catch (e) {
       debugPrint('Mufradat: backup failed: $e');
       _backupDirty = true;
-      _backup.value = BackupStatus(
-        path: _backup.value.path,
-        written: _backup.value.written,
-        savedAt: _backup.value.savedAt,
+      _backup.value = _backup.value._with(
+        written: _backupThere,
         error: 'The backup file could not be written. Use Export to save a copy.',
       );
     }
@@ -1064,52 +1173,81 @@ class UserStore {
 
   /// Looks at the backup once in every run, before anything is written there
   /// and before the words are saved, but after the start, which does not wait
-  /// for it.
-  ///
-  /// If the backup follows the very save the store started from ([_primaryAt],
-  /// see [_document]), the changes it has are put together with those made
-  /// since. One that is newer for no known reason might bring back words that
-  /// the user has removed: it is kept, and he is told. One that is missing or
-  /// out of date is written again.
+  /// for it. One that is missing, out of date or could not be read is written
+  /// again a little later; what could not be read is looked at once more then.
   Future<void> _lookAtBackup() async {
     _looked = true;
-    final loaded = _loaded;
-    _loaded = null;
-    try {
-      final text = await _storage.read(DataCopy.backup).timeout(_lookTimeout);
-      if (text != null) _backupThere = _isUpToDate(text, loaded);
-    } catch (e) {
-      debugPrint('Mufradat: the backup is unreadable: $e');
-      _keepBackup = true;
-    }
+    await _readBackup(limit: _slowAfter);
+    _firstLook.complete();
     _earlierDue = true;
     final status = _backup.value;
-    if (!_backupThere) {
-      if (status.supported && !isEmpty) _scheduleBackup();
-    } else if (status.path != null) {
-      _backup.value = BackupStatus(path: status.path, written: true);
+    if (_backupThere) {
+      if (status.path != null) _backup.value = status._with(written: true, error: status.error);
+    } else if (status.supported && !(_seen && isEmpty)) {
+      _scheduleBackup();
+    }
+  }
+
+  /// Reads the backup and decides about it, however long after the start that
+  /// is. It is not [_seen] if that fails or takes longer than [limit].
+  Future<void> _readBackup({Duration? limit}) async {
+    try {
+      final reading = _storage.read(DataCopy.backup);
+      final text = await (limit == null ? reading : reading.timeout(limit));
+      if (text != null) {
+        _backupThere = _isUpToDate(text);
+      } else if (_notice.value case RecoveryNotice(from: null, backupUnread: true)) {
+        dismissNotice(); // there is none, so nothing was wrong at the start
+      }
+      _seen = true;
+      _loaded = null;
+    } catch (e) {
+      debugPrint('Mufradat: the backup is unreadable: $e');
     }
   }
 
   /// Whether the backup with this [text] needs no writing; takes over what it
   /// has. Throws [FormatException] if it is damaged.
-  bool _isUpToDate(String text, _Content? loaded) {
+  ///
+  /// If the backup follows the very save the store started from ([_startedAt],
+  /// see [_document]), the changes it has are put together with those made
+  /// since. So they are if the start would have taken it, had it been readable
+  /// in time. One that is newer for no known reason might bring back words that
+  /// the user has removed: it is kept, and he is told.
+  bool _isUpToDate(String text) {
     // Nearly always: the two are written with the same words.
     if (savedAtOf(text) == _loadedAt) return true;
     final backup = _Content.of(repo, decodeDocument(text));
-    if (loaded != null && backup.after != null && backup.after == _primaryAt) {
-      _merge(backup, base: loaded);
+    final loaded = _loaded;
+    final follows = loaded != null && backup.after != null && backup.after == _startedAt;
+    final missed = _backupMissed && (loaded == null || backup.savedAt > _loadedAt);
+    if (follows || missed) {
+      _merge(backup, base: loaded ?? _Content());
       _takeSession(backup);
       _refresh();
       _scheduleSave();
+      if (_notice.value case final notice? when missed) {
+        _tell(RecoveryNotice(
+          from: DataCopy.backup,
+          keptAt: notice.keptAt,
+          records: backup.damaged,
+        ));
+      }
       return true;
     }
-    if (backup.savedAt < _loadedAt) return false;
-    if (backup.hasMoreThan(loaded ?? _Content())) {
-      _keepBackup = _backupHasMore = true;
+    if (backup.savedAt < _loadedAt && backup.savedAt <= _unseen) return false;
+    final start = loaded ?? _Content();
+    if (backup.hasMoreThan(start)) {
+      _backupHasMore = true;
       return false;
     }
-    return !(loaded ?? _Content()).hasMoreThan(backup);
+    return backup.savedAt >= _loadedAt && !start.hasMoreThan(backup);
+  }
+
+  void _tell(RecoveryNotice notice) {
+    _notice.value = notice;
+    _noticeChanged = _settingsDirty = _settingsDue = true;
+    _write();
   }
 
   static final _record = RegExp(r'"src"\s*:');
@@ -1117,27 +1255,34 @@ class UserStore {
   /// Before the first backup of a run (and the first after everything was
   /// replaced): keeps the file there under a dated name, instead of
   /// overwriting it, if it may have something that is missing here. That is
-  /// known from the start, or the file holds clearly more words than this
-  /// store has known, so that something was lost on the way here.
+  /// known from the start, or it still cannot be read, or it holds clearly more
+  /// words than this store has known, so that something was lost on the way
+  /// here.
   Future<void> _keepNeededBackup() async {
     if (_backupChecked) return;
-    if (_keepBackup || await _isBackupFuller()) {
+    var unread = !_seen;
+    var keep = unread || _keepBackup || _backupHasMore;
+    if (!keep) {
+      final had = await _wordsInBackup();
+      final known = math.max(_wordCount, _wordsAtStart);
+      unread = had == null;
+      keep = had == null || (had - known >= 2 && known < had * 0.9);
+    }
+    if (keep) {
       final path =
           await _storage.setAside(DataCopy.backup, 'mufradat-backup-${dayStamp(_clock())}');
-      if (path != null && (_backupHasMore || _notice.value != null)) {
-        _notice.value =
-            (_notice.value ?? const RecoveryNotice(from: DataCopy.primary)).withBackupAt(path);
-        _noticeChanged = _settingsDirty = _settingsDue = true;
+      if (path != null) {
+        final notice = _notice.value;
+        if (notice != null && !(notice.from == DataCopy.primary && notice.records == 0)) {
+          _tell(notice.withBackupAt(path));
+        } else if (notice != null || unread || _backupHasMore) {
+          _tell(RecoveryNotice(from: DataCopy.primary, backupAt: path, backupUnread: unread));
+        }
       }
-      _keepBackup = _backupHasMore = false;
+      _seen = true;
+      _keepBackup = _backupHasMore = _backupThere = false;
     }
     _backupChecked = true;
-  }
-
-  Future<bool> _isBackupFuller() async {
-    final had = await _wordsInBackup();
-    final known = math.max(_wordCount, _wordsAtStart);
-    return had == null || (had - known >= 2 && known < had * 0.9);
   }
 
   /// The words in the backup file, counted in its text by a field that every
@@ -1153,11 +1298,12 @@ class UserStore {
 
   Future<void> _findEarlierBackup() async {
     try {
-      final path = await _storage.earlierBackup();
+      final path = await _storage.earlierBackup().timeout(_slowAfter);
       if (path == null || path == _earlierDone) return;
       if (_imported) {
         _earlierDone = path;
         _settingsDirty = _settingsDue = true;
+        unawaited(_write());
       } else {
         _earlierBackup.value = path;
       }
@@ -1240,7 +1386,9 @@ class UserStore {
 
   /// Stops the autosave timers. Pending changes are not written.
   void dispose() {
+    _disposed = true;
     _cancelTimers();
+    _slowTimer?.cancel();
     _elsewhere?.cancel();
   }
 
@@ -1257,8 +1405,8 @@ class UserStore {
   /// Loads a document made by [exportJson] (or an autosaved backup).
   ///
   /// With [merge], words are combined and the more recently changed copy of
-  /// each wins; where both sides have a different note on a root or a family,
-  /// both texts are kept. Without it, the current data is replaced. Returns
+  /// each wins; where both sides have a different note, both texts are kept.
+  /// Without it, the current data is replaced. Returns
   /// how many words the document held. Throws [FormatException], and changes
   /// nothing, if it is not ours or holds a damaged record.
   int importJson(String text, {bool merge = true}) {
@@ -1276,6 +1424,7 @@ class UserStore {
       // Replacing everything by mistake should not cost the backup as well.
       _wordsAtStart = 0;
       _backupChecked = false;
+      _backupMissed = false;
       _loaded = null;
     }
     _refresh();
@@ -1315,9 +1464,12 @@ class UserStore {
 
   /// The same document as [exportJson] without line breaks, put together from
   /// records that are encoded already. A backup of changes that are not in the
-  /// app's own copy names the one they come [after] by its `savedAt`.
-  String _document({int? after}) {
-    final head = jsonEncode({..._head(), 'after': ?after});
+  /// app's own copy names the one they come [after] by its `savedAt`. A save
+  /// that was made before the backup could be read, or while it still has more,
+  /// says since when it is [unseen]: if the app is killed now, the next start
+  /// must not take the backup for an old one.
+  String _document({int? after, int? unseen}) {
+    final head = jsonEncode({..._head(), 'after': ?after, 'unseen': ?unseen});
     final rest = jsonEncode(_rest());
     final out = StringBuffer(head.substring(0, head.length - 1))..write(',"words":{');
     var separator = '';
@@ -1397,17 +1549,25 @@ class UserStore {
   /// Puts [theirs] and the present words and notes together. [base] is what
   /// both sides started from: what only one side has changed or removed since
   /// is taken from that side. Where both have changed a word, the newer one
-  /// wins; where both have changed a note, both texts are kept.
+  /// wins, but not for the note on it: that is taken from the side that has
+  /// changed it. Where both have changed a note, both texts are kept.
   void _merge(_Content theirs, {required _Content base}) {
     _mergeMap(
       mine: _entries,
       theirs: theirs.entries,
       base: base.entries,
       same: (a, b) => _encode(a) == _encode(b),
-      both: (mine, their) => their.updatedAt >= mine.updatedAt ? their : mine,
+      both: (mine, their, base) {
+        final (newer, older) = their.updatedAt >= mine.updatedAt ? (their, mine) : (mine, their);
+        final before = base?.note ?? '';
+        if (older.note == newer.note || older.note == before) return newer;
+        return newer._copy(
+          note: newer.note == before ? older.note : _joinNotes(newer.note, older.note),
+        );
+      },
     );
     final theirsFirst = theirs.savedAt > _changedAt;
-    String join(String mine, String their) =>
+    String join(String mine, String their, String? base) =>
         theirsFirst ? _joinNotes(their, mine) : _joinNotes(mine, their);
     bool same(String a, String b) => a == b;
     _mergeMap(
@@ -1439,7 +1599,7 @@ class UserStore {
     required Map<K, V> theirs,
     required Map<K, V> base,
     required bool Function(V, V) same,
-    required V Function(V mine, V their) both,
+    required V Function(V mine, V their, V? base) both,
   }) {
     bool equal(V? a, V? b) => a == null || b == null ? a == null && b == null : same(a, b);
     for (final key in {...mine.keys, ...theirs.keys}) {
@@ -1449,7 +1609,7 @@ class UserStore {
       if (m == null || equal(m, base[key])) {
         t == null ? mine.remove(key) : mine[key] = t;
       } else if (t != null) {
-        mine[key] = both(m, t);
+        mine[key] = both(m, t, base[key]);
       }
     }
   }
@@ -1591,7 +1751,8 @@ class _Content {
       ..settings = Settings._fromJson(document['settings'])
       ..lastSession = SessionStats._fromJson(document['lastSession'])
       ..savedAt = savedAtIn(document)
-      ..after = _as(document['after']);
+      ..after = _as(document['after'])
+      ..unseen = _as(document['unseen']);
     return content;
   }
 
@@ -1606,6 +1767,9 @@ class _Content {
 
   /// In a backup: the `savedAt` of the save its last changes did not reach.
   int? after;
+
+  /// In a save: see [UserStore._document].
+  int? unseen;
 
   /// The words in the document, unknown and damaged ones included.
   int count = 0;

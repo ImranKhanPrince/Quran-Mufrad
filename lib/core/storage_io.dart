@@ -48,9 +48,9 @@ class IoStorage implements Storage {
   /// was to be seen: Android may hide the files of an earlier install.
   File? _hidden;
 
-  /// Set while the primary copy is known to be damaged and still in place: it
-  /// must not become the previous copy.
-  bool _primaryDamaged = false;
+  /// Private copies that are known to be damaged and still in place, with the
+  /// names they are to get: no write may touch them before that.
+  final Map<DataCopy, String> _damaged = {};
 
   Future<File> _file(String name) async {
     final dir = _documents ??= await getApplicationDocumentsDirectory();
@@ -76,11 +76,18 @@ class IoStorage implements Storage {
   Future<void> write(String data) async {
     final file = await _file(_fileName);
     final tmp = await _writeTemporary(file, data);
-    if (!_primaryDamaged && await file.exists()) {
+    if (_damaged[DataCopy.previous] case final name?) {
+      try {
+        await setAside(DataCopy.previous, name);
+      } on FileSystemException {
+        // It stays where it is, and gets no newer copy in its place.
+      }
+    }
+    if (_damaged[DataCopy.primary] case final name?) await setAside(DataCopy.primary, name);
+    if (!_damaged.containsKey(DataCopy.previous) && await file.exists()) {
       await file.copy((await _previousFile()).path);
     }
     await tmp.rename(file.path);
-    _primaryDamaged = false;
   }
 
   @override
@@ -102,30 +109,57 @@ class IoStorage implements Storage {
 
   @override
   Future<String?> setAside(DataCopy copy, String name) async {
-    if (copy == DataCopy.primary) _primaryDamaged = true;
+    if (copy != DataCopy.backup) _damaged[copy] = name;
     final file = switch (copy) {
       DataCopy.primary => await _file(_fileName),
       DataCopy.previous => await _previousFile(),
       DataCopy.backup => await _ownBackup(),
     };
-    if (file == null || !await file.exists()) return null;
-    if (await file.length() == 0) {
-      await file.delete();
-      return null;
-    }
-    // Best where the user can reach it. A copy, since the folder may be on
-    // another volume; the original goes only once the copy is there.
-    for (final folder in copy == DataCopy.backup ? const <Directory>[] : await _folders()) {
-      try {
-        await folder.create(recursive: true);
-        final kept = await file.copy((await _freeName(folder, name)).path);
+    String? kept;
+    if (file != null && await file.exists()) {
+      if (await file.length() == 0) {
         await file.delete();
-        return kept.path;
-      } on FileSystemException {
-        continue; // this folder is off limits, or full; try the next one
+      } else {
+        kept = (await file.rename((await _freeName(file.parent, name)).path)).path;
       }
     }
-    return (await file.rename((await _freeName(file.parent, name)).path)).path;
+    _damaged.remove(copy);
+    return kept;
+  }
+
+  /// A copy, since the folder may be on another volume; the original goes only
+  /// once the copy is there. However late that is, it touches no other file.
+  @override
+  Future<String> makeReachable(String path) async {
+    final file = File(path);
+    final name = file.uri.pathSegments.last.replaceFirst(RegExp(r'\.json$'), '');
+    for (final folder in await _folders()) {
+      File? place;
+      try {
+        await folder.create(recursive: true);
+        place = await _claim(folder, name);
+        await file.copy(place.path);
+      } on FileSystemException {
+        if (place != null) await _tryDelete(place);
+        continue; // this folder is off limits, or full; try the next one
+      }
+      await _tryDelete(file);
+      return place.path;
+    }
+    return path;
+  }
+
+  /// Takes the first free name in [folder] with an empty file.
+  static Future<File> _claim(Directory folder, String name) async {
+    for (var n = 1;; n++) {
+      final file = File('${folder.path}/$name${n == 1 ? '' : '-$n'}.json');
+      if (await file.exists()) continue;
+      try {
+        return await file.create(exclusive: true);
+      } on PathExistsException {
+        continue; // Android may hide a file of an earlier install
+      }
+    }
   }
 
   static Future<File> _freeName(Directory folder, String name) async {
@@ -279,7 +313,7 @@ class IoStorage implements Storage {
 
   /// Puts [data] in place of [file] in one step, so that a crash or a full
   /// disk half way leaves the old backup as it was.
-  static Future<void> _replace(File file, String data) async {
+  Future<void> _replace(File file, String data) async {
     final tmp = File('${file.path}.tmp');
     try {
       await (await _writeTemporary(file, data)).rename(file.path);
@@ -290,9 +324,51 @@ class IoStorage implements Storage {
       }
       // A shared folder may allow this file and nothing beside it. What was
       // written beside it goes only after the file itself is complete.
-      await file.writeAsString(data, flush: true);
+      await _writeInPlace(file, data);
       await _tryDelete(tmp);
     }
+  }
+
+  /// Writes [data] into [file] itself. The old backup is kept meanwhile under
+  /// a name of a backup in the last folder, which is the app's own, so that a
+  /// start after a crash half way finds it there. If the write fails, the old
+  /// text is put back.
+  Future<void> _writeInPlace(File file, String data) async {
+    if (!await file.exists()) {
+      try {
+        await file.writeAsString(data, flush: true);
+      } on FileSystemException {
+        await _tryDelete(file);
+        rethrow;
+      }
+      return;
+    }
+    final old = await file.readAsBytes();
+    final folder = (await _folders()).last;
+    await folder.create(recursive: true);
+    File? spare;
+    for (final name in _backupNames(folder)) {
+      if (name.path == file.path || await name.exists()) continue;
+      spare = name;
+      break;
+    }
+    if (spare == null) throw FileSystemException('No room to keep the old backup', file.path);
+    final tmp = File('${spare.path}.tmp');
+    try {
+      spare = await (await tmp.writeAsBytes(old, flush: true)).rename(spare.path);
+    } on FileSystemException {
+      await _tryDelete(tmp);
+      rethrow;
+    }
+    try {
+      await file.writeAsString(data, flush: true);
+    } on FileSystemException {
+      // If this fails too, the spare one stays.
+      await file.writeAsBytes(old, flush: true);
+      await _tryDelete(spare);
+      rethrow;
+    }
+    await _tryDelete(spare);
   }
 
   static Future<void> _tryDelete(File file) async {

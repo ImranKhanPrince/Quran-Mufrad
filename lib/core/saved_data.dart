@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -32,13 +33,19 @@ int savedAtIn(Map<String, dynamic> document) =>
 /// Kept until the user has seen it, also over a restart.
 @immutable
 class RecoveryNotice {
-  const RecoveryNotice({required this.from, this.keptAt, this.backupAt, this.records = 0});
+  const RecoveryNotice({
+    required this.from,
+    this.keptAt,
+    this.backupAt,
+    this.backupUnread = false,
+    this.records = 0,
+  });
 
   /// The copy the words were read from instead: [DataCopy.previous] or
   /// [DataCopy.backup]. [DataCopy.primary] if the save itself was fine except
   /// for some [records], or except that the backup, now at [backupAt], was
-  /// newer and has more. Null if no copy could be read, so that the app
-  /// started without any words.
+  /// newer and has more or, with [backupUnread], could not be read. Null if no
+  /// copy could be read, so that the app started without any words.
   final DataCopy? from;
 
   /// Where the damaged file was put, or null if there was none to move.
@@ -48,9 +55,18 @@ class RecoveryNotice {
   /// here. Null if it was not in danger.
   final String? backupAt;
 
+  /// True if the backup is all that was wrong: it could not be read, and
+  /// nobody knows what is in it.
+  final bool backupUnread;
+
   /// The same notice with the backup moved to [path].
-  RecoveryNotice withBackupAt(String path) =>
-      RecoveryNotice(from: from, keptAt: keptAt, backupAt: path, records: records);
+  RecoveryNotice withBackupAt(String path) => RecoveryNotice(
+        from: from,
+        keptAt: keptAt,
+        backupAt: path,
+        backupUnread: backupUnread,
+        records: records,
+      );
 
   /// Single records (words or notes) that could not be read. They stay in the
   /// saved document as they were.
@@ -60,6 +76,7 @@ class RecoveryNotice {
         'from': from?.name,
         if (keptAt != null) 'keptAt': keptAt,
         if (backupAt != null) 'backupAt': backupAt,
+        if (backupUnread) 'backupUnread': true,
         if (records > 0) 'records': records,
       };
 
@@ -68,6 +85,7 @@ class RecoveryNotice {
             from: DataCopy.values.asNameMap()[m['from']],
             keptAt: switch (m['keptAt']) { final String path => path, _ => null },
             backupAt: switch (m['backupAt']) { final String path => path, _ => null },
+            backupUnread: m['backupUnread'] == true,
             records: switch (m['records']) { final int n => n, _ => 0 },
           ),
         _ => null,
@@ -89,7 +107,7 @@ class SavedData {
     this.settings,
     this.notice,
     required this.recovered,
-    required this.backupDamaged,
+    required this.backupUnread,
   });
 
   /// The words document, or null on first run (or if every copy is damaged).
@@ -106,9 +124,9 @@ class SavedData {
   /// should be written again soon.
   final bool recovered;
 
-  /// True if the backup was read and is damaged. It is still in its place, and
-  /// must be set aside before the next backup.
-  final bool backupDamaged;
+  /// True if the backup was needed and could not be read, or not in time. It
+  /// is still in its place, and may be a better copy than [words].
+  final bool backupUnread;
 
   /// The surah the reader will open at.
   int get lastSurah {
@@ -128,22 +146,34 @@ class SavedData {
         const Settings().arabicFont;
   }
 
+  /// The longest that the start waits for the shared folder, once for reading
+  /// the backup and once for moving damaged files there. The backup may be the
+  /// only copy of the words, so giving up early is worse than waiting.
+  static const Duration _patience = Duration(seconds: 12);
+
   /// Reads the words, and moves damaged copies out of the way of the next
-  /// save. Never throws.
+  /// save. Never throws. It needs the shared folder only if the save is missing
+  /// or damaged, and then waits for it no longer than [patience] each time.
   ///
   /// The save itself is taken if it can be read. If not, the other two copies
   /// are both read and the one saved last is taken: the backup is usually
   /// newer than the copy the last save replaced, and taking the older one
   /// would lose the words collected in between, for good once the backup is
   /// written again.
-  static Future<SavedData> read(Storage storage, {DateTime Function() clock = DateTime.now}) async {
+  static Future<SavedData> read(
+    Storage storage, {
+    DateTime Function() clock = DateTime.now,
+    @visibleForTesting Duration patience = _patience,
+  }) async {
     final settings = _readSettings(storage);
     Map<String, dynamic>? words;
     DataCopy? from;
     final damaged = <DataCopy>[];
     for (final copy in DataCopy.values) {
       try {
-        final text = await storage.read(copy);
+        final reading = storage.read(copy);
+        final text =
+            await (copy == DataCopy.backup ? reading.timeout(patience) : reading);
         if (text == null) continue;
         final document = decodeDocument(text);
         if (document['words'] == null) throw const FormatException('No words in it.');
@@ -158,27 +188,49 @@ class SavedData {
       }
     }
 
-    String? keptAt;
-    for (final copy in damaged) {
-      // The backup stays where the user knows it to be, until the store has a
-      // better one to put there.
-      if (copy == DataCopy.backup) continue;
-      try {
-        final path = await storage.setAside(copy, 'mufradat-damaged-${dayStamp(clock())}');
-        keptAt ??= path;
-      } catch (e) {
-        debugPrint('Mufradat: the ${copy.name} copy could not be moved: $e');
-      }
-    }
-
+    // The backup stays where the user knows it to be, until the store has a
+    // better one to put there.
+    final backupUnread = damaged.remove(DataCopy.backup);
+    final keptAt = await _keep(storage, damaged, 'mufradat-damaged-${dayStamp(clock())}')
+        .timeout(patience, onTimeout: () => null);
     final recovered = from != null && from != DataCopy.primary;
     return SavedData._(
       words: words,
       settings: await settings,
       recovered: recovered,
-      backupDamaged: damaged.contains(DataCopy.backup),
-      notice: recovered || damaged.isNotEmpty ? RecoveryNotice(from: from, keptAt: keptAt) : null,
+      backupUnread: backupUnread,
+      notice: recovered || damaged.isNotEmpty || backupUnread
+          ? RecoveryNotice(
+              from: from,
+              keptAt: keptAt,
+              backupUnread: from == null && damaged.isEmpty,
+            )
+          : null,
     );
+  }
+
+  /// Sets the [damaged] copies aside under [name], and returns where the first
+  /// of them is. All of them are out of the way of the next save before the
+  /// first goes to the shared folder, which may take long.
+  static Future<String?> _keep(Storage storage, List<DataCopy> damaged, String name) async {
+    final kept = <String>[];
+    for (final copy in damaged) {
+      try {
+        if (await storage.setAside(copy, name) case final path?) kept.add(path);
+      } catch (e) {
+        debugPrint('Mufradat: the ${copy.name} copy could not be moved: $e');
+      }
+    }
+    String? first;
+    for (var path in kept) {
+      try {
+        path = await storage.makeReachable(path);
+      } catch (e) {
+        debugPrint('Mufradat: $path stays there: $e');
+      }
+      first ??= path;
+    }
+    return first;
   }
 
   static Future<Map<String, dynamic>?> _readSettings(Storage storage) async {
