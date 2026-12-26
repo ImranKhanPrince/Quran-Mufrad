@@ -113,7 +113,8 @@ class _Stacked extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final root = AppScope.of(context).repo.rootOf(entry.lemma);
+    final repo = AppScope.of(context).repo;
+    final root = repo.rootOf(entry.lemma);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -142,7 +143,12 @@ class _Stacked extends StatelessWidget {
                     ] else
                       // Keeps the line where it is in the other rows.
                       const ExcludeSemantics(child: ArabicText('\u200B', size: 17)),
-                    Expanded(child: _OneLine(describeEntry(entry), style: AppType.meta.on(c.t3))),
+                    Expanded(
+                      child: _OneLine(
+                        describeEntry(entry, repo: repo),
+                        style: AppType.meta.on(c.t3),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -164,7 +170,8 @@ class _InColumns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final root = AppScope.of(context).repo.rootOf(entry.lemma);
+    final repo = AppScope.of(context).repo;
+    final root = repo.rootOf(entry.lemma);
     final extra = (scaled(context, libraryRowHeight) - libraryRowHeight) / 2;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,7 +179,7 @@ class _InColumns extends StatelessWidget {
         Expanded(
           child: _TwoLines(
             title: _OneLine(entry.lemma.gloss.trim(), style: AppType.rowTitle),
-            line: _OneLine(describeEntry(entry), style: AppType.meta.on(c.t3)),
+            line: _OneLine(describeEntry(entry, repo: repo), style: AppType.meta.on(c.t3)),
           ),
         ),
         const SizedBox(width: 16),

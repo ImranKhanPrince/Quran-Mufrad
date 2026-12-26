@@ -25,6 +25,7 @@ import pathlib
 import re
 import unicodedata
 
+import case_checks
 import deep_words
 import meanings
 import morphology
@@ -96,6 +97,7 @@ def madinah_word(place: tuple[int, int, int], word: dict) -> str:
 
 def main() -> None:
     morph = morphology.read()
+    case_checks.check(morph)
 
     roots: dict[str, int] = {}
     root_counts: list[int] = []
@@ -316,6 +318,7 @@ def main() -> None:
     books = verb_citation.Dictionaries()
     spelling.check([(*key_of(info), top(info["pos"])) for info in lem_info])
     how = collections.Counter()
+    by_hand = []
     lemma_rows = []
     # By lemma: its first place, with the word there. In an entry of two families
     # the first of the one it is listed under.
@@ -349,6 +352,11 @@ def main() -> None:
             row[0] = cited.text
             passive = "PASS" in cited.kind
             row[7:10] = conjugation(cited, root, info["text"], segments)
+            given = verb_citation.imperfect_by_hand(cited, info["text"], info["verbs"])
+            if given:
+                assert not row[7], f"the Quran has {row[7]}: no need of {given}"
+                row[7:9] = given, "|".join(IMPF_PREFERENCE[0])
+                by_hand.append(f"{cited.text} {given}")
             # The corpus files some verbs under a wrong family (تَجَلَّى under I).
             # `cited.family` is 0 where there is none to say.
             if cited.family and cited.family != family:
@@ -422,6 +430,8 @@ def main() -> None:
                 headwords.append(info["text"])
         spelled.append(search_index.forms_field(headwords, info["spelled"]))
     print("verbs", dict(how))
+    assert len(by_hand) == len(verb_citation.IMPERFECTS), by_hand
+    print("imperfects by hand", *by_hand, sep="; ")
     print("family corrected", moved)
     print("outside the ten families", outside)
     print("nouns in entries of verbs", nouns_in_verbs)

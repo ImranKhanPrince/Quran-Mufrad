@@ -115,7 +115,11 @@ enum _Rank {
   meaningStart;
 
   /// How much less likely a [word] is without the hamzas it should have.
-  static const double looseShare = 0.1;
+  static const double looseShare = 0.05;
+
+  /// How much more likely than one of the places of a root another word must be
+  /// to go before the root whose letters were typed.
+  static const double rootShare = 15;
 
   /// How much more a [meaning] counts if the word is glossed with nothing else:
   /// "go" is ذَهَبَ, "he went", before أَضَلَّ, "led astray".
@@ -147,11 +151,23 @@ class _Hits {
 
   bool get isEmpty => roots.isEmpty && words.isEmpty;
 
-  void addRoot(RootInfo root, _Rank rank) {
+  void addRoot(RootInfo root, _Rank rank, {double share = 1}) {
     final hit = roots[root.id];
     if (hit == null || rank.index < hit.rank.index) {
-      roots[root.id] = _Hit(rank, root.count.toDouble(), null, '');
+      roots[root.id] = _Hit(rank, root.count * share, null, '');
     }
+  }
+
+  /// The query is the letters of [root]. It is the first, unless they are far
+  /// more often another word: لهم is "for them" before it is the root of أَلْهَمَ.
+  void addRootLetters(RootInfo root) {
+    final own = root.count * _Rank.rootShare;
+    final isRare = [
+      for (final MapEntry(:key, :value) in roots.entries)
+        if (key != root.id) value,
+      ...words.values,
+    ].any((hit) => hit.weight >= own);
+    addRoot(root, isRare ? _Rank.word : _Rank.root);
   }
 
   /// [root] is spelled like the query but for its hamza. It takes the place of
@@ -162,6 +178,29 @@ class _Hits {
     final word = hit?.rank == _Rank.word ? hit!.weight : 0.0;
     final weight = math.max(word, root.count * _Rank.looseShare);
     roots[root.id] = _Hit(_Rank.word, weight, null, '');
+  }
+
+  /// The words of a phrase were looked for one by one. The best answer to each
+  /// is before the second best to any, and words with a root before particles:
+  /// رَبّ before مِن for "من ربهم".
+  void addEach(List<_Hits> phrase, _Rank rank) {
+    for (final (i, own) in phrase.indexed) {
+      final all = [...own.roots.values, ...own.words.values];
+      if (all.isEmpty) continue;
+      int order(_Hit a, _Hit b) =>
+          a.rank == b.rank ? b.weight.compareTo(a.weight) : a.rank.index - b.rank.index;
+      final best = all.reduce((a, b) => order(a, b) <= 0 ? a : b);
+      void add(Map<int, _Hit> to, int id, _Hit hit, {required bool hasRoot}) {
+        final weight = hit == best
+            ? (hasRoot ? 3 : 2) - i / 100
+            : hit.weight / (hit.weight + best.weight);
+        if (to[id] case final there? when there.weight >= weight) return;
+        to[id] = _Hit(rank, weight, hit.lemma, hit.english);
+      }
+
+      own.roots.forEach((id, hit) => add(roots, id, hit, hasRoot: true));
+      own.words.forEach((id, hit) => add(words, id, hit, hasRoot: false));
+    }
   }
 
   /// [lemma] matched. A root found through several words counts them all.
@@ -268,20 +307,22 @@ class RootDictionary {
   ///
   /// Arabic may be a root, joined or spaced, a word in any form the Quran has,
   /// copied from an ayah or typed in today's spelling, or the start of either.
-  /// Vowel marks and hamzas may be left out. The order is: the root itself, that
-  /// very word, roots that start with the query, words that start with it. Only
-  /// if there are none, words that have it inside. If several words are spelled
-  /// like the query, the most likely is the first, and there vowel marks count
-  /// that were typed (see [SearchRules.likelihood]).
+  /// Vowel marks and hamzas may be left out. The order is: the root itself
+  /// (unless its letters are far more often another word), that very word, roots
+  /// that start with the query, words that start with it. Only if there are none,
+  /// each word of a phrase by itself, or words that have the query inside. If
+  /// several words are spelled like the query, the most likely is the first, and
+  /// there vowel marks count that were typed (see [SearchRules.likelihood]).
   ///
   /// English is looked for in the glosses of every place a word occurs, but for
   /// words that stand for few of its places and are usual for another word
   /// (tool/search_index.py has the rule); "to", "he" and the like are
-  /// ignored, and the other words must all be there. Whole words go before
-  /// words that start with the query, and the more places have the meaning the
-  /// earlier. People and books are found by their English names as well:
-  /// "moses", "torah"; and some words by others that people type: "village",
-  /// "taqwa" (see [SearchIndex.read]).
+  /// ignored, and the other words must all be there; if no word has them all,
+  /// each is looked for by itself. Whole words go before words that start with
+  /// the query, and the more places have the meaning the earlier. People and
+  /// books are found by their English names as well: "moses", "torah"; and some
+  /// words by others that people type: "village", "taqwa" (see
+  /// [SearchIndex.read]).
   ///
   /// One or two letters match only whole words and the start of roots and of
   /// dictionary words, unless there are none.
@@ -295,9 +336,7 @@ class RootDictionary {
     final q = foldForSearch(query);
     if (q.isEmpty) return const [];
     final arabic = SearchRules.isArabic(q);
-    final typed = arabic ? foldArabic(SearchRules.withLastHamza(query)) : q;
-    final hits =
-        arabic ? _searchArabic(typed, SearchRules.withLastHamza(query)) : _searchEnglish(q);
+    final hits = arabic ? _searchArabic(_withLongAlif(query)) : _searchEnglish(q);
     if (noteOf != null) {
       for (final r in repo.roots) {
         final note = noteOf(r);
@@ -340,10 +379,28 @@ class RootDictionary {
 
   // ------------------------------------------------------------------ Arabic
 
-  /// [query] is folded by [foldArabic] and may hold spaces. [written] is the
-  /// same with its vowel signs.
-  _Hits _searchArabic(String query, String written) {
-    final words = query.split(' ');
+  static final _waved = RegExp('(?<=[\u0621-\u0652])آ');
+
+  /// [query] with جاء for جآء if only that is a word. Some programs make one
+  /// letter of the alif and the wave over it, and that letter is also the hamza
+  /// and alif of قرآن.
+  String _withLongAlif(String query) {
+    final written = SearchRules.withLastHamza(query);
+    if (!_waved.hasMatch(written)) return written;
+    final plain = written.replaceAll(_waved, 'ا');
+    bool isWord(String text) {
+      var found = false;
+      final form = ' ${foldArabic(text).replaceAll(' ', '')} ';
+      _eachForm(form, loose: false, (_, _) => found = true);
+      return found;
+    }
+
+    return !isWord(written) && isWord(plain) ? plain : written;
+  }
+
+  /// [written] is as it was typed.
+  _Hits _searchArabic(String written) {
+    final words = foldArabic(written).split(' ');
     final typed = words.join();
     final hits = _exactArabic(typed, written);
     final hamza = typed.contains('ء');
@@ -356,14 +413,15 @@ class RootDictionary {
 
     // Several words of an ayah: each for itself.
     if (words.length > 1 && words.any((w) => w.length > 1)) {
+      final each = <_Hits>[];
       for (final written in written.split(_spaces)) {
         final word = foldArabic(written);
         if (word.isEmpty) continue; // a pause sign
         final own = _exactArabic(word, written);
         if (own.isEmpty) _exactArabicLoose(word, written, own);
-        own.roots.forEach((id, hit) => hits.roots.putIfAbsent(id, () => hit));
-        own.words.forEach((id, hit) => hits.words.putIfAbsent(id, () => hit));
+        each.add(own);
       }
+      hits.addEach(each, _Rank.word);
       if (!hits.isEmpty) return hits;
     }
     // A prefix the word does not have in the Quran.
@@ -387,21 +445,21 @@ class RootDictionary {
   /// Roots and words spelled [typed], which is folded; [written] is not.
   _Hits _exactArabic(String typed, String written) {
     final hits = _Hits();
-    final isWord = SearchRules.isWord(written);
-    void roots() {
-      for (final r in repo.roots) {
-        if (_foldedRoots[r.id] == typed) hits.addRoot(r, isWord ? _Rank.word : _Rank.root);
-      }
-    }
-
-    // What can only be a word shows that word, and not its root alone.
-    if (!isWord) roots();
     _eachForm(
       ' $typed ',
       loose: false,
       (l, _) => hits.addLemma(l, _Rank.word, SearchRules.likelihood(l, written)),
     );
-    if (isWord) roots();
+    // What can only be a word shows that word, and not its root alone.
+    final isWord = SearchRules.isWord(written);
+    for (final r in repo.roots) {
+      if (_foldedRoots[r.id] != typed) continue;
+      if (isWord) {
+        hits.addRoot(r, _Rank.word, share: 0.001);
+      } else {
+        hits.addRootLetters(r);
+      }
+    }
     return hits;
   }
 
@@ -409,12 +467,14 @@ class RootDictionary {
   void _exactArabicLoose(String typed, String written, _Hits hits) {
     final text = withoutHamza(typed);
     final rank = typed.contains('ء') ? _Rank.wordLoose : _Rank.word;
+    // Who writes the vowels writes the hamza as well.
+    final share = SearchRules.isWord(written) ? _Rank.looseShare / 100 : _Rank.looseShare;
     for (final r in repo.roots) {
       if (_looseRoots[r.id] == text && !SearchRules.isWord(written)) hits.addLooseRoot(r);
     }
     _eachForm(' $text ', loose: true, (l, _) {
       final likely = SearchRules.likelihood(l, written, loose: true);
-      hits.addLemma(l, rank, likely * _Rank.looseShare);
+      hits.addLemma(l, rank, likely * share);
     });
   }
 
@@ -458,6 +518,14 @@ class RootDictionary {
     final starts = SearchRules.mayBeStart(words);
     _eachMeaning(typed, hits, starts: starts);
     if (hits.isEmpty && !starts) _eachMeaning(typed, hits, starts: true);
+    // No word means all of it: each for itself.
+    if (hits.isEmpty && typed.length > 1) {
+      final each = [for (final _ in typed) _Hits()];
+      for (final (i, word) in typed.indexed) {
+        _eachMeaning([word], each[i], starts: false);
+      }
+      hits.addEach(each, _Rank.meaning);
+    }
     return hits;
   }
 

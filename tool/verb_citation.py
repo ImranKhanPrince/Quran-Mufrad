@@ -194,14 +194,41 @@ BY_READING = {(8, 43, 8), (5, 101, 9), (5, 101, 18), (9, 37, 6), (21, 45, 11)}
 # This only looks like another family: تَأْمَ۫نَّا has two merged ns.
 NOT_STRAYS = {(12, 11, 6)}
 
+# (corpus lemma, root) -> (its imperfect, the place that shows it). Verbs whose only
+# imperfects in the Quran cannot stand as a dictionary would have them: before the nūn of
+# emphasis the ending is another (لَأُصَلِّبَنَّكُمْ), and of a 2nd person after أَن nothing is taken
+# (أَوْ تَرْقَىٰ). The middle vowel stands there all the same, and the ending has only one
+# form, so that nothing is guessed: `imperfect_by_hand` compares each with its place.
+IMPERFECTS = {
+    ("أَنسَى", "نسي"): ("يُنسِى", (6, 68, 15)),  # يُنسِيَنَّكَ
+    ("زَيَّنَ", "زين"): ("يُزَيِّنُ", (15, 39, 5)),  # لَأُزَيِّنَنَّ
+    ("حَبِطَ", "حبط"): ("يَحْبَطُ", (39, 65, 10)),  # لَيَحْبَطَنَّ
+    ("يُبَطِّئَ", "بطأ"): ("يُبَطِّئُ", (4, 72, 4)),  # لَّيُبَطِّئَنَّ
+    ("أَحْضَرَتْ", "حضر"): ("يُحْضِرُ", (19, 68, 5)),  # لَنُحْضِرَنَّهُمْ
+    ("يَجْرِمَ", "جرم"): ("يَجْرِمُ", (5, 2, 28)),  # يَجْرِمَنَّكُمْ
+    ("أَغْرَيْ", "غرو"): ("يُغْرِى", (33, 60, 12)),  # لَنُغْرِيَنَّكَ
+    ("يُصَلَّبُ", "صلب"): ("يُصَلِّبُ", (7, 124, 7)),  # لَأُصَلِّبَنَّكُمْ
+    ("قَطَّعَ", "قطع"): ("يُقَطِّعُ", (7, 124, 1)),  # لَأُقَطِّعَنَّ
+    ("مَكَّ", "مكن"): ("يُمَكِّنُ", (24, 55, 16)),  # وَلَيُمَكِّنَنَّ
+    ("مُلِئَتْ", "ملأ"): ("يَمْلَأُ", (7, 18, 9)),  # لَأَمْلَأَنَّ
+    ("أَسْكَن", "سكن"): ("يُسْكِنُ", (14, 14, 1)),  # وَلَنُسْكِنَنَّكُمُ
+    ("اسْتَخَفَّ", "خفف"): ("يَسْتَخِفُّ", (30, 60, 7)),  # يَسْتَخِفَّنَّكَ
+    ("أَحْتَنِكَ", "حنك"): ("يَحْتَنِكُ", (17, 62, 12)),  # لَأَحْتَنِكَنَّ
+    ("حَرِّقُ", "حرق"): ("يُحَرِّقُ", (20, 97, 23)),  # لَّنُحَرِّقَنَّهُۥ
+    ("يَحْطِمَ", "حطم"): ("يَحْطِمُ", (27, 18, 14)),  # يَحْطِمَنَّكُمْ
+    ("نَسْفَعًۢ", "سفع"): ("يَسْفَعُ", (96, 15, 5)),  # لَنَسْفَعًۢا
+    ("يُنازِعُ", "نزع"): ("يُنَٰزِعُ", (22, 67, 8)),  # يُنَـٰزِعُنَّكَ
+    ("تَرْقَى", "رقي"): ("يَرْقَىٰ", (17, 93, 8)),  # أَوْ تَرْقَىٰ
+}
+
 
 def _by_hand(table: dict) -> dict:
     """Marks may be typed in either order; the corpus has one."""
     return {tuple(unicodedata.normalize("NFC", s) for s in k): v for k, v in table.items()}
 
 
-REVIEWED, NOT_CITED, TRUE_CITATION, FOUR_LETTERS_IN_THREE = map(
-    _by_hand, (REVIEWED, NOT_CITED, TRUE_CITATION, FOUR_LETTERS_IN_THREE))
+REVIEWED, NOT_CITED, TRUE_CITATION, FOUR_LETTERS_IN_THREE, IMPERFECTS = map(
+    _by_hand, (REVIEWED, NOT_CITED, TRUE_CITATION, FOUR_LETTERS_IN_THREE, IMPERFECTS))
 
 
 @dataclasses.dataclass
@@ -693,6 +720,27 @@ def owns(c: Citation, form: str, tags: list[str]) -> bool:
     if not c.root.endswith("ه"):
         form = form.removesuffix("ه" + SUKUN)  # the pause of ٱقْتَدِهْ
     return any(fits_present(form, tags, c.root, c.family, v) for v in c.vowels)
+
+
+def imperfect_by_hand(c: Citation, lemma: str, verbs: list) -> str:
+    """The imperfect of IMPERFECTS for a verb of which the Quran has none to show, or "".
+    `verbs`: every (place, form, tags) filed under it. The form must be the one of its
+    place in all but the letter of the person and the ending."""
+    key = tuple(unicodedata.normalize("NFC", s) for s in (lemma, c.root))
+    if key not in IMPERFECTS:
+        return ""
+    form, at = IMPERFECTS[key]
+    form = re.sub(f"([{VOWELS}]){SHADDA}", rf"{SHADDA}\1", form)  # as the corpus types it
+    there, tags = next((f, t) for p, f, t in verbs if tuple(p) == at)
+
+    def stem(f):
+        return plain(f)[1:].rstrip(VOWELS).removesuffix("ي" if root_type(c.root) == "defective" else "")
+
+    assert "IMPF" in tags and "PASS" not in tags, f"{at} is no active imperfect"
+    assert form[0] == "ي" and form.endswith((U, "ى", "ىٰ")), form
+    assert stem(form) == stem(there), f"{form} is not the verb of {at}, {there}"
+    assert owns(c, form, ["IMPF", "3MS", "MOOD:IND"]), f"{form} is not of {c.text}"
+    return form
 
 
 def shown_family(lemma: str, root: str, family: int) -> int:

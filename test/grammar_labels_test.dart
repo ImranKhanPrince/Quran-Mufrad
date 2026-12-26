@@ -222,6 +222,38 @@ void main() {
         expect(grammarFacts(w).first.value, startsWith(status), reason: at(w));
       }
     }
+    // An adjective, a noun joined by وَ and a noun after a verb, by the rules of
+    // tool/case_checks.py.
+    for (final (status, list) in const [
+      // عَمِلُوا۟ ٱلسَّيِّـَٔاتِ, يُذْهِبْنَ ٱلسَّيِّـَٔاتِ, وَلِتَبْلُغُوٓا۟ أَجَلًۭا مُّسَمًّۭى, وَزَكَرِيَّآ إِذْ نَادَىٰ.
+      (
+        'Accusative',
+        '11:78:9 11:114:11 16:45:4 28:84:14 29:7:7 47:2:16 48:5:13 43:32:16 40:67:28 35:42:9 '
+            '25:70:11 26:51:7 29:12:9 40:45:3 42:45:19 21:89:1 37:105:3'
+      ),
+      // وَلَوْلَآ أَجَلٌۭ مُّسَمًّۭى.
+      ('Nominative', '29:53:5'),
+      // بِٱلْعُرْوَةِ ٱلْوُثْقَىٰ, بِثَمَنٍۭ بَخْسٍۢ دَرَٰهِمَ, أُو۟لِىٓ أَجْنِحَةٍۢ مَّثْنَىٰ وَثُلَـٰثَ.
+      (
+        'Genitive',
+        '31:22:11 10:10:9 3:87:9 12:20:4 12:46:15 34:13:7 35:1:12 35:1:13 37:46:1 56:18:2 58:7:30'
+      ),
+    ]) {
+      for (final w in places(list)) {
+        expect(grammarFacts(w).first.value, startsWith(status), reason: at(w));
+      }
+    }
+    // A kasra that is no genitive: the word has lost a ya, its own or the one of "my".
+    for (final (status, list) in const [
+      // وَإِلَيْهِ مَـَٔابِ, فَحَقَّ وَعِيدِ, ٱلْعَـٰكِفُ فِيهِ وَٱلْبَادِ, إِنَّ ذَٰلِكَ لَمُحْىِ, هُوَ صَالِ, وَمِنْ ءَايَـٰتِهِ ٱلْجَوَارِ.
+      ('Nominative', '13:36:25 50:14:9 22:25:16 30:50:13 41:39:16 37:163:4 42:32:3 55:24:2'),
+      // أَنزَلَ ٱلْكِتَـٰبَ بِٱلْحَقِّ وَٱلْمِيزَانَ, whose fatha shows it.
+      ('Accusative', '42:17:6 57:25:8'),
+    ]) {
+      for (final w in places(list)) {
+        expect(grammarFacts(w).first.value, startsWith(status), reason: at(w));
+      }
+    }
     // The same words have the same case at all their places.
     var heavens = 0, deeds = 0;
     for (var i = 1; i < words.length; i++) {
@@ -236,6 +268,62 @@ void main() {
       if (heaven || deed) expect(w.tags.has('ACC'), isTrue, reason: at(w));
     }
     expect((heavens, deeds), (23, 53));
+  });
+
+  test('"my" is a piece of the word also where its ya is not written', () {
+    // مَـَٔابِ, وَعِيدِ, وَنُذُرِ, like مَتَابِ, which the corpus has right.
+    for (final w in places(
+      '13:30:28 13:36:25 50:14:9 50:45:13 54:16:4 54:18:6 54:21:4 54:30:4 54:37:9 54:39:3',
+    )) {
+      final last = w.segments.length - 1;
+      expect(segmentLabel(w, last), 'possessive pronoun · 1st sing.', reason: at(w));
+    }
+  });
+
+  test('the number and the gender of the nouns that the corpus has wrong', () {
+    String fact(Word w, String label) =>
+        grammarFacts(w).firstWhere((f) => f.label == label).value;
+    for (final (number, list) in const [
+      // بَعْضِ ٱلْأَعْجَمِينَ, وَٱلْبُدْنَ, ءَاثَـٰرِ, بِرَآدِّى رِزْقِهِمْ, شَتَّىٰ, أَهْلِيهِمْ, بِرِسَـٰلَـٰتِى.
+      (
+        'Plural',
+        '26:198:5 22:36:1 30:50:3 16:71:11 20:53:19 59:14:18 92:4:3 42:45:19 48:11:8 48:12:9 '
+            '66:6:6 7:144:7 5:6:12 33:26:8 69:44:5 75:15:3 75:26:4 6:94:3 34:46:9'
+      ),
+      // ذَا ٱلْأَيْدِ, "strength"; وَجَنَّتُ نَعِيمٍ.
+      ('Singular', '38:17:9 51:47:3 56:89:3'),
+      ('Dual', '20:12:5 27:44:11 24:45:16'),
+    ]) {
+      for (final w in places(list)) {
+        expect(fact(w, 'Number'), number, reason: at(w));
+      }
+    }
+    // A word has one gender, wherever it stands.
+    for (final (gender, keys) in const [
+      ('Masculine', ['نَبات|نبت', 'وِزْر|وزر', 'أَيْيد|أيد']),
+      (
+        'Feminine',
+        [
+          'دَعْوَى|دعو', 'نَجْوَى|نجو', 'تَقْوَى|وقي', 'طُوبَى|طيب', 'شُورَى|شور', 'سُوٓأَى|سوأ', //
+          'طَغْوَى|طغي', 'سُقْيا|سقي', 'عَصا|عصو', 'حَرْب|حرب', 'قَدَم|قدم', 'ساق|سوق', 'عِير|عير',
+          'إِبِل|أبل', 'نَحْل|نحل', 'كَأْس|كأس', 'رِجْل|رجل', 'نَعْلَي|نعل',
+        ]
+      ),
+    ]) {
+      for (final key in keys) {
+        final id = repo.lemmaByKey(key)!.id;
+        for (final w in words.where((w) => w.lemmaId == id)) {
+          expect(fact(w, 'Gender'), gender, reason: '$key ${at(w)}');
+        }
+      }
+    }
+  });
+
+  test('رُبَمَا is a preposition and has no case', () {
+    final w = places('15:2:1').single;
+    expect([segmentLabel(w, 0), segmentLabel(w, 1)], ['preposition', 'preventive mā']);
+    expect(grammarFacts(w).single.value, 'Preposition');
+    expect(repo.lemmaByKey('رُب|')!.pos, 'P');
   });
 
   test('وَأَقْنَىٰ is a verb', () {

@@ -9,7 +9,9 @@ and forty times in others would have the meaning of that one place: بَرّ,
 "righteous" once, but "land" in twelve of its places.
 
 The gloss of a noun is then rid of what belongs to its neighbours or to the pieces
-attached to it (`without_attached`): عَصا is "staff", not "with your staff".
+attached to it (`without_attached`): عَصا is "staff", not "with your staff". A verb
+loses the person of the one verse its gloss comes from (`of_no_place`): فَتَحَ is
+"opened", not "we opened", and دَلَّ "direct", not "direct you".
 
 Where this still gives a meaning that misleads, `BY_HAND` says which of the
 word's glosses is right, and `IN_OUR_WORDS` what to write where none of them is.
@@ -23,7 +25,8 @@ import unicodedata
 
 import search_index
 
-# (corpus lemma, root) -> one of the glosses the word has in the Quran.
+# (corpus lemma, root) -> one of the glosses the word has in the Quran. That of a verb
+# still loses its persons: "he displayed them" is shown as "he displayed".
 BY_HAND = {
     # Words that work with their neighbours, whose glosses are mostly function words.
     ("ذا", ""): "this",
@@ -41,12 +44,10 @@ BY_HAND = {
     ("والِد", "ولد"): "a father",
     ("كَتَبَ", "كتب"): "have written",
     ("أَوْصا", "وصي"): "instructs you",
-    ("أُفِكَ", "أفك"): "to turn us away",
     ("بَوَّأَ", "بوأ"): "we settled",
     ("قَدَّرَ", "قدر"): "determined",
     ("بَغْي", "بغي"): "rebellion",
     ("وَضَعَ", "وضع"): "lays down",
-    ("تَوَفَّى", "وفي"): "take them in death",
     ("وَعَظْ", "وعظ"): "he admonishes you",
     ("اهْجُرْ", "هجر"): "avoid",
     ("أَدْنَى", "دنو"): "nearer",
@@ -56,18 +57,14 @@ BY_HAND = {
     ("صَنَعُ", "صنع"): "make",
     ("أَخَّرَ", "أخر"): "we delay",
     ("شاكِر", "شكر"): "grateful",
-    ("يُؤاخِذُ", "أخذ"): "he takes you to task",
     # In English a passive at the places where the verb stands in its dictionary form.
     ("أَضَلَّ", "ضلل"): "led astray",
-    ("ادّارَكَ", "درك"): "they had overtaken one another",
     # Clearer in another wording of the same sense.
     ("تَلَى", "تلو"): "recite",
     ("اسْتَوَى", "سوي"): "be equal",
     ("بَيْع", "بيع"): "trade",
     ("عَجِبُ", "عجب"): "they wonder",
-    ("سُيِّرَتْ", "سير"): "enables you to travel",
     ("طَلَعَ", "طلع"): "has he looked",
-    ("يُعَمَّرُ", "عمر"): "we grant him long life",
     ("اطْمَأَنَّ", "طمأن"): "feel satisfied",
     ("غالِب", "غلب"): "victorious",
     ("عامِل", "عمل"): "a worker",
@@ -91,18 +88,13 @@ BY_HAND = {
     ("قُدُس", "قدس"): "holy",  # not "the holy spirit"
     ("رُوح", "روح"): "the spirit",  # not "the holy spirit"
     ("عَزْم", "عزم"): "determination",  # not "the matters"
-    ("عَصْف", "عصف"): "husk",  # not "violently"
     ("أَسْكَن", "سكن"): "have settled",  # not "he can cause the wind to become still"
-    ("أَلْزَمَ", "لزم"): "made them adhere",  # not "should we compel you it"
-    ("يُرْهِقَ", "رهق"): "he would overburden them",  # not "be hard me"
     ("يَذَرَ", "وذر"): "leave",  # not "it left"
-    ("مُنكِر", "نكر"): "rejecters",  # not "knew him not"
     ("هَوَى", "هوي"): "it goes down",  # not "desire"
     ("اخْتَلَطَ", "خلط"): "mingles",  # not "absorbs"
     ("كَبِيرَة", "كبر"): "great",  # not "a great"
     ("أَسْرَى", "سري"): "travel by night",  # not "travel"
     ("يُثْبِتُ", "ثبت"): "confirms",  # not "that they restrain you"
-    ("فَرَغْ", "فرغ"): "you have finished",  # not "soon we will attend"
     ("مُدْبِر", "دبر"): "retreating",  # not "flight"
     ("نُصُب", "نصب"): "the stone altars",  # not "a goal"
     ("مَضاجِع", "ضجع"): "beds",  # not "their places of death"
@@ -120,7 +112,6 @@ BY_HAND = {
     ("طَوْل", "طول"): "wealth",  # not "afford"
     ("تَبَّ", "تبب"): "perish",  # not "perish he"
     ("هَيِّن", "هون"): "easy",  # not "easy for me"
-    ("أَصْفَى", "صفو"): "he has chosen you",  # not "then has your lord chosen you"
     ("كَبِّرْ", "كبر"): "magnify",  # not "that you magnify"
     ("رَحُبَتْ", "رحب"): "it was vast",  # not "of its vastness"
     ("يَتَفَكَّرُ", "فكر"): "reflect",  # not "who reflect"
@@ -132,15 +123,12 @@ BY_HAND = {
     ("يَرْجُوا۟", "رجو"): "hope",  # not "hoping"
     ("غَضِبَ", "غضب"): "he became angry",  # not "wrath"
     ("كادَ", "كود"): "almost",  # not "he would have almost"
-    ("مُعَذَّب", "عذب"): "the ones to be punished",  # not "will be punished"
     ("خالِد", "خلد"): "abiding forever",  # not "abide forever"
     ("سَمْع", "سمع"): "the hearing",  # not "hear"
     ("مُعْرِض", "عرض"): "turning away",  # not "turn away"
     ("آخِذ", "أخذ"): "taking",  # not "has grasp"
-    ("داخِل", "دخل"): "those who enter",  # not "enter"
     ("باسِط", "بسط"): "stretching out",  # not "stretched"
     ("آتِي", "أتي"): "coming",  # not "come"
-    ("مُلْقي", "لقي"): "the ones to throw",  # not "throw"
     ("فاعِل", "فعل"): "doing",  # not "will do"
     ("فاكِه", "فكه"): "enjoying",  # not "amusement"
     ("ساهي", "سهو"): "neglectful",  # not "heedlessness"
@@ -152,6 +140,20 @@ BY_HAND = {
     ("يَئُوس", "يأس"): "despairing",  # not "despair"
     ("إِنس", "أنس"): "mankind",  # not "any man"
     ("عُسْرَة", "عسر"): "difficulty",  # not "in difficulty"
+    # Verbs whose meaning kept a person of one verse that `of_no_place` cannot take out by
+    # itself, or that would be cut or unclear without him: "made them slip", "put him down".
+    ("أَذاقَ", "ذوق"): "make taste",  # not "we will make him taste"
+    ("اسْتَغاثَ", "غوث"): "seek help",  # not "you were seeking help"
+    # Verbs that the Quran has only in the passive. The app shows them in the active, and the
+    # meaning says the active too: أَشْرَبَ, "make drink", at its place "they were made to drink".
+    ("يُوزَعُ", "وزع"): "set in rows",  # not "were set in rows"
+    # Nouns shown in the singular, whose places are all or nearly all plurals or duals. Of a
+    # participle it is "one who", as above, and "a woman who" where the place is of women.
+    ("مَنضُود", "نضد"): "layered",  # not "layers"
+    ("ظَهِير", "ظهر"): "a helper",  # not "assistants"
+    ("صَفّ", "صفف"): "a row",  # not "rows"
+    ("فاكِهَة", "فكه"): "fruit",  # not "fruits"
+    ("مُصَيْطِر", "سطر"): "a controller",  # not "the controllers"
 }
 
 # The same for words where no gloss of their own would do: here the wording is ours,
@@ -182,6 +184,7 @@ IN_OUR_WORDS = {
     ("طائِر", "طير"): "a bird, an omen",  # not "their evil omens"
     ("دَأْب", "دأب"): "habit, behavior",  # not "like way"
     ("دُعاء", "دعو"): "supplication, call",  # not "the call"
+    ("وَعِيد", "وعد"): "a threat, a warning",  # not "the warning"
     ("رَأْى", "رأي"): "sight, opinion",  # not "with the sight"
     ("رَوْح", "روح"): "mercy, rest",  # not "mercy of allah"
     ("أُكُل", "أكل"): "fruit, food",  # not "producing fruit"
@@ -247,7 +250,6 @@ IN_OUR_WORDS = {
     ("هَمَزَة", "همز"): "a suggestion",  # not "suggestions"
     ("حُجُرَة", "حجر"): "a private chamber",  # not "the private chambers"
     ("غُرُفَة", "غرف"): "a high dwelling",  # not "the high dwellings"
-    ("غُرْفَة", "غرف"): "a high dwelling",  # not "lofty mansions"
     ("بِنْت", "بني"): "a daughter",  # not "daughters"
     ("مُهْتَدي", "هدي"): "a guided one",  # not "guided-ones"
     ("رَبّانِيِّن", "ربب"): "a man of the Lord, a rabbi",  # not "worshippers of the lord"
@@ -275,12 +277,10 @@ IN_OUR_WORDS = {
     ("أَمْثَل", "مثل"): "the best",  # not "best of them"
     ("بَهْجَة", "بهج"): "beauty",  # not "of beauty"
     ("جَبِين", "جبن"): "the forehead",  # not "upon his forehead"
-    ("ذارِيَة", "ذرو"): "those scattering",  # not "by those scattering"
     ("تَحاوُر", "حور"): "dialogue",  # not "dialogue of both of you"
     ("يَسْتَنۢبِطُ", "نبط"): "draw a conclusion",  # not "draw correct conclusion it"
     ("أَعِيبَ", "عيب"): "cause a defect in",  # not "i cause defect it"
     ("كَساد", "كسد"): "a decline",  # not "a decline it"
-    ("اصْطَنَعْ", "صنع"): "i have chosen you",  # not "i chosen you"
     ("يَصَّعَّدُ", "صعد"): "climbing",  # not "he climbing"
     ("مُبَدِّل", "بدل"): "one who can change",  # not "one alter"
     ("مَرْفُود", "رفد"): "given",  # not "which be given"
@@ -321,7 +321,6 @@ IN_OUR_WORDS = {
     ("اسْتَيْقَنَتْ", "يقن"): "were convinced",  # not "though were convinced with them"
     ("بَطِرَتْ", "بطر"): "exulted",  # not "which exulted"
     ("تَعْتَدُّ", "عدد"): "count",  # not "count concerning them"
-    ("اسْتَخَفَّ", "خفف"): "you find light",  # not "which you find light"
     ("تَسْتَرْضِعُ", "رضع"): "ask to suckle",  # not "ask another women to suckle"
     ("تُشْمِتْ", "شمت"): "make rejoice",  # not "rejoice"
     ("يَتَكَبَّرُ", "كبر"): "be arrogant",  # not "you be arrogant"
@@ -366,6 +365,9 @@ IN_OUR_WORDS = {
     ("واقِع", "وقع"): "going to occur",  # not "surely occur"
     ("مُعَذِّب", "عذب"): "one who punishes",  # not "are to punish"
     ("صامِت", "صمت"): "silent",  # not "remain silent"
+    ("دائِبَيْن", "دأب"): "constantly pursuing a course",  # not "both constantly pursuing their courses"
+    ("مُمْطِر", "مطر"): "bringing rain",  # not "bringing us rain"
+    ("مُمِدّ", "مدد"): "going to reinforce",  # not "going to reinforce you"
     ("مُنَجُّو", "نجو"): "one who will save",  # not "surely will save them"
     ("مُوَفُّو", "وفي"): "one who will pay in full",  # not "will surely pay them in full"
     ("مُتَحَيِّز", "حوز"): "one who joins",  # not "join"
@@ -462,6 +464,397 @@ IN_OUR_WORDS = {
     ("هَنِيئ", "هنأ"): "pleasant, wholesome",  # not "satisfaction"
     ("مَرِيئ", "مرأ"): "wholesome, easy",  # not "ease"
     ("كُفْران", "كفر"): "rejection, ingratitude",  # not "rejected"
+    # Words of two senses, or whose gloss was of one phrase: وَرَآءَكُمْ ظِهْرِيًّا, "behind your backs".
+    ("غُرْفَة", "غرف"): "a high dwelling; a handful scooped up",  # not "a high dwelling"
+    ("عَنَت", "عنت"): "hardship, distress",  # not "committing sin"
+    ("عالِي", "علو"): "the upper part, over; haughty",  # not "arrogant"
+    ("ظِهْرِيّ", "ظهر"): "cast behind the back",  # not "backs"
+    ("اسْتَخَفَّ", "خفف"): "found light",  # not "you find light"
+    ("جَدَل", "جدل"): "dispute, argument",  # not "quarrelsome"
+    ("يُرْهِقَ", "رهق"): "overburdened",  # not "he would overburden them"
+    ("سَمِيّ", "سمو"): "a namesake, an equal",  # not "name"
+    ("عَصْف", "عصف"): "husk; blowing violently",  # not "husk"
+    ("رَيْحان", "روح"): "scented plants; bounty",  # not "bounty"
+    ("فَرَغْ", "فرغ"): "finished",  # not "you have finished"
+    # Verbs whose meaning kept a person of one verse that `of_no_place` cannot take out by
+    # itself, or that would be cut or unclear without him: "made them slip", "put him down".
+    ("أَزَلَّ", "زلل"): "caused to slip",  # not "made them slip"
+    ("يَسُومُ", "سوم"): "afflict",  # not "afflicting you"
+    ("قَفَّيْ", "قفو"): "sent to follow",  # not "we sent"
+    ("يُعَمَّرُ", "عمر"): "grant long life",  # not "we grant him long life"
+    ("أَنسَى", "نسي"): "made forget",  # not "he made them forget"
+    ("يُنظَرُ", "نظر"): "give respite",  # not "give me respite"
+    ("تَضَرَّعُ", "ضرع"): "humbled himself",  # not "they humbled themselves"
+    ("تَحاضُّ", "حضض"): "urge one another",  # not "you feel the urge"
+    ("أَكْثَرُ", "كثر"): "do much of, increase",  # not "you frequent"
+    ("يُطِيقُ", "طوق"): "be able to do",  # not "can afford it"
+    ("يُحْدِثُ", "حدث"): "bring about",  # not "I present"
+    ("مَتَّعْ", "متع"): "grant enjoyment",  # not "I will grant him enjoyment"
+    ("تَقَطَّعَ", "قطع"): "be cut off, split up",  # not "they cut off"
+    ("أَعْنَتَ", "عنت"): "put in difficulties",  # not "he put you in difficulties"
+    ("يُؤاخِذُ", "أخذ"): "take to task",  # not "he takes you to task"
+    ("تَوَفَّى", "وفي"): "take in death",  # not "take them in death"
+    ("وَفَّى", "وفي"): "pay in full",  # not "will pay them in full"
+    ("حاسَبْ", "حسب"): "call to account",  # not "will call you to account"
+    ("حُمِّلَ", "حمل"): "make carry",  # not "lay on us"
+    ("كَفَّلَ", "كفل"): "put in the care of",  # not "put her in care"
+    ("عَنِ", "عنت"): "suffer hardship",  # not "distresses you"
+    ("غَدَ", "غدو"): "set out early",  # not "you left early morning"
+    ("تَحُسُّ", "حسس"): "kill",  # not "you were killing them"
+    ("تُصْعِدُ", "صعد"): "run uphill",  # not "you were running uphill"
+    ("اسْتَزَلَّ", "زلل"): "caused to slip",  # not "made them slip"
+    ("يُطْلِعَ", "طلع"): "inform",  # not "to inform you"
+    ("أَخْزَيْ", "خزي"): "disgrace",  # not "will be disgraced"
+    ("تُقْسِطُ", "قسط"): "do justice",  # not "you will be able to do justice"
+    ("يُوصِي", "وصي"): "make a will",  # not "they have made"
+    ("أَرْضَعَتْ", "رضع"): "nurse",  # not "she was nursing"
+    ("يُحَكِّمُ", "حكم"): "make a judge",  # not "they make you judge"
+    ("أَرْكَسَ", "ركس"): "cast back",  # not "cast them back"
+    ("فَتَنُ", "فتن"): "put to the test",  # not "we tried"
+    ("يُفْتِي", "فتي"): "give a ruling",  # not "gives you the ruling"
+    ("واثَقَ", "وثق"): "bound by a covenant",  # not "he bound you"
+    ("قَرَّبَ", "قرب"): "brought near",  # not "brought him near"
+    ("أُفِكَ", "أفك"): "turn away, falsify",  # not "to turn us away"
+    ("يُشْعِرُ", "شعر"): "make perceive",  # not "will make you perceive"
+    ("أَغْوَيْ", "غوي"): "lead astray",  # not "you have sent me astray"
+    ("قاسَمَ", "قسم"): "he swore to",  # not "he swore both of them"
+    ("ادّارَكَ", "درك"): "overtook one another",  # not "they had overtaken one another"
+    ("يَطْلُبُ", "طلب"): "seek",  # not "seeking it"
+    ("يَجُرُّ", "جرر"): "drag",  # not "dragging him"
+    ("يَسْبِتُ", "سبت"): "keep the Sabbath",  # not "they had Sabbath"
+    ("نَسْتَدْرِجُ", "درج"): "gradually lead on",  # not "we will gradually lead them"
+    ("يُقَلِّلُ", "قلل"): "made seem few",  # not "he made you as few"
+    ("اسْتَنصَرَ", "نصر"): "seek help",  # not "they seek your help"
+    ("اسْتَجارَ", "جور"): "seek protection",  # not "seek your protection"
+    ("ثَبَّطَ", "ثبط"): "held back",  # not "he made them lag behind"
+    ("أَدْرَى", "دري"): "make known",  # not "can make you know"
+    ("سُيِّرَتْ", "سير"): "make travel, set moving",  # not "enables you to travel"
+    ("يَسْتَنۢبِئُ", "نبأ"): "ask for news",  # not "they ask you to inform"
+    ("تَلْفِتَ", "لفت"): "turn away",  # not "to turn us away"
+    ("أَلْزَمَ", "لزم"): "made adhere, compelled",  # not "made them adhere"
+    ("نَكِرَ", "نكر"): "found strange",  # not "he felt unfamiliar of them"
+    ("أُتْرِفُ", "ترف"): "gave luxury",  # not "while we had given them luxury"
+    ("الْتَقَطَ", "لقط"): "pick up",  # not "will pick him"
+    ("تَفْقِدُ", "فقد"): "miss",  # not "we are missing"
+    ("خَلَصُ", "خلص"): "withdrew apart",  # not "they secluded themselves"
+    ("أَبْرَحَ", "برح"): "leave, cease",  # not "will I leave"
+    ("تَفْتَؤُا۟", "فتأ"): "cease",  # not "you will not cease"
+    ("تُفَنِّدُ", "فند"): "think weakened in mind",  # not "you think me weakened in mind"
+    ("يُسِيغُ", "سوغ"): "swallow",  # not "swallowing it"
+    ("اجْنُبْ", "جنب"): "keep away",  # not "keep me away"
+    ("أَسْقَيْ", "سقي"): "give to drink",  # not "we gave it to you to drink"
+    ("تُرِيحُ", "روح"): "bring in from pasture",  # not "you bring them in"
+    ("تَسْرَحُ", "سرح"): "take out to pasture",  # not "you take them out"
+    ("تُسِيمُ", "سوم"): "pasture cattle",  # not "you pasture your cattle"
+    ("رَبَّيَ", "ربو"): "brought up",  # not "they brought me up"
+    ("أَصْفَى", "صفو"): "he has chosen",  # not "he has chosen you"
+    ("تَقْرِضُ", "قرض"): "pass away from",  # not "passing away from them"
+    ("يُحاوِرُ", "حور"): "talk with",  # not "talking with him"
+    ("تُصاحِبْ", "صحب"): "accompany",  # not "keep me as a companion"
+    ("يُضَيِّفُ", "ضيف"): "offer hospitality",  # not "offer them hospitality"
+    ("يُبْدِلَ", "بدل"): "give in exchange",  # not "would change for them"
+    ("تَمَثَّلَ", "مثل"): "he assumed the likeness",  # not "he assumed for her the likeness"
+    ("تَؤُزُّ", "أزز"): "incite",  # not "inciting them"
+    ("اصْطَنَعْ", "صنع"): "chose",  # not "I have chosen you"
+    ("أَعْجَلَ", "عجل"): "made hasten",  # not "made you hasten"
+    ("يَتَخافَتُ", "خفت"): "murmur",  # not "they are murmuring"
+    ("نَذِلَّ", "ذلل"): "be humiliated",  # not "we were humiliated"
+    ("يَسْتَنقِذُ", "نقذ"): "take back",  # not "they take it back"
+    ("كاتِبُ", "كتب"): "make a contract of freedom with",  # not "give them writing"
+    ("لَقَّى", "لقي"): "make meet, grant",  # not "will cause them to meet"
+    ("تَعْبَثُ", "عبث"): "amuse oneself",  # not "amusing yourselves"
+    ("أَوْزِعْ", "وزع"): "grant power",  # not "grant me power"
+    ("يَسْتَصْرِخُ", "صرخ"): "cry out for help to",  # not "cried out to him for help"
+    ("يَمْهَدُ", "مهد"): "prepare",  # not "they are preparing"
+    ("زُوِّجَتْ", "زوج"): "pair, give in marriage",  # not "we will marry them"
+    ("يُجاوِرُ", "جور"): "be a neighbor of",  # not "they will remain your neighbors"
+    ("تَلَّ", "تلل"): "he put down",  # not "he put him down"
+    ("أَكْفِلْ", "كفل"): "entrust to",  # not "entrust her to me"
+    ("تَسْتَتِرُ", "ستر"): "cover oneself",  # not "covering yourselves"
+    ("تَمارَ", "مري"): "doubt",  # not "will you doubt"
+    ("يُوبِقْ", "وبق"): "destroy",  # not "he could destroy them"
+    ("أَبْرَمُ", "برم"): "determined",  # not "have they determined"
+    ("أَصَمَّ", "صمم"): "he made deaf",  # not "he made them deaf"
+    ("شَغَلَتْ", "شغل"): "kept busy",  # not "kept us busy"
+    ("أَظْفَرَ", "ظفر"): "he gave victory",  # not "he gave you victory"
+    ("تَزَيَّلُ", "زيل"): "be apart",  # not "they had been apart"
+    ("أَطْغَيْ", "طغي"): "made transgress",  # not "I made him transgress"
+    ("صَبَّحَ", "صبح"): "came upon in the morning",  # not "seized them in the morning"
+    ("نَبْرَأَ", "برأ"): "bring into existence",  # not "we bring it into existence"
+    ("تَشْتَكِي", "شكو"): "complain",  # not "she directs her complaint"
+    ("أَوْجَفْ", "وجف"): "make an expedition",  # not "you made expedition"
+    ("عادَيْ", "عدو"): "be an enemy of",  # not "you have been enemies"
+    ("يُزْلِقُ", "زلق"): "make slip",  # not "make you slip"
+    ("مَهِّلِ", "مهل"): "allow respite",  # not "allow them respite"
+    ("أَرْسَى", "رسو"): "he made firm",  # not "he made them firm"
+    ("انكَدَرَتْ", "كدر"): "lose luster",  # not "fall, losing their luster"
+    ("أَمْهِلْ", "مهل"): "give respite to",  # not "give respite to them"
+    ("نُقْرِئُ", "قرأ"): "make recite",  # not "we will make you recite"
+    ("دَلَّى", "دلو"): "he made fall",  # not "he made both of them fall"
+    # Verbs that the Quran has only in the passive. The app shows them in the active, and the
+    # meaning says the active too: أَشْرَبَ, "make drink", at its place "they were made to drink".
+    ("أُشْرِبُ", "شرب"): "make drink",  # not "they were made to drink"
+    ("أُهِلَّ", "هلل"): "dedicate",  # not "has been dedicated"
+    ("أُحْصِرُ", "حصر"): "hold back",  # not "you are held back"
+    ("زُلْزِلُ", "زلزل"): "shake",  # not "is shaken"
+    ("اؤْتُمِنَ", "أمن"): "entrust",  # not "is entrusted"
+    ("يُطَوَّقُ", "طوق"): "put around the neck",  # not "their necks will be encircled"
+    ("زُحْزِحَ", "زحزح"): "draw away",  # not "is drawn away"
+    ("يُحْمَدُ", "حمد"): "praise",  # not "they be praised"
+    ("تُسَوَّى", "سوي"): "level",  # not "was leveled"
+    ("يُطاعُ", "طوع"): "obey",  # not "is obeyed"
+    ("شُبِّهَ", "شبه"): "make appear so",  # not "it was made to appear"
+    ("يُنفَ", "نفي"): "exile",  # not "they be exiled"
+    ("اسْتُحْفِظُ", "حفظ"): "entrust with",  # not "they were entrusted"
+    ("عُثِرَ", "عثر"): "discover",  # not "it is discovered"
+    ("أُبْسِلُ", "بسل"): "give up to destruction",  # not "is given up to destruction"
+    ("تُفَتَّحُ", "فتح"): "open",  # not "be opened"
+    ("تُكْوَى", "كوي"): "brand",  # not "will be branded"
+    ("خُلِّفُ", "خلف"): "leave behind",  # not "were left behind"
+    ("عُمِّيَتْ", "عمي"): "make obscure",  # not "has been obscured"
+    ("صُدُّ", "صدد"): "hinder",  # not "they are hindered"
+    ("اجْتُثَّتْ", "جثث"): "uproot",  # not "uprooted"
+    ("سُكِّرَتْ", "سكر"): "dazzle",  # not "have been dazzled"
+    ("يُغاثُ", "غوث"): "relieve",  # not "they will be relieved"
+    ("حُلُّ", "حلي"): "adorn",  # not "they will be adorned"
+    ("يُخَيَّلُ", "خيل"): "make seem",  # not "seemed"
+    ("يُصْحَبُ", "صحب"): "protect, accompany",  # not "can be protected"
+    ("نُكِسُ", "نكس"): "turn upside down",  # not "they were turned"
+    ("يُصْهَرُ", "صهر"): "melt",  # not "will be melted"
+    ("هُدِّمَتْ", "هدم"): "demolish",  # not "have been demolished"
+    ("بُرِّزَتِ", "برز"): "make manifest",  # not "will be made manifest"
+    ("كُبْكِبُ", "كبكب"): "overturn",  # not "they will be overturned"
+    ("كُبَّتْ", "كبب"): "cast down",  # not "will be cast down"
+    ("يُجْبَى", "جبي"): "bring",  # not "are brought"
+    ("تُقْلَبُ", "قلب"): "turn back",  # not "you will be returned"
+    ("يُحْبَرُ", "حبر"): "delight",  # not "will be delighted"
+    ("فُزِّعَ", "فزع"): "remove fear",  # not "fear is removed"
+    ("يُسْحَبُ", "سحب"): "drag",  # not "they will be dragged"
+    ("يُسْجَرُ", "سجر"): "burn",  # not "they will be burned"
+    ("يُنَشَّؤُا۟", "نشأ"): "bring up",  # not "is brought up"
+    ("يُفَتَّرُ", "فتر"): "make subside",  # not "will it subside"
+    ("ازْدُجِرَ", "زجر"): "he repelled",  # not "he was repelled"
+    ("رُجَّتِ", "رجج"): "shake",  # not "will be shaken"
+    ("بُسَّتِ", "بسس"): "crumble",  # not "will be crumbled"
+    ("يُصَدَّعُ", "صدع"): "give a headache",  # not "they will get headache"
+    ("دُكَّتِ", "دكك"): "level",  # not "is leveled"
+    ("يُبَصَّرُ", "بصر"): "make see",  # not "they will be made to see each other"
+    ("نُقِرَ", "نقر"): "blow",  # not "is blown"
+    ("يُؤْثَرُ", "أثر"): "hand down, imitate",  # not "imitated"
+    ("فُرِجَتْ", "فرج"): "cleave asunder",  # not "is cleft asunder"
+    ("أُقِّتَتْ", "وقت"): "appoint a time for",  # not "are gathered to their appointed time"
+    ("عُطِّلَتْ", "عطل"): "leave untended",  # not "are left untended"
+    ("سُجِّرَتْ", "سجر"): "make overflow",  # not "are made to overflow"
+    ("كُشِطَتْ", "كشط"): "strip away",  # not "is stripped away"
+    ("سُعِّرَتْ", "سعر"): "set ablaze",  # not "is set ablaze"
+    ("بُعْثِرَ", "بعثر"): "overturn, scatter",  # not "are overturned"
+    ("ثُوِّبَ", "ثوب"): "reward",  # not "been rewarded"
+    ("سُطِحَتْ", "سطح"): "spread out",  # not "it is spread out"
+    ("يُجَنَّبُ", "جنب"): "keep away from",  # not "will be removed from it"
+    ("حُصِّلَ", "حصل"): "make apparent",  # not "is made apparent"
+    # Nouns shown in the singular, whose places are all or nearly all plurals or duals. Of a
+    # participle it is "one who", as above, and "a woman who" where the place is of women.
+    ("عالَم", "علم"): "a world",  # not "the worlds"
+    ("مَغْضُوب", "غضب"): "one who earned wrath",  # not "those who earned wrath"
+    ("مُفْلِح", "فلح"): "successful",  # not "the successful ones"
+    ("مُصْلِح", "صلح"): "a reformer",  # not "reformers"
+    ("صالِحَة", "صلح"): "a righteous deed",  # not "righteous deeds"
+    ("خاسِر", "خسر"): "a loser",  # not "losers"
+    ("خَلِيفَة", "خلف"): "a successor, a vicegerent",  # not "successors"
+    ("صابِئ", "صبأ"): "a Sabian",  # not "the Sabians"
+    ("لَوْن", "لون"): "a color",  # not "colors"
+    ("ناظِر", "نظر"): "an observer",  # not "the observers"
+    ("مُمْتَري", "مري"): "a doubter",  # not "the doubters"
+    ("لاعِن", "لعن"): "one who curses",  # not "the ones who curse"
+    ("بَطْن", "بطن"): "a belly",  # not "the bellies"
+    ("مُوفي", "وفي"): "one who fulfills",  # not "those who fulfill"
+    ("لِباس", "لبس"): "clothing, a covering",  # not "garments"
+    ("مُعْتَدي", "عدو"): "a transgressor",  # not "the transgressors"
+    ("مُتَطَهِّر", "طهر"): "one who purifies himself",  # not "those who purify themselves"
+    ("مُطَلَّقَة", "طلق"): "a divorced woman",  # not "the women who are divorced"
+    ("وارِث", "ورث"): "an inheritor",  # not "the inheritors"
+    ("نَفَقَة", "نفق"): "an expenditure",  # not "expenditures"
+    ("راسِخ", "رسخ"): "firm",  # not "those firm"
+    ("مُنفِق", "نفق"): "one who spends",  # not "those who spend"
+    ("مُسْتَغْفِر", "غفر"): "one who seeks forgiveness",  # not "those who seek forgiveness"
+    ("رَمْز", "رمز"): "a gesture",  # not "gestures"
+    ("قَلَم", "قلم"): "a pen",  # not "pens"
+    ("مُقَرَّب", "قرب"): "one brought near",  # not "those brought near"
+    ("حَوارِيّ", "حور"): "a disciple",  # not "the disciples"
+    ("ماكِر", "مكر"): "a planner",  # not "the planners"
+    ("بِطانَة", "بطن"): "an intimate, a lining",  # not "intimates"
+    ("عافي", "عفو"): "one who pardons",  # not "those who pardon"
+    ("مُكَذِّب", "كذب"): "a denier",  # not "deniers"
+    ("رِبِّيّ", "ربب"): "a religious scholar",  # not "religious scholars"
+    ("مُتَوَكِّل", "وكل"): "one who puts trust",  # not "the ones who put trust"
+    ("مُسافِحَة", "سفح"): "one who commits immorality",  # not "those who commit immorality"
+    ("قَوّام", "قوم"): "one who stands firm, a protector",  # not "protectors"
+    ("مُنافِق", "نفق"): "a hypocrite",  # not "hypocrites"
+    ("حِذْر", "حذر"): "precaution",  # not "precautions"
+    ("ثُبَة", "ثبي"): "a group",  # not "groups"
+    ("مُجاهِد", "جهد"): "one who strives",  # not "the ones who strive"
+    ("مَوْقُوت", "وقت"): "fixed in time",  # not "fixed times"
+    ("دَرْك", "درك"): "a depth",  # not "the depths"
+    ("مُؤْتي", "أتي"): "one who gives",  # not "the ones who give"
+    ("مُكَلِّب", "كلب"): "one who trains animals to hunt",  # not "ones who train animals to hunt"
+    ("رِجْل", "رجل"): "a foot",  # not "feet"
+    ("نَقِيب", "نقب"): "a leader",  # not "leaders"
+    ("داخِل", "دخل"): "one who enters",  # not "those who enter"
+    ("سَمّاع", "سمع"): "a listener",  # not "listeners"
+    ("أَكّال", "أكل"): "a devourer",  # not "devourers"
+    ("مُقْسِط", "قسط"): "one who acts justly",  # not "those who act justly"
+    ("قِسِّيس", "قسس"): "a priest",  # not "priests"
+    ("مُنتَهي", "نهي"): "one who abstains",  # not "the ones who abstain"
+    ("رازِق", "رزق"): "a provider",  # not "the providers"
+    ("دابِر", "دبر"): "the root, the last remnant",  # not "the roots"
+    ("فاصِل", "فصل"): "one who decides",  # not "the deciders"
+    ("حاسِب", "حسب"): "a reckoner",  # not "reckoners"
+    ("آفِل", "أفل"): "one that sets",  # not "the ones that set"
+    ("ظُفُر", "ظفر"): "a claw",  # not "claws"
+    ("مُنتَظِر", "نظر"): "one who waits",  # not "those who wait"
+    ("غابِر", "غبر"): "one who remains behind",  # not "those who remain behind"
+    ("حاكِم", "حكم"): "a judge",  # not "the judges"
+    ("فاتِح", "فتح"): "one who decides",  # not "those who decide"
+    ("بَرَكَة", "برك"): "a blessing",  # not "blessings"
+    ("حاشِر", "حشر"): "a gatherer",  # not "gatherers"
+    ("مُلْقي", "لقي"): "one who throws",  # not "the ones to throw"
+    ("مُفْتَري", "فري"): "one who invents lies",  # not "inventors"
+    ("مُبْطِل", "بطل"): "a falsifier",  # not "falsifiers"
+    ("عُنُق", "عنق"): "a neck",  # not "necks"
+    ("فِئَت", "فأي"): "a force",  # not "forces"
+    ("وَلِيجَة", "ولج"): "an intimate",  # not "intimates"
+    ("فائِز", "فوز"): "successful",  # not "the successful ones"
+    ("مَسْكَن", "سكن"): "a dwelling",  # not "the dwellings"
+    ("مَغارَة", "غور"): "a cave",  # not "caves"
+    ("مُؤَلَّفَة", "ألف"): "inclined",  # not "the ones inclined"
+    ("مُنافِقَة", "نفق"): "a hypocrite woman",  # not "the hypocrite women"
+    ("مُؤْتَفِكَة", "أفك"): "an overturned city",  # not "the overturned cities"
+    ("مُطَّوِّع", "طوع"): "one who gives willingly",  # not "the ones who give willingly"
+    ("مُخَلَّف", "خلف"): "one left behind",  # not "those who remained behind"
+    ("خالِف", "خلف"): "one who stays behind",  # not "those who stay behind"
+    ("قَبْر", "قبر"): "a grave",  # not "the graves"
+    ("مُعَذِّر", "عذر"): "one who makes excuses",  # not "the ones who make excuses"
+    ("قُرُبَة", "قرب"): "a means of nearness",  # not "means of nearness"
+    ("مُطَّهِّر", "طهر"): "one who purifies himself",  # not "the ones who purify themselves"
+    ("تائِب", "توب"): "one who turns in repentance",  # not "those who turn in repentance"
+    ("حامِد", "حمد"): "one who praises",  # not "those who praise"
+    ("سائِح", "سيح"): "one who goes out",  # not "those who go out"
+    ("آمِر", "أمر"): "one who enjoins",  # not "those who enjoin"
+    ("ناهي", "نهي"): "one who forbids",  # not "those who forbid"
+    ("مُنذَر", "نذر"): "one who was warned",  # not "those who were warned"
+    ("أَخْسَر", "خسر"): "the greatest loser",  # not "the greatest losers"
+    ("مُغْرَق", "غرق"): "one drowned",  # not "the ones drowned"
+    ("ضَيْف", "ضيف"): "a guest, guests",  # not "guests"
+    ("رَهْط", "رهط"): "a family, a group of men",  # not "family heads"
+    ("ذاكِر", "ذكر"): "one who remembers",  # not "those who remember"
+    ("زاهِد", "زهد"): "one keen to give up",  # not "those keen to give up"
+    ("خاطِئ", "خطأ"): "a sinner",  # not "sinners"
+    ("مُنكِر", "نكر"): "one who rejects",  # not "rejecters"
+    ("مَثُلَة", "مثل"): "an exemplary punishment",  # not "similar punishments"
+    ("حِلْيَة", "حلي"): "an ornament",  # not "ornaments"
+    ("فَرْع", "فرع"): "a branch",  # not "branches"
+    ("خازِن", "خزن"): "one who stores",  # not "retainers"
+    ("مُسْتَقْدِم", "قدم"): "one who goes before",  # not "the preceding ones"
+    ("مُسْتَأْخِر", "أخر"): "one who comes later",  # not "the later ones"
+    ("مُتَوَسِّم", "وسم"): "one who discerns",  # not "those who discern"
+    ("مُقْتَسِم", "قسم"): "one who divided",  # not "those who divided"
+    ("ثَقَل", "ثقل"): "a burden",  # not "burdens"
+    ("عَلامَة", "علم"): "a landmark",  # not "landmarks"
+    ("شارِب", "شرب"): "a drinker",  # not "the drinkers"
+    ("مُتْرَف", "ترف"): "a wealthy person",  # not "wealthy people"
+    ("مُبَذِّر", "بذر"): "a spendthrift",  # not "the spendthrifts"
+    ("مُكْث", "مكث"): "staying, an interval",  # not "intervals"
+    ("ماكِث", "مكث"): "remaining",  # not "abide"
+    ("ذِراع", "ذرع"): "a cubit, a foreleg",  # not "cubits"
+    ("سُرادِق", "سردق"): "a surrounding wall",  # not "walls"
+    ("ضِدّ", "ضدد"): "an opponent",  # not "opponents"
+    ("نَسْف", "نسف"): "scattering",  # not "particles"
+    ("لَبُوس", "لبس"): "a coat of armor",  # not "coats of armor"
+    ("خَصْم", "خصم"): "a litigant",  # not "the litigants"
+    ("مُخْبِت", "خبت"): "humble",  # not "the humble ones"
+    ("راعي", "رعي"): "one who observes",  # not "observers"
+    ("آكِل", "أكل"): "one who eats",  # not "those who eat"
+    ("مُهْلَك", "هلك"): "one who was destroyed",  # not "those who were destroyed"
+    ("عادّ", "عدد"): "one who keeps count",  # not "those who keep count"
+    ("غافِلَة", "غفل"): "an unaware woman",  # not "the unaware women"
+    ("سُوق", "سوق"): "a market; legs, a stem",  # not "the markets"
+    ("مَسْجُون", "سجن"): "one imprisoned",  # not "those imprisoned"
+    ("شافِع", "شفع"): "an intercessor",  # not "intercessors"
+    ("مَرْجُوم", "رجم"): "one who is stoned",  # not "those who are stoned"
+    ("باقي", "بقي"): "remaining",  # not "the remaining ones"
+    ("واعِظ", "وعظ"): "an advisor",  # not "the advisors"
+    ("مُعَذَّب", "عذب"): "one to be punished",  # not "the ones to be punished"
+    ("مُسَحَّر", "سحر"): "one bewitched",  # not "those bewitched"
+    ("قالي", "قلي"): "one who detests",  # not "those who detest"
+    ("مُخْسِر", "خسر"): "one who causes loss",  # not "those who cause loss"
+    ("نادِي", "ندي"): "a meeting, an assembly",  # not "meetings"
+    ("مُبَشِّرَة", "بشر"): "a bearer of glad tidings",  # not "bearers of glad tidings"
+    ("مُعَوِّق", "عوق"): "one who hinders",  # not "those who hinder"
+    ("مُحْسِنَة", "حسن"): "a woman who does good",  # not "the good-doers"
+    ("صادِقَة", "صدق"): "a truthful woman",  # not "the truthful women"
+    ("مُتَصَدِّقَة", "صدق"): "a woman who gives charity",  # not "the women who give charity"
+    ("صائِم", "صوم"): "a man who fasts",  # not "the men who fast"
+    ("صائِمَة", "صوم"): "a woman who fasts",  # not "the women who fast"
+    ("ذاكِرَة", "ذكر"): "a woman who remembers",  # not "the women who remember"
+    ("مُرْجِف", "رجف"): "one who spreads rumors",  # not "those who spread rumors"
+    ("سابِغَة", "سبغ"): "a full coat of mail",  # not "full coats of mail"
+    ("زاجِرَة", "زجر"): "one who drives",  # not "those who drive"
+    ("تالِيَة", "تلو"): "one who recites",  # not "those who recite"
+    ("مُشْتَرِك", "شرك"): "a sharer",  # not "sharers"
+    ("قاصِرَة", "قصر"): "one of modest gaze",  # not "companions of modest gaze"
+    ("عِين", "عين"): "large-eyed",  # not "large eyes"
+    ("مُدْحَض", "دحض"): "a loser",  # not "the losers"
+    ("مُسَبِّح", "سبح"): "one who glorifies",  # not "those who glorify"
+    ("صافِنَة", "صفن"): "an excellent bred steed",  # not "excellent bred steeds"
+    ("مُصْطَفَيْن", "صفو"): "a chosen one",  # not "the chosen ones"
+    ("مُتَكَلِّف", "كلف"): "one who pretends",  # not "the ones who pretend"
+    ("مُمْسِكَة", "مسك"): "one who withholds",  # not "withholders"
+    ("ساخِر", "سخر"): "a mocker",  # not "the mockers"
+    ("مُعْتَب", "عتب"): "one who receives favor",  # not "those who receive favor"
+    ("نَعْمَة", "نعم"): "ease, pleasant things",  # not "pleasant things"
+    ("ظانّ", "ظنن"): "one who assumes",  # not "who assume"
+    ("راشِد", "رشد"): "rightly guided",  # not "the guided ones"
+    ("ذارِيَة", "ذرو"): "one that scatters",  # not "those scattering"
+    ("حامِلَة", "حمل"): "one that carries",  # not "those carrying"
+    ("مُقَسِّمَة", "قسم"): "one that distributes",  # not "those distributing"
+    ("خَرّاص", "خرص"): "a liar",  # not "the liars"
+    ("ماهِد", "مهد"): "one who spreads",  # not "the spreaders"
+    ("زارِع", "زرع"): "one who grows",  # not "the ones who grow"
+    ("مُنشِئ", "نشأ"): "a producer",  # not "the producers"
+    ("مُقْوي", "قوي"): "a wayfarer in the desert",  # not "the wayfarers in the desert"
+    ("مُسْتَخْلَف", "خلف"): "a trustee",  # not "trustees"
+    ("مُصَّدِّق", "صدق"): "a man who gives charity",  # not "the men who give charity"
+    ("مُصَّدِّقَة", "صدق"): "a woman who gives charity",  # not "the women who give charity"
+    ("لِينَة", "لين"): "a palm-tree",  # not "palm-trees"
+    ("مُهاجِرَة", "هجر"): "a woman who emigrates",  # not "emigrants"
+    ("عابِدَة", "عبد"): "a woman who worships",  # not "who worship"
+    ("سائِحَة", "سيح"): "a woman who fasts",  # not "who fast"
+    ("مُصَلّي", "صلو"): "one who prays",  # not "those who pray"
+    ("غُصَّة", "غصص"): "choking",  # not "chokes"
+    ("خائِض", "خوض"): "a vain talker",  # not "the vain talkers"
+    ("أَسْر", "أسر"): "form, build",  # not "forms"
+    ("مُرْسَلَة", "رسل"): "one sent forth",  # not "the ones sent forth"
+    ("ناشِرَة", "نشر"): "one that scatters",  # not "the ones that scatter"
+    ("فارِقَة", "فرق"): "one that separates",  # not "those who separate"
+    ("مُلْقِيَة", "لقي"): "one that brings down",  # not "those who bring down"
+    ("مُعْصِرَة", "عصر"): "a rain cloud",  # not "the rain clouds"
+    ("نازِعَة", "نزع"): "one that extracts",  # not "those who extract"
+    ("ناشِطَة", "نشط"): "one that draws out",  # not "those who draw out"
+    ("سابِحَة", "سبح"): "one that glides",  # not "those who glide"
+    ("سابِقَة", "سبق"): "one that races",  # not "those who race each other"
+    ("مُدَبِّرَة", "دبر"): "one that arranges",  # not "those who arrange"
+    ("مُطَفِّف", "طفف"): "one who gives less",  # not "those who give less"
+    ("مُتَنافِس", "نفس"): "an aspirer",  # not "the aspirers"
+    ("عادِيَة", "عدو"): "a racer",  # not "the racers"
+    ("مُورِيَة", "وري"): "a producer of sparks",  # not "the producers of sparks"
+    ("نَفّاثَة", "نفث"): "one who blows",  # not "the blowers"
+    # Nouns shown in the plural, with a meaning in the singular.
+    ("رِهان", "رهن"): "pledges",  # not "pledge"
+    ("شَمائِل", "شمل"): "left sides",  # not "left"
+    ("أَحْمال", "حمل"): "pregnancies",  # not "pregnant"
+    ("مَناكِب", "نكب"): "paths",  # not "paths thereof"
+    # Not what the word says.
+    ("فَرْث", "فرث"): "the contents of the bowels",  # not "bowels"
 }
 
 
@@ -559,6 +952,30 @@ def without_attached(gloss: str, raw: str, segments: list, main: int) -> str:
     if any({"PRON", "SUFF"} <= set(f) for _, _, f in segments[main + 1:]):
         gloss = _POSSESSIVE.sub("", gloss)
     return _ANY.sub("", gloss)
+
+
+_SUBJECT = re.compile(r"^(?:you all|you|they|we|i|she) (?=\w)")
+_HELPING = re.compile(r"^(?:(?:will|would|shall|should|can|could|may|might|has|have|had) (?=\w))+")
+_MODAL = re.compile(r"^(?:will|would|shall|should|can|could|may|might) (?=\w)")
+_OBJECT = re.compile(r"(?<=\w)(?: both of)? (?:you|them|him|her|us|me|it)$")
+_ONESELF = re.compile(r"\b(?:themselves|yourselves|yourself|myself|ourselves)\b")
+_OF_ONE_PLACE = re.compile(
+    r"\b(?:you|your|they|them|their|we|us|our|i|me|my|she|her|him|themselves|yourselves|yourself)\b")
+
+
+def of_no_place(gloss: str) -> str:
+    """The meaning of a verb without the persons of the verse it is taken from: "we
+    will save" -> "save", "I have conveyed to you" -> "conveyed to", "warns you" ->
+    "warns". "He" stays as a subject: a verb is shown in that person. Who does it to
+    himself stays too: "humble themselves" -> "humble oneself"."""
+    bare = _SUBJECT.sub("", gloss)
+    if bare != gloss:
+        bare = _HELPING.sub("", bare)
+    bare = _ONESELF.sub("oneself", _OBJECT.sub("", bare))
+    if bare != gloss:
+        bare = _EMPHATIC.sub("", _MODAL.sub("", bare))
+        bare = re.sub(r"^(?:am|are) (?=\w)", "be ", bare)
+    return bare
 
 
 @dataclasses.dataclass
@@ -677,6 +1094,11 @@ class Chooser:
             if len(said) >= MANY and share * FEW < 1:
                 self.rare.append((share, len(said), shown, chosen, collections.Counter(
                     p.gloss for p in said)))
+        if is_verb:
+            if key not in IN_OUR_WORDS:
+                chosen = of_no_place(chosen)
+            assert not _OF_ONE_PLACE.search(chosen), (
+                f"{shown}: {chosen} speaks of the persons of one verse, see IN_OUR_WORDS")
         return chosen
 
     def report(self) -> None:

@@ -65,6 +65,22 @@ void main() {
       }
     });
 
+    test('the row of a root names the word that was typed, not another of the root', () {
+      // ذِكْرَى letter for letter, and no ذِكْر with "my"; the noun of لَا جَرَمَ; forms that no
+      // rule makes: يَذَّكَّرُ, بَنُوا۟, ٱلْعُلَى.
+      const expected = {
+        'ذِكْرَى': 'ذِكْرَى|ذكر', 'جَرَمَ': 'جَرَم|جرم', 'أَقَلَّ': 'أَقَلّ|قلل', 'أَحَقَّ': 'أَحَقّ|حقق', //
+        'أَشَقُّ ۖ': 'أَشَقّ|شقق', 'يَذَّكَّرُ': 'تَذَكَّرَ|ذكر', 'بَنُوٓا۟': 'بُنَىّ|بني',
+        'ٱلْعُلَىٰ': 'عُلْيا|علو',
+      };
+      for (final MapEntry(key: query, value: key) in expected.entries) {
+        expect(first(query).via, repo.lemmaByKey(key), reason: query);
+        expect(repo.lemmaByKey(key), isNotNull, reason: key);
+      }
+      // "About what", before the uncle that is written with the same letters.
+      expect(first('عَمَّ').via!.key, 'عَن|');
+    });
+
     test('root letters with hamza in any spelling', () {
       const expected = {
         'سءل': 'سأل',
@@ -131,6 +147,96 @@ void main() {
       });
       // Nearly always as the first. Not أَلَّا, which is أَنْ and لا.
       expect(atOnce, greaterThan(asked * 0.98));
+    });
+
+    test('every spelling that could be of several words finds its own first', () async {
+      final index = await repo.loadSearchIndex();
+      int resultOf(Lemma l) => l.hasRoot ? l.rootId : -1 - l.id;
+      int idOf(RootMatch m) => m.root?.id ?? -1 - m.via!.id;
+      final byForm = <String, Set<int>>{};
+      for (final l in repo.lemmas) {
+        for (final form in index.forms[l.id].split(' ')) {
+          (byForm[form] ??= {}).add(resultOf(l));
+        }
+      }
+      for (final r in repo.roots) {
+        (byForm[foldArabic(r.letters)] ??= {}).add(r.id);
+      }
+      final signed = <String, Set<int>>{}, bare = <String, Set<int>>{};
+      for (final meta in repo.surahs) {
+        for (final ayah in (await repo.surah(meta.number)).ayahs) {
+          for (final word in ayah.words) {
+            final lemma = repo.lemmaOf(word);
+            if (lemma == null) continue;
+            final folded = foldArabic(word.text).replaceAll(' ', '');
+            if (byForm[folded]!.length < 2) continue;
+            (signed[word.text] ??= {}).add(resultOf(lemma));
+            (bare[folded] ??= {}).add(resultOf(lemma));
+          }
+        }
+      }
+      expect(signed.length, greaterThan(700));
+      List<String> wrong(Map<String, Set<int>> typed) => [
+            for (final MapEntry(key: text, value: own) in typed.entries)
+              if (!own.contains(idOf(first(text)))) text,
+          ];
+      // ما with the لِ of the next word (18:49, 25:7) reads as "wealth".
+      expect(wrong(signed), ['مَالِ']);
+      // Without signs it is a root (نقص) or a more frequent word (هاد).
+      expect(wrong(bare).length, lessThan(45), reason: '${wrong(bare)}');
+    }, timeout: const Timeout(Duration(minutes: 2)));
+
+    test('what is typed with its signs is that very word', () {
+      const expected = {
+        'بُكْمٌ': 'بكم', 'ٱلْبَابَ': 'بوب', 'ٱلْبَابِ ۚ': 'بوب', 'جُزْءًۭا': 'جزأ', 'جُزْءًا ۚ': 'جزأ',
+        'مَنًّۭا': 'منن', 'مَنًّۢا': 'منن', 'تَمُنُّوا۟': 'منن', 'يُرِدْ': 'رود', 'يُرِدِ': 'رود',
+        'خَافَتْ': 'خوف', 'وَلِـِّۧىَ': 'ولي', 'وَلَّىٰ': 'ولي', 'إِلًّۭا': 'ألل', 'لَيْلًا': 'ليل',
+        'لَيْلًۭا': 'ليل', 'عَـٰلِيَهَا': 'علو', 'عَـٰلِيَهُمْ': 'علو', 'وَهَمَّ': 'همم', 'قُدَّ': 'قدد',
+        'تَعُدُّوا۟': 'عدد', 'لُّدًّۭا': 'لدد', 'أَيُّنَآ': 'أيي', 'يُجَارُ': 'جور', 'لَهْوٌۭ': 'لهو',
+        'لَهْوَ': 'لهو', 'فَانٍۢ': 'فني', 'نُقِرَ': 'نقر', 'لَّمًّۭا': 'لمم',
+        // With the letters of today, or one word beside another.
+        'الإيمان': 'أمن', 'الايمان': 'أمن', 'ٱلْإِيمَـٰن': 'أمن', 'إِيمَـٰنِكُمْ': 'أمن', 'هَادٍ': 'هدي',
+        'هادٍ': 'هدي', 'نَقُصُّ': 'قصص', 'عَدَا': 'عدو',
+        // One letter for the alif and the wave over it.
+        'ج\u064E\u0622ء\u064E': 'جيأ',
+      };
+      for (final MapEntry(key: query, value: root) in expected.entries) {
+        expect(first(query).root?.letters, root, reason: query);
+      }
+      const rootless = {
+        'نَعَمْ': 'نَعَم|', 'قَـٰرُونَ': 'قارُون|', 'فَأَيْنَ': 'أَيْن|', 'وَأَمَّا': 'أَمّا|', 'فَأَمَّا': 'أَمّا|',
+        'وَلَمَّا': 'لَمّا|', 'إِذًۭا': 'إِذًا|', 'أَلَّا': 'أَن|', 'أَلَمْ': 'لَم|',
+      };
+      for (final MapEntry(key: query, value: key) in rootless.entries) {
+        expect(isOf(first(query), lemma(key)), isTrue, reason: '$query: ${name(first(query))}');
+      }
+      // The word of the root is shown that was typed.
+      expect(first('ٱلْإِيمَـٰن').via, lemma('إِيمان|أمن'));
+      expect(first('الايمان').via, lemma('إِيمان|أمن'));
+      expect(stripMarks(first('هَادٍ').via!.text), 'هاد');
+    });
+
+    test('the letters of a root are first unless they are far more often another word', () {
+      for (final letters in ['ملك', 'علم', 'نقص', 'وصل', 'يسر', 'يمن', 'كتب', 'قول', 'رحم']) {
+        expect(first(letters).kind, RootMatchKind.root, reason: letters);
+        expect(names(letters).first, letters);
+      }
+      const words = {'لهم': 'ل|', 'وقد': 'قَد|', 'بسم': 'اسْم|سمو', 'قيل': 'قالَ|قول'};
+      for (final MapEntry(key: query, value: key) in words.entries) {
+        expect(isOf(first(query), lemma(key)), isTrue, reason: query);
+      }
+      expect(names('لهم'), contains('لهم'));
+    });
+
+    test('each word of a phrase has its best answer before the rest', () {
+      expect(names('من ربهم').take(2), ['ربب', 'مِن']);
+      expect(names('قل هو الله').take(3), unorderedEquals(['قول', 'هُوَ', 'أله']));
+    });
+
+    test('every word of the short lists is there', () {
+      for (final key in SearchRules.keysOfOtherStems) {
+        expect(repo.lemmaByKey(key), isNotNull, reason: key);
+      }
     });
 
     test('of several words spelled alike the likely one is the first', () {
@@ -520,6 +626,70 @@ void main() {
         expect(found(collected, search), [lemma(key)], reason: search);
       }
       expect(found(['كِتاب|كتب'], 'mosque'), isEmpty);
+    });
+
+    test('several words that no word means together are looked for one by one', () {
+      final roots = names('mercy of the lord');
+      expect(roots.take(2), unorderedEquals(['رحم', 'ربب']));
+      // A phrase that a word has stays a phrase.
+      expect(names('day of judgment'), allOf(contains('يوم'), isNot(contains('قضي'))));
+      expect(dictionary.search('zzzz xyzz'), isEmpty);
+    });
+
+    test('meanings the glosses leave out', () {
+      const expected = {
+        'lead': 'هدي', 'turn': 'ولي', 'good': 'خير', 'butterfly': 'فرش', 'elder': 'شيخ',
+      };
+      for (final MapEntry(key: query, value: root) in expected.entries) {
+        expect(names(query), contains(root), reason: query);
+      }
+      expect(names('lead').first, 'هدي');
+      // And the table brings nothing beside them: "should" is not "shoulder".
+      expect(names('should'), isNot(contains('نكب')));
+    });
+
+    test('two entries that look alike say so in the Library', () {
+      WordEntry entry(Lemma lemma, [WordStatus status = WordStatus.learning]) => WordEntry(
+            lemma: lemma,
+            status: status,
+            root: false,
+            family: false,
+            meaning: false,
+            note: '',
+            sources: const [],
+            addedAt: 0,
+            updatedAt: 0,
+            sched: newSched(0),
+          );
+      String line(Lemma lemma) => describeEntry(entry(lemma), repo: repo);
+      expect(line(lemma('كِتاب|كتب')), 'noun · listed twice');
+      expect(line(lemma('رَبّ|ربب')), 'noun');
+      // Its places of another family are no matter here.
+      expect(line(lemma('أَغْنَى|غني')), 'Family IV · verb · listed twice');
+      expect(line(lemma('أَغْنَتْ|غني')), 'Family IV · verb · listed twice');
+      expect(line(lemma('جاءَ|جيأ')), 'Family I · verb');
+      // The mark says "remembered" as well.
+      final book = lemma('كِتاب|كتب');
+      expect(describeEntry(entry(book, WordStatus.remembered), repo: repo), 'noun · listed twice');
+      expect(describeEntry(entry(book, WordStatus.remembered)), 'noun · remembered');
+      // No two rows of one root look the same without it.
+      var twins = 0;
+      for (final root in repo.roots) {
+        final byLook = <String, List<Lemma>>{};
+        for (final l in repo.lemmasOfRoot(root)) {
+          (byLook['${l.text} ${describeEntry(entry(l))}'] ??= []).add(l);
+        }
+        for (final alike in byLook.values.where((l) => l.length > 1)) {
+          twins++;
+          for (final l in alike) {
+            expect(line(l), contains('listed twice'), reason: l.key);
+          }
+        }
+        // The Dictionary has one row for the root, so never two alike.
+      }
+      expect(twins, greaterThan(20));
+      final results = dictionary.search('كتاب');
+      expect(results.where((m) => m.root?.letters == 'كتب'), hasLength(1));
     });
 
     test('nothing to look for', () {

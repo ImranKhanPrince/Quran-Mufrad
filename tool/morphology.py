@@ -205,7 +205,69 @@ PIECES = [
     # ---- entries
     # أَدْعِيَآءَ, "adopted sons", the plural of دَعِيّ; under دُعاء, "the call". See MOVED.
     ("N LEM:دُعاء", "N LEM:دَعِيّ", "33:4:18 33:37:40"),
+
+    # ---- number
+    # Plurals without their tag, which the app would call singular: بَعْضِ ٱلْأَعْجَمِينَ,
+    # وَٱلْبُدْنَ (of بَدَنَة), ءَاثَـٰرِ, بِرِسَـٰلَـٰتِى, ٱلْمَرَافِقِ, صَيَاصِيهِمْ, ٱلْأَقَاوِيلِ, مَعَاذِيرَهُۥ, ٱلتَّرَاقِىَ,
+    # فُرَٰدَىٰ, شَتَّىٰ (of شَتِيت), أَهْلِيهِمْ and أَهْلُونَا.
+    ("N M", "N MP", "26:198:5 30:50:3 5:6:12 69:44:5"),
+    ("N M", "N FP", "22:36:1 75:26:4"),
+    ("N F", "N FP", "7:144:7"),
+    ("N M", "N P", "6:94:3 34:46:9 75:15:3"),
+    ("N MS", "N P", "20:53:19 59:14:18 92:4:3"),
+    ("N GEN", "N P GEN", "42:45:19 48:12:9"),
+    ("N NOM", "N P NOM", "48:11:8"),
+    ("N ACC", "N P ACC", "66:6:6"),
+    ("N ROOT:صيص", "N ROOT:صيص FP", "33:26:8"),
+    # And the reverse: ذَا ٱلْأَيْدِ and بِأَيْي۟دٍ, "strength", of the root of أَيَّدَ and no "hands"; وَجَنَّتُ
+    # نَعِيمٍ, one garden, written with an open ت.
+    ("N P", "N M", "38:17:9 51:47:3"),
+    ("N FP", "N F", "56:89:3"),
+    # بِرَآدِّى رِزْقِهِمْ, "they would not hand over": a plural without its ن, and no two.
+    ("N MD", "N MP", "16:71:11"),
+
+    # ---- others
+    # وَمِنْ ءَايَـٰتِهِ ٱلْجَوَارِ, "the ships": a noun as in 55:24, and no adjective of "His signs".
+    ("N ADJ", "N", "42:32:3"),
+    # رُبَمَا: a preposition that the ما, tagged so in the corpus too, keeps from its work.
+    # As a noun it would have the case that the corpus gives it, and it has none.
+    ("N NOM", "P P", "15:2:1"),
 ]
+
+# The gender of a word, said of all its places: (corpus lemma, root, {tag it has: tag
+# that is right}). The corpus has "masculine" for many a feminine that does not show it.
+# Here are only those that are certain; the others were not looked at.
+GENDERS = [
+    # Masculine: نَبَاتًا حَسَنًا as in 3:37, and the burden of وَازِرَةٌ, whose gender it was given.
+    ("نَبات", "نبت", {"F": "M"}),
+    ("وِزْر", "وزر", {"F": "M", "FP": "MP"}),
+    # Feminine by their last letter, like ذِكْرَىٰ and بُشْرَىٰ: تِّلْكَ دَعْوَىٰهُمْ.
+    ("دَعْوَى", "دعو", {"M": "F"}),
+    ("نَجْوَى", "نجو", {"M": "F"}),
+    ("تَقْوَى", "وقي", {"M": "F", "": "F"}),
+    ("طُوبَى", "طيب", {"M": "F"}),
+    ("شُورَى", "شور", {"M": "F"}),
+    ("سُوٓأَى", "سوأ", {"M": "F"}),
+    ("طَغْوَى", "طغي", {"M": "F"}),
+    ("سُقْيا", "سقي", {"M": "F"}),
+    # Feminine by use, as the Quran has them: هِىَ عَصَاىَ, تَضَعَ ٱلْحَرْبُ أَوْزَارَهَا, فَتَزِلَّ قَدَمٌۢ,
+    # وَٱلْتَفَّتِ ٱلسَّاقُ, وَٱلْعِيرَ ٱلَّتِىٓ, ٱلْإِبِلِ كَيْفَ خُلِقَتْ, إِلَى ٱلنَّحْلِ أَنِ ٱتَّخِذِى; or as the corpus has
+    # the word elsewhere, كَأْس and رِجْل; and نَعْل.
+    ("عَصا", "عصو", {"M": "F", "": "F"}),
+    ("حَرْب", "حرب", {"M": "F"}),
+    ("قَدَم", "قدم", {"M": "F", "MP": "FP"}),
+    ("ساق", "سوق", {"M": "F", "MD": "FD"}),
+    ("عِير", "عير", {"M": "F"}),
+    ("إِبِل", "أبل", {"M": "F"}),
+    ("نَحْل", "نحل", {"M": "F"}),
+    ("كَأْس", "كأس", {"M": "F"}),
+    ("رِجْل", "رجل", {"M": "F", "MD": "FD"}),
+    ("نَعْلَي", "نعل", {"MD": "FD"}),
+]
+
+# Words with "my", whose ya the mushaf leaves out: وَنُذُرِ, "and My warnings". The corpus
+# has an empty piece for it at the other places of the kind, as in 13:30 مَتَابِ.
+MY = "13:36:25 50:14:9 54:16:4 54:18:6 54:21:4 54:30:4 54:37:9 54:39:3"
 
 # The case of nouns whose ending or neighbour shows that the corpus has another.
 # From surah 9 to 57 it calls many of them nominative that are not.
@@ -332,6 +394,76 @@ CASES = [
         37:114:5 37:120:4 40:24:3 40:28:6 40:37:20 40:45:8 40:46:11 43:51:10 43:57:4 44:17:5
         54:41:4 57:27:9"""),
 ]
+
+# More of the same, one place a line, in any order: the place, the case the corpus has,
+# the case that is right, and the words it was read in, which only a reader needs. Add
+# new ones here. A place that already stands in CASES is changed there instead; the
+# build says so. If a rule of case_checks.py then reports the place or a neighbour,
+# either the correction is wrong or the place belongs in RIGHT of that file.
+CASES_READ = """
+    # The object in ـات or in a long a, or joined to one: يَعْمَلُونَ ٱلسَّيِّـَٔاتِ.
+    11:78:9    GEN ACC   كَانُوا۟ يَعْمَلُونَ ٱلسَّيِّـَٔاتِ
+    11:114:11  GEN ACC   إِنَّ ٱلْحَسَنَـٰتِ يُذْهِبْنَ ٱلسَّيِّـَٔاتِ
+    16:45:4    GEN ACC   ٱلَّذِينَ مَكَرُوا۟ ٱلسَّيِّـَٔاتِ
+    25:70:11   GEN ACC   يُبَدِّلُ ٱللَّهُ سَيِّـَٔاتِهِمْ حَسَنَـٰتٍ
+    26:51:7    GEN ACC   أَن يَغْفِرَ لَنَا رَبُّنَا خَطَـٰيَـٰنَآ
+    28:84:14   GEN ACC   ٱلَّذِينَ عَمِلُوا۟ ٱلسَّيِّـَٔاتِ
+    29:7:7     GEN ACC   لَنُكَفِّرَنَّ عَنْهُمْ سَيِّـَٔاتِهِمْ
+    29:12:9    GEN ACC   وَلْنَحْمِلْ خَطَـٰيَـٰكُمْ
+    37:105:3   NOM ACC   قَدْ صَدَّقْتَ ٱلرُّءْيَآ
+    40:45:3    GEN ACC   فَوَقَىٰهُ ٱللَّهُ سَيِّـَٔاتِ مَا مَكَرُوا۟
+    42:45:19   GEN ACC   خَسِرُوٓا۟ أَنفُسَهُمْ وَأَهْلِيهِمْ
+    47:2:16    GEN ACC   كَفَّرَ عَنْهُمْ سَيِّـَٔاتِهِمْ
+    48:5:13    GEN ACC   وَيُكَفِّرَ عَنْهُمْ سَيِّـَٔاتِهِمْ
+    # Like the same words at 6:165 and like وَذَا ٱلنُّونِ in the ayah before.
+    43:32:16   GEN ACC   وَرَفَعْنَا بَعْضَهُمْ فَوْقَ بَعْضٍ دَرَجَـٰتٍ
+    21:89:1    GEN ACC   وَزَكَرِيَّآ إِذْ نَادَىٰ رَبَّهُۥ
+    # What someone is, after كانَ.
+    35:42:9    NOM ACC   لَّيَكُونُنَّ أَهْدَىٰ مِنْ إِحْدَى ٱلْأُمَمِ
+    # After the word it owns, وَءَاخِرُ.
+    10:10:9    NOM GEN   وَءَاخِرُ دَعْوَىٰهُمْ أَنِ ٱلْحَمْدُ لِلَّهِ
+    # An adjective with the case of its noun.
+    29:53:5    GEN NOM   وَلَوْلَآ أَجَلٌ مُّسَمًّى
+    31:22:11   ACC GEN   بِٱلْعُرْوَةِ ٱلْوُثْقَىٰ
+    40:67:28   GEN ACC   وَلِتَبْلُغُوٓا۟ أَجَلًا مُّسَمًّى
+    # Genitives in َ, of words that have no tanween: they describe a genitive, explain
+    # it or are joined to one. The word after most of them has its visible ٍ.
+    3:87:9     ACC GEN   لَعْنَةَ ٱللَّهِ وَٱلْمَلَـٰٓئِكَةِ وَٱلنَّاسِ أَجْمَعِينَ
+    12:20:4    ACC GEN   بِثَمَنٍ بَخْسٍ دَرَٰهِمَ مَعْدُودَةٍ
+    12:46:15   ACC GEN   وَسَبْعِ سُنۢبُلَـٰتٍ خُضْرٍ وَأُخَرَ يَابِسَـٰتٍ
+    34:13:7    ACC GEN   مِن مَّحَـٰرِيبَ وَتَمَـٰثِيلَ وَجِفَانٍ
+    35:1:12    ACC GEN   أُو۟لِىٓ أَجْنِحَةٍ مَّثْنَىٰ وَثُلَـٰثَ وَرُبَـٰعَ
+    35:1:13    ACC GEN   أُو۟لِىٓ أَجْنِحَةٍ مَّثْنَىٰ وَثُلَـٰثَ وَرُبَـٰعَ
+    37:46:1    ACC GEN   بِكَأْسٍ مِّن مَّعِينٍ بَيْضَآءَ لَذَّةٍ
+    56:18:2    ACC GEN   بِأَكْوَابٍ وَأَبَارِيقَ وَكَأْسٍ
+    58:7:30    ACC GEN   وَلَآ أَدْنَىٰ مِن ذَٰلِكَ وَلَآ أَكْثَرَ
+    # A kasra that is no genitive: the word has lost its last letter, a ya of its own or
+    # the one of "my".
+    13:36:25   GEN NOM   وَإِلَيْهِ مَـَٔابِ
+    22:25:16   GEN NOM   سَوَآءً ٱلْعَـٰكِفُ فِيهِ وَٱلْبَادِ
+    30:50:13   GEN NOM   إِنَّ ذَٰلِكَ لَمُحْىِ ٱلْمَوْتَىٰ
+    37:163:4   GEN NOM   إِلَّا مَنْ هُوَ صَالِ ٱلْجَحِيمِ
+    41:39:16   GEN NOM   إِنَّ ٱلَّذِىٓ أَحْيَاهَا لَمُحْىِ ٱلْمَوْتَىٰٓ
+    42:32:3    GEN NOM   وَمِنْ ءَايَـٰتِهِ ٱلْجَوَارِ
+    50:14:9    GEN NOM   فَحَقَّ وَعِيدِ
+    # Its fatha shows the case: a word with ٱلْ has no other genitive than in a kasra.
+    42:17:6    GEN ACC   أَنزَلَ ٱلْكِتَـٰبَ بِٱلْحَقِّ وَٱلْمِيزَانَ
+"""
+
+
+def _cases_read() -> list[tuple[str, str, str]]:
+    """CASES_READ in the form of the tables above it."""
+    known = {place for _, _, places in CASES for place in places.split()}
+    out = []
+    for line in filter(None, map(str.strip, CASES_READ.splitlines())):
+        if line.startswith("#"):
+            continue
+        place, was, now, *_ = line.split()
+        assert {was, now} < {"NOM", "ACC", "GEN"} and was != now, f"no two cases: {line}"
+        assert place not in known, f"{place} is corrected twice; change it where it stands first"
+        known.add(place)
+        out.append((f"N {was}", f"N {now}", place))
+    return out
 
 # لا before a jussive that something else asks for, so "not" and no prohibition:
 # إِن تَدْعُوهُمْ لَا يَسْمَعُوا۟. The last two are read both ways.
@@ -483,6 +615,7 @@ def read() -> dict:
     assert not left, f"corrections of what is not there: {left}"
     _cut_again(morph)
     _correct_pieces(morph)
+    _correct_genders(morph)
     _mark_emphatic(morph)
     check(morph)
     check_cases(morph)
@@ -494,7 +627,7 @@ def _places(text: str) -> list[tuple[int, int, int]]:
 
 
 def _correct_pieces(morph: dict) -> None:
-    for was, now, places in PIECES + CASES:
+    for was, now, places in PIECES + CASES + _cases_read():
         (pos, *tags), (new_pos, *new_tags) = was.split(), now.split()
         for s, a, w in _places(places):
             pieces = morph[(s, a)][w]
@@ -505,6 +638,32 @@ def _correct_pieces(morph: dict) -> None:
             at = feats.index(tags[0])  # the first tag says what the piece is
             rest = [t for t in feats if t not in tags]
             pieces[found[0]] = (form, new_pos, rest[:at] + new_tags + rest[at:])
+    for s, a, w in _places(MY):
+        pieces = morph[(s, a)][w]
+        assert pieces[-1][0].endswith("\u0650") and "SUFF" not in pieces[-1][2], pieces
+        pieces.append(("", "N", ["PRON", "SUFF", "1S"]))
+
+
+def _correct_genders(morph: dict) -> None:
+    right = {(_nfc(lemma), root): tags for lemma, root, tags in GENDERS}
+    used = set()
+    for words in morph.values():
+        for pieces in words.values():
+            for k, (form, pos, feats) in enumerate(pieces):
+                word = tuple(_nfc(next((t[len(p):] for t in feats if t.startswith(p)), ""))
+                             for p in ("LEM:", "ROOT:"))
+                if pos != "N" or word not in right:
+                    continue
+                was = next((t for t in feats if re.fullmatch("[MF]?[SDP]|[MF]", t)), "")
+                now = right[word].get(was)
+                if now is None:
+                    continue
+                used.add((word, was))
+                at = feats.index(was) if was else feats.index("LEM:" + next(
+                    t[4:] for t in feats if t.startswith("LEM:"))) + 1
+                pieces[k] = (form, pos, [*feats[:at], now, *feats[at + bool(was):]])
+    left = {(word, was) for word, tags in right.items() for was in tags} - used
+    assert not left, f"genders of what is not there: {left}"
 
 
 def _cut_again(morph: dict) -> None:
@@ -644,9 +803,10 @@ def check_cases(morph: dict) -> None:
     for (s, a), words in morph.items():
         before = ("", "", [])
         for w in sorted(words):
-            called = False
+            called = article = False
             for form, pos, feats in words[w]:
                 called |= "VOC" in feats
+                article |= "DET" in feats
                 case = next((t for t in feats if t in ("NOM", "ACC", "GEN")), "")
                 if pos != "N" or not case or "PRON" in feats:
                     if "DET" not in feats:
@@ -663,7 +823,7 @@ def check_cases(morph: dict) -> None:
                 elif text[-1:] in ("\u064f", "\u064c") and lemma not in fixed and not called:
                     allowed = {"NOM"}
                 elif text[-1:] == "\u064e" and number != "P" and lemma not in fixed:
-                    allowed = {"ACC", "GEN"}
+                    allowed = {"ACC"} if article else {"ACC", "GEN"}
                 elif text[-1:] == "\u0650" and number not in ("P", "D") and called:
                     allowed = {"ACC"}
                 following = next(iter(words[w][words[w].index((form, pos, feats)) + 1:]), ("", "", []))

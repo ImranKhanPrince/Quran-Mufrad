@@ -444,7 +444,7 @@ void main() {
   testWidgets('a meaning is cut only when the row is full', (tester) async {
     for (final width in [360.0, 390.0]) {
       await pumpAt(tester, width, (repo) => rootPage(repo, 'غضب'));
-      if (width == 390) expect(isCut(tester, 'those who earned wrath'), isFalse);
+      if (width == 390) expect(isCut(tester, 'one who earned wrath'), isFalse);
       await pumpAt(tester, width, (repo) => rootPage(repo, 'أمن'));
       expect(isCut(tester, 'to be felt secure'), isFalse, reason: '$width');
       // The notes about a verb with two entries and places in two families.
@@ -453,6 +453,33 @@ void main() {
       expect(isCut(tester, 'verb · 4 places are family I'), isFalse, reason: '$width');
       expect(isCut(tester, 'the one who avails'), isFalse, reason: '$width');
       expect(tester.getTopRight(find.text('15×')).dx, tester.getTopRight(find.text('2×')).dx);
+    }
+  });
+
+  testWidgets('two words of the Library that look alike say so', (tester) async {
+    // Under each other from 360 on, in columns on a wide window.
+    for (final width in [360.0, 390.0, 1280.0]) {
+      await pumpAt(
+        tester,
+        width,
+        (_) => const LibraryScreen(),
+        prepare: (env) {
+          final books = env.repo
+              .lemmasOfRoot(env.repo.rootByLetters('كتب')!)
+              .where((l) => l.text == 'كِتاب')
+              .toList();
+          expect(books, hasLength(2));
+          books.forEach(env.store.collect);
+        },
+      );
+      await tester.enterText(find.byType(TextField), 'كتاب');
+      await settle(tester);
+      final note = find.text('noun · listed twice');
+      expect(note, findsNWidgets(2), reason: '$width');
+      final lines = find.descendant(of: note, matching: find.byType(RichText));
+      for (final line in tester.renderObjectList<RenderParagraph>(lines)) {
+        expect(line.didExceedMaxLines, isFalse, reason: '$width');
+      }
     }
   });
 

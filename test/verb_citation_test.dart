@@ -232,7 +232,7 @@ void main() {
   test('دَلَّى, "he made fall", is a word of its own and not دَلَّ, "to show"', () async {
     final dalla = byKey('دَلَّى|دلو');
     expect((dalla.text, dalla.form, dalla.count), ('دَلَّى', 2, 1));
-    expect(dalla.gloss, 'he made both of them fall');
+    expect(dalla.gloss, 'he made fall');
     expect(await repo.occurrences(dalla), [const WordLoc(7, 22, 1)]);
     final word = await repo.wordAt(const WordLoc(7, 22, 1));
     expect((word.lemmaId, word.tags.verbForm), (dalla.id, 2));
@@ -240,7 +240,7 @@ void main() {
     final showed = byKey('دَلَّ|دلل');
     expect(showed.count, 6);
     expect(showed.otherForms, isEmpty);
-    expect(showed.gloss, 'direct you');
+    expect(showed.gloss, 'direct');
     expect(await repo.occurrences(showed), isNot(contains(const WordLoc(7, 22, 1))));
     expect(repo.rootByLetters('دلل')!.count, 7);
     expect(repo.rootByLetters('دلو')!.count, 5);
@@ -282,11 +282,40 @@ void main() {
   test('no imperfect is taken from a verb with the nūn of emphasis', () {
     // نَصْبِرَ was cut from وَلَنَصْبِرَنَّ, and shown as "we endure".
     expect(byKey('صَبَرَ|صبر').imperfect, 'تَصْبِرُ');
-    // Only in لَا يَحْطِمَنَّكُمْ: no plain form to show.
-    expect(byKey('يَحْطِمَ|حطم').imperfect, '');
     for (final l in repo.lemmas) {
       if (!l.imperfectTag.endsWith('MOOD:IND')) continue;
       expect(l.imperfect, isNot(endsWith('\u064E')), reason: '${l.key} ${l.imperfect}');
+    }
+  });
+
+  test('a verb whose only imperfect cannot be shown as it stands has it by hand', () async {
+    // Each is the form of its place but for the person and the ending.
+    const expected = {
+      'أَنسَى|نسي': ('يُنسِى', (6, 68, 15)), // يُنسِيَنَّكَ
+      'زَيَّنَ|زين': ('يُزَيِّنُ', (15, 39, 5)), // لَأُزَيِّنَنَّ
+      'حَبِطَ|حبط': ('يَحْبَطُ', (39, 65, 10)), // لَيَحْبَطَنَّ
+      'يُبَطِّئَ|بطأ': ('يُبَطِّئُ', (4, 72, 4)), // لَّيُبَطِّئَنَّ
+      'أَحْضَرَتْ|حضر': ('يُحْضِرُ', (19, 68, 5)), // لَنُحْضِرَنَّهُمْ
+      'يَجْرِمَ|جرم': ('يَجْرِمُ', (5, 2, 28)), // يَجْرِمَنَّكُمْ
+      'أَغْرَيْ|غرو': ('يُغْرِى', (33, 60, 12)), // لَنُغْرِيَنَّكَ
+      'يُصَلَّبُ|صلب': ('يُصَلِّبُ', (7, 124, 7)), // لَأُصَلِّبَنَّكُمْ
+      'قَطَّعَ|قطع': ('يُقَطِّعُ', (7, 124, 1)), // لَأُقَطِّعَنَّ
+      'مَكَّ|مكن': ('يُمَكِّنُ', (24, 55, 16)), // وَلَيُمَكِّنَنَّ
+      'مُلِئَتْ|ملأ': ('يَمْلَأُ', (7, 18, 9)), // لَأَمْلَأَنَّ
+      'أَسْكَن|سكن': ('يُسْكِنُ', (14, 14, 1)), // وَلَنُسْكِنَنَّكُمُ
+      'اسْتَخَفَّ|خفف': ('يَسْتَخِفُّ', (30, 60, 7)), // يَسْتَخِفَّنَّكَ
+      'أَحْتَنِكَ|حنك': ('يَحْتَنِكُ', (17, 62, 12)), // لَأَحْتَنِكَنَّ
+      'حَرِّقُ|حرق': ('يُحَرِّقُ', (20, 97, 23)), // لَّنُحَرِّقَنَّهُۥ
+      'يَحْطِمَ|حطم': ('يَحْطِمُ', (27, 18, 14)), // يَحْطِمَنَّكُمْ
+      'نَسْفَعًۢ|سفع': ('يَسْفَعُ', (96, 15, 5)), // لَنَسْفَعًۢا
+      'يُنازِعُ|نزع': ('يُنَٰزِعُ', (22, 67, 8)), // يُنَـٰزِعُنَّكَ
+      'تَرْقَى|رقي': ('يَرْقَىٰ', (17, 93, 8)), // أَوْ تَرْقَىٰ, of the 2nd person
+    };
+    for (final MapEntry(:key, value: (form, (surah, ayah, word))) in expected.entries) {
+      final lemma = byKey(key);
+      expect((lemma.imperfect, lemma.imperfectTag), (form, '3MS|MOOD:IND'), reason: key);
+      final place = await repo.wordAt(WordLoc(surah, ayah, word));
+      expect((place.lemmaId, place.tags.has('IMPF')), (lemma.id, true), reason: key);
     }
   });
 
@@ -507,7 +536,7 @@ void main() {
       'خَلْف|خلف': 'behind',
       'عَيْن|عين': 'eye',
       'بَرّ|برر': 'the land',
-      'فَتَحَ|فتح': 'we opened',
+      'فَتَحَ|فتح': 'opened',
       'خَسَفَ|خسف': 'he will cause to swallow',
       'أَحْيا|حيي': 'gives life',
       'نَقَضَتْ|نقض': 'break',
@@ -535,7 +564,7 @@ void main() {
       'تَلَى|تلو': 'recite', // not "are recited"
       // The gloss of أَضَلَّ ٱللَّهُ is "is let astray (by) Allah".
       'أَضَلَّ|ضلل': 'led astray',
-      'ادّارَكَ|درك': 'they had overtaken one another', // not "is arrested"
+      'ادّارَكَ|درك': 'overtook one another', // not "is arrested"
       // One place only, "it (is) scattered": chosen by hand.
       'تَذْرُو|ذرو': 'scatter',
     };

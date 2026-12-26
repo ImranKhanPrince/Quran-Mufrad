@@ -194,9 +194,26 @@ String librarySummary(int words, int roots) => roots == 0
     ? counted(words, 'word')
     : '${counted(words, 'word')} from ${counted(roots, 'root')}';
 
-/// "Family IV · verb", with " · remembered" when that applies.
-String describeEntry(WordEntry entry) => [
-  ?familyInfo(entry.lemma.form)?.title,
-  lemmaKindLabel(entry.lemma),
-  if (entry.status == WordStatus.remembered) 'remembered',
-].join(' · ');
+/// "Family IV · verb", with " · remembered" when that applies. With [repo] two
+/// entries that look alike say so: "noun · listed twice" (design spec 7.8).
+/// That takes the place of "remembered", which the line under the word says too.
+String describeEntry(WordEntry entry, {QuranRepo? repo}) {
+  final twin = repo == null ? '' : _twinNote(repo, entry.lemma);
+  return [
+    ?familyInfo(entry.lemma.form)?.title,
+    lemmaKindLabel(entry.lemma),
+    if (twin.isNotEmpty) twin else if (entry.status == WordStatus.remembered) 'remembered',
+  ].join(' · ');
+}
+
+/// [lemmaTwinNote] without its remarks on single places, which do not tell two
+/// rows apart and would not fit.
+String _twinNote(QuranRepo repo, Lemma lemma) {
+  if (lemmaOtherFamilies(lemma).isEmpty) return lemmaTwinNote(repo, lemma);
+  final root = repo.rootOf(lemma);
+  final isTwice = root != null &&
+      repo.lemmasOfRoot(root).any(
+        (l) => l.id != lemma.id && l.text == lemma.text && l.form == lemma.form,
+      );
+  return isTwice ? 'listed twice' : '';
+}
