@@ -14,8 +14,8 @@ List<(int, int)> _ayahs(int surah, int first, int last) => [
 
 /// Passages with every kind of sign the Madinah text has.
 final _passages = {
-  // Where Amiri needs a taller line: a low meem, and pause signs.
-  'high-and-deep': [(2, 7), (2, 61)],
+  // Where Amiri needs a taller line: a deep word, and pause signs.
+  'high-and-deep': [(2, 142), (2, 61)],
   'fatiha-baqarah': [..._ayahs(1, 1, 7), ..._ayahs(2, 2, 5)],
   'kursi-hud-yusuf': [(2, 255), (11, 41), (12, 4), (12, 11)],
   'nur': [(24, 35)],

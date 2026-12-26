@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -565,6 +566,145 @@ void main() {
       expect(lineOf(word), findsNothing);
       expect((saved().$2 - before.$2).abs(), lessThanOrEqualTo(1));
       await finish(tester);
+    });
+
+    /// The first line that is wholly in the window: its first word, and how far
+    /// below the bar it stands.
+    (WordLoc, double) firstLine(WidgetTester tester) {
+      final edge = tester.getTopLeft(text.hitTestable()).dy;
+      final lines = [
+        for (final e in find.byType(AyahLineView).evaluate())
+          (
+            (e.widget as AyahLineView).line.cells.first.word.loc,
+            tester.getTopLeft(find.byWidget(e.widget)).dy - edge,
+          ),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      return lines.firstWhere((line) => line.$2 >= -1);
+    }
+
+    testWidgets('a window that is made narrow and wide again keeps the line', (tester) async {
+      for (final font in ArabicFont.values) {
+        await open(tester, size: ShotSize.desktop, at: (2, 282), font: font);
+        await tester.drag(text, const Offset(0, -500));
+        await settle(tester);
+        final (word, y) = firstLine(tester);
+        expect(word.ayah, 282);
+        expect(word.word, greaterThan(20));
+
+        Future<void> narrowAndWiden() async {
+          for (final width in [
+            for (var w = 1430.0; w >= 1140; w -= 10) w,
+            for (var w = 1150.0; w <= 1440; w += 10) w,
+          ]) {
+            await resize(tester, Size(width, 900));
+          }
+        }
+
+        await narrowAndWiden();
+        expect(firstLine(tester).$1, word, reason: font.name);
+        expect(firstLine(tester).$2, closeTo(y, 1), reason: font.name);
+
+        // A scroll is a new place to hold on to.
+        await tester.drag(text, const Offset(0, -400));
+        await settle(tester);
+        final next = firstLine(tester).$1;
+        expect(next.word, greaterThan(word.word));
+        await narrowAndWiden();
+        expect(firstLine(tester).$1, next, reason: font.name);
+
+        // And so is a jump, in the middle of it all.
+        await resize(tester, const Size(1200, 900));
+        nav.readerTarget.value = const WordLoc(2, 100, 1);
+        await settle(tester);
+        await resize(tester, const Size(1440, 900));
+        expect(firstLine(tester).$1, const WordLoc(2, 100, 1));
+        await finish(tester);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a word opened between two sizes of the window is the one to hold', (tester) async {
+      await open(tester, size: ShotSize.desktop, at: (2, 282));
+      await tester.drag(text, const Offset(0, -300));
+      await settle(tester);
+      await resize(tester, const Size(1300, 900));
+      // The first word of the lowest whole line.
+      final low = tester
+          .widgetList<AyahLineView>(find.byType(AyahLineView))
+          .where((w) => tester.getBottomLeft(find.byWidget(w)).dy < 890)
+          .last
+          .line
+          .cells
+          .first
+          .word
+          .loc;
+      final y = tester.getTopLeft(lineOf(low)).dy;
+      await tap(tester, low);
+      expect(tester.getTopLeft(lineOf(low)).dy, y);
+      await resize(tester, const Size(1000, 900));
+      expect(tester.getTopLeft(lineOf(low)).dy, closeTo(y, 1));
+      await finish(tester);
+    });
+
+    testWidgets('switching the font again and again keeps the line', (tester) async {
+      for (final size in [ShotSize.phone, ShotSize.desktop]) {
+        env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+        env.store.updateSettings((s) => s.copyWith(lastSurah: 2, lastAyah: 282));
+        await pumpShot(
+          tester,
+          MufradatApp(key: UniqueKey(), repo: env.repo, store: env.store),
+          size,
+        );
+        await tester.drag(text, Offset(0, size == ShotSize.phone ? -1500 : -500));
+        await settle(tester);
+        final before = firstLine(tester);
+        for (var i = 0; i < 6; i++) {
+          await tester.tap(find.text('Settings').hitTestable().last);
+          await settle(tester);
+          await tester.tap(find.text(i.isEven ? 'Amiri' : 'Madinah'));
+          await settle(tester);
+          await tester.tap(find.text('Read').hitTestable().last);
+          await settle(tester);
+        }
+        expect(firstLine(tester).$1, before.$1, reason: size.name);
+        expect(firstLine(tester).$2, closeTo(before.$2, 1), reason: size.name);
+        expect(saved(), (2, 282));
+      }
+    });
+
+    testWidgets('Escape closes the open word after a visit to another tab', (tester) async {
+      for (final size in [ShotSize.tablet, ShotSize.tabletLandscape, ShotSize.desktop]) {
+        env = await ShotEnv.load(tester);
+        env.store.updateSettings((s) => s.copyWith(lastSurah: 2, lastAyah: 100));
+        await pumpShot(
+          tester,
+          MufradatApp(key: UniqueKey(), repo: env.repo, store: env.store),
+          size,
+        );
+        Future<void> tab(String name) async {
+          await tester.tap(find.text(name).hitTestable().last, kind: PointerDeviceKind.mouse);
+          await settle(tester);
+        }
+
+        AyahLineView line() => tester.widget(find.byType(AyahLineView).hitTestable().first);
+        const word = WordLoc(2, 100, 2);
+        await tester.tapAt(centreOf(tester, word), kind: PointerDeviceKind.mouse);
+        await settle(tester);
+        // Out of sight, so that a focus that scrolls to its word would show.
+        await tester.drag(text, const Offset(0, -900));
+        await settle(tester);
+        final before = firstLine(tester);
+        await tab('Dictionary');
+        await tab('Read');
+        expect(line().selected, word, reason: size.name);
+        expect(line().focused, isNull, reason: size.name);
+        expect(firstLine(tester), before, reason: size.name);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settle(tester);
+        expect(line().selected, isNull, reason: size.name);
+        expect(firstLine(tester), before, reason: size.name);
+        await finish(tester);
+      }
     });
 
     testWidgets('a tap builds the word panel, not the text again', (tester) async {

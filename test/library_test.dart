@@ -886,6 +886,57 @@ void main() {
     }
   });
 
+  testWidgets('Escape closes the open word after a visit to another tab', (tester) async {
+    // Not on a phone, where the sheet covers the tabs.
+    for (final size in [ShotSize.tablet, ShotSize.tabletLandscape, ShotSize.desktop]) {
+      final env = await ShotEnv.load(tester);
+      await pumpShot(tester, MufradatApp(key: UniqueKey(), repo: env.repo, store: env.store), size);
+      Lemma? open() => tester
+          .widgetList<WordPanel>(find.byType(WordPanel).hitTestable())
+          .firstOrNull
+          ?.controller
+          .lemma;
+      Future<void> tab(String name) => tap(tester, find.text(name).hitTestable().last);
+      Future<void> leaveAndComeBack() async {
+        final before = open();
+        expect(before, isNotNull, reason: '$size');
+        await tab('Dictionary');
+        await tab('Library');
+        expect(open(), before, reason: '$size');
+      }
+
+      await tab('Library');
+      await tap(tester, find.text('he spent'));
+      await leaveAndComeBack();
+      await press(tester, LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(open(), isNull, reason: '$size');
+
+      // A page on top of the Library, with a word open on each.
+      await tap(tester, find.text('believed'));
+      final below = open();
+      await tap(tester, find.textContaining('879×').hitTestable().first);
+      expect(find.byType(RootPage), findsOneWidget);
+      await tap(tester, find.text(amina).hitTestable().first);
+      await leaveAndComeBack();
+      await press(tester, LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(open(), isNull, reason: '$size');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(open(), below, reason: '$size');
+      await press(tester, LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(open(), isNull, reason: '$size');
+
+      // With no word open the page does not ask for the keyboard.
+      await tab('Dictionary');
+      await tab('Library');
+      expect(focus().debugLabel, isNot('page with words'));
+      await undoBarGone(tester);
+    }
+  });
+
   testWidgets('Escape saves a note, and then closes the word', (tester) async {
     final semantics = tester.ensureSemantics();
     final env = await pumpAt(tester, 834, (_) => const LibraryScreen());
@@ -1264,7 +1315,8 @@ void main() {
       tester,
       prepare: (store) => repo.lemmas.take(300).forEach(store.collect),
     );
-    await tester.enterText(find.byType(TextField), 'in');
+    // The search data adds a word above the ones found without it.
+    await tester.enterText(find.byType(TextField), 'give');
     await settle(tester);
     List<int> ids() => [
       for (final row in tester.widgetList<WordRow>(find.byType(WordRow))) row.entry.lemma.id,

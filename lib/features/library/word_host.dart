@@ -39,6 +39,9 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
   /// a tap, so that Escape is heard.
   final FocusNode _page = FocusNode(debugLabel: 'page with words', skipTraversal: true);
 
+  /// Whether this tab, and this page in it, is the one on screen.
+  bool _onScreen = false;
+
   /// The word whose row was tapped last. The panel may have gone on to another
   /// word since, through a form.
   Lemma? _openedFrom;
@@ -58,7 +61,16 @@ mixin WordHost<T extends StatefulWidget> on State<T> {
     repo = scope.repo;
     store = scope.store;
     _words ??= WordController(repo: repo, store: store)..addListener(_showSelected);
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen && !_onScreen) _takeFocusBack();
+    _onScreen = onScreen;
   }
+
+  /// After a visit to another tab or page, which had the focus. It may still have
+  /// it at this moment, so [_onPageFocus] cannot do this.
+  void _takeFocusBack() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _onScreen && _selected.value != null && !_page.hasFocus) _page.requestFocus();
+  });
 
   @override
   void dispose() {

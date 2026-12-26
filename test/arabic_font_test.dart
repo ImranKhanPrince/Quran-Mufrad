@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/app.dart';
@@ -144,6 +146,103 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       store.dispose();
     });
+  });
+
+  testWidgets('Amiri has the signs of open tanween: they take the room of plain tanween', (
+    tester,
+  ) async {
+    late QuranScript amiri;
+    final words = <String>{};
+    await tester.runAsync(() async {
+      await loadAppFonts();
+      final repo = await QuranRepo.load();
+      amiri = repo.uthmani;
+      for (final meta in repo.surahs) {
+        for (final ayah in (await repo.surah(meta.number)).ayahs) {
+          words.addAll(ayah.words.map((word) => word.text));
+        }
+      }
+    });
+    final open = RegExp('[\u08F0-\u08F2]');
+    final painter = TextPainter(textDirection: TextDirection.rtl);
+    double widthOf(QuranText word, String text) {
+      painter
+        ..text = TextSpan(text: text, style: word.style(100))
+        ..layout();
+      return painter.width;
+    }
+
+    const plain = {'\u08F0': '\u064B', '\u08F1': '\u064C', '\u08F2': '\u064D'};
+    var count = 0;
+    for (final text in words) {
+      final word = amiri.spell(text);
+      if (!open.hasMatch(word.text)) continue;
+      count++;
+      // A sign the font lacked would come from another font, as a box.
+      expect(
+        widthOf(word, word.text),
+        closeTo(widthOf(word, word.text.replaceAllMapped(open, (m) => plain[m[0]]!)), 0.01),
+        reason: text,
+      );
+    }
+    expect(count, greaterThan(2000));
+    painter.dispose();
+  });
+
+  // Which words need a higher line is a list (tool/deep_words.py). It is right only
+  // for this font and for the text as it is drawn, so every word is drawn here.
+  testWidgets('the deep words are those whose ink goes deep', (tester) async {
+    const size = 100.0, width = 700, below = 110, columns = 6, rows = 12;
+    final deep = <String>{};
+    late Set<String> listed;
+    await tester.runAsync(() async {
+      await loadAppFonts();
+      final repo = await QuranRepo.load();
+      listed = repo.deepWords;
+      final words = <String>{};
+      for (final meta in repo.surahs) {
+        for (final ayah in (await repo.surah(meta.number)).ayahs) {
+          words.addAll(ayah.words.map((word) => word.text));
+        }
+      }
+      final all = words.toList();
+      for (var from = 0; from < all.length; from += columns * rows) {
+        final part = all.skip(from).take(columns * rows);
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        // Of every word only what is below its baseline, each in its own field.
+        Offset field(int i) =>
+            Offset((i % columns) * width * 1.0, (i ~/ columns) * below * 1.0);
+        for (final (i, text) in part.indexed) {
+          final painter = TextPainter(
+            text: repo.uthmani.spell(text).span(size),
+            textDirection: TextDirection.rtl,
+          )..layout();
+          final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+          canvas
+            ..save()
+            ..clipRect(field(i) & Size(width * 1.0, below * 1.0));
+          painter.paint(canvas, field(i).translate(20, -baseline));
+          canvas.restore();
+          painter.dispose();
+        }
+        final image = await recorder.endRecording().toImage(columns * width, rows * below);
+        final pixels = (await image.toByteData())!.buffer.asUint32List();
+        for (final (i, text) in part.indexed) {
+          final at = field(i);
+          // A row of pixels that begins at 0.75em ends at 0.76em.
+          for (var y = (0.75 * size).round(); y < below; y++) {
+            final start = (at.dy.toInt() + y) * image.width + at.dx.toInt();
+            if (pixels.getRange(start, start + width).any((pixel) => pixel >>> 24 > 100)) {
+              deep.add(text);
+              break;
+            }
+          }
+        }
+        image.dispose();
+      }
+    });
+    expect(deep, listed);
   });
 
   group('interface Arabic', () {

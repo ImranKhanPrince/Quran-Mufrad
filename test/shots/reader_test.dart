@@ -18,6 +18,27 @@ void main() {
   const min = WordLoc(2, 4, 8); // مِن
   const rayb = WordLoc(2, 2, 4); // رَيْبَ, with a pause sign
 
+  // Amiri: open tanween at 2:19 (words 2, 6, 7 and 8), and the small meem of
+  // tanween that turns into m, before a ba (word 18).
+  for (final size in [ShotSize.phone, ShotSize.desktop]) {
+    for (final dark in [false, true]) {
+      for (final gloss in [false, true]) {
+        _shot(
+          'reader-tanween-${size.name}${gloss ? '-gloss' : ''}${dark ? '-dark' : ''}',
+          size,
+          dark: dark,
+          at: (2, 19),
+          prepare: (env) async => env.store.updateSettings((s) => s.copyWith(showGloss: gloss)),
+          act: (t, env) async {
+            if (size == ShotSize.phone && !gloss) return;
+            await _tapWord(t, const WordLoc(2, 19, 6));
+            await _tapText(t, 'Reveal all');
+          },
+        );
+      }
+    }
+  }
+
   // ------------------------------------------------------------------- phone
 
   for (final dark in [false, true]) {

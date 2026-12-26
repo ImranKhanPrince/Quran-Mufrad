@@ -88,12 +88,21 @@ class ReaderTextState extends State<ReaderText> {
 
   /// The word last used, where the keyboard goes on from.
   WordLoc? _last;
-  bool _focusedByTap = false;
+  bool _focusedQuietly = false;
+
+  /// Whether this tab, and this page in it, is the one on screen.
+  bool _onScreen = false;
 
   ReaderRows? _rows;
   ScrollController? _scroll;
   double _height = 0;
   late ReaderPlace _shown;
+
+  /// What the last layout held on to, the scroll offset it came to, and the word
+  /// that was selected then. While both are still the same, the next layout holds
+  /// on to it again: the line at the top begins with an earlier word each time,
+  /// so a new spot for every width of a window being resized would creep back.
+  ({ReadingSpot spot, double offset, WordLoc? selected})? _kept;
 
   /// The list as it was last built, for as long as [_rows] stay the same. A
   /// new height, as when the bottom bar goes away for the word sheet, then
@@ -131,6 +140,20 @@ class ReaderTextState extends State<ReaderText> {
     super.initState();
     _shown = widget.place;
     widget.words.addListener(_onWords);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another tab or page had the keyboard in the meantime. Escape closes the
+    // open word again without a click in the text first.
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen && !_onScreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _onScreen && widget.words.word != null) _focusQuietly();
+      });
+    }
+    _onScreen = onScreen;
   }
 
   @override
@@ -189,6 +212,7 @@ class ReaderTextState extends State<ReaderText> {
           );
     final ReaderRows rows;
     final double offset;
+    ReadingSpot? spot;
     if (jump) {
       final place = _shown = widget.place;
       _last = place.word == null ? null : WordLoc(_surah, place.ayah, place.word!);
@@ -196,15 +220,19 @@ class ReaderTextState extends State<ReaderText> {
       rows = ReaderRows.around(blocks, place.ayah, height: size.height);
       offset = rows.offsetToShow(place.ayah, word: place.word, visibleHeight: _visibleHeight);
     } else {
-      final spot = old.spotAt(
-        _offset,
-        height: math.max(0, oldHeight - widget.covered.value),
-        selected: _selected,
-      );
+      final kept = _kept;
+      spot = kept != null && kept.offset == _offset && kept.selected == _selected
+          ? kept.spot
+          : old.spotAt(
+              _offset,
+              height: math.max(0, oldHeight - widget.covered.value),
+              selected: _selected,
+            );
       rows = ReaderRows.around(blocks, math.max(1, spot.ayah), height: size.height);
       offset = rows.offsetOfSpot(spot);
     }
     final start = rows.clamp(offset, height: size.height, bottomSpace: _spaceBelow(context));
+    _kept = spot == null ? null : (spot: spot, offset: start, selected: _selected);
     final before = _scroll;
     final undividedBefore = _undivided;
     _rows = rows;
@@ -279,19 +307,23 @@ class ReaderTextState extends State<ReaderText> {
   void _tap(Word word) {
     _last = word.loc;
     _cursor.value = null;
-    if (!_focus.hasFocus) {
-      _focusedByTap = true;
-      _focus.requestFocus();
-    }
+    _focusQuietly();
     widget.onTap(word);
   }
 
+  /// Takes the keyboard without outlining a word and without scrolling to it.
+  void _focusQuietly() {
+    if (_focus.hasFocus || !_focus.canRequestFocus) return;
+    _focusedQuietly = true;
+    _focus.requestFocus();
+  }
+
   void _onFocus(bool focused) {
-    final byTap = _focusedByTap;
-    _focusedByTap = false;
+    final quietly = _focusedQuietly;
+    _focusedQuietly = false;
     if (!focused) {
       _cursor.value = null;
-    } else if (!byTap && FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
+    } else if (!quietly && FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
       _moveTo(_selected ?? _rows!.firstWordFrom(_offset));
     }
   }

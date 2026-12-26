@@ -96,7 +96,8 @@ abstract class QuranScript {
   static String _plain(String text) => text.replaceAll(_outerSigns, '');
 }
 
-/// quran.com's Uthmani text, which is [Word.text], for Amiri Quran.
+/// quran.com's Uthmani text, which is [Word.text], for Amiri Quran. Only the open
+/// forms of tanween are drawn with other code points, see [_openTanween].
 class UthmaniScript extends QuranScript {
   UthmaniScript(this._deepWords);
 
@@ -105,7 +106,23 @@ class UthmaniScript extends QuranScript {
 
   static final _pauseSign = RegExp('[\u06D6-\u06DC]');
 
-  static QuranText _text(String text) => QuranText._(text, ArabicFont.amiri, text);
+  /// The text writes open tanween (هُدًۭى) as tanween and a small meem, and Amiri
+  /// Quran draws that meem. In a printed mushaf it means that the tanween turns
+  /// into m, which is true only of the other three pairs (سَمِيعٌۢ بَصِيرٌ); those
+  /// stay. The font has the open forms at code points of their own.
+  static const _openTanween = [
+    ('\u064B\u06ED', '\u08F0'),
+    ('\u064C\u06ED', '\u08F1'),
+    ('\u064D\u06E2', '\u08F2'),
+  ];
+
+  static QuranText _text(String text) {
+    var drawn = text;
+    for (final (from, to) in _openTanween) {
+      drawn = drawn.replaceAll(from, to);
+    }
+    return QuranText._(drawn, ArabicFont.amiri, text);
+  }
 
   @override
   ArabicFont get font => ArabicFont.amiri;
@@ -258,5 +275,7 @@ const _madinahSigns = [
   ('\u06EB', '\u06EC'),
 ];
 
-/// A dagger alif without the fatha it stands on: رَحْمٰن.
-final _bareDagger = RegExp('([^\u064B-\u065F\u0670\u06D6-\u06ED\u0649])(\u0651?)\u0670');
+/// A dagger alif without the fatha it stands on: رَحْمٰن. A ya or a waw under it
+/// is only its seat and silent (هَدَىٰ, صَلَوٰة): the fatha is on the letter before.
+/// A waw that is spoken has a fatha of its own in the corpus (صَلَوَٰت).
+final _bareDagger = RegExp('([^\u064B-\u065F\u0670\u06D6-\u06ED\u0648\u0649])(\u0651?)\u0670');

@@ -152,11 +152,10 @@ class _Query {
       yield _inMemory;
     } else if (!_isArabic) {
       final words = SearchRules.tellingWords(_words, index);
+      final typed = [for (final word in words) index.read(word)];
       bool means(Lemma lemma, {required bool starts}) =>
-          words.isNotEmpty &&
-          words.every(
-            (w) => SearchRules.meaningAt(index.meanings[lemma.id], w, starts: starts) >= 0,
-          );
+          typed.isNotEmpty &&
+          typed.every((word) => index.meaningOf(lemma, word, starts: starts) != null);
       final starts = SearchRules.mayBeStart(words);
       yield (lemma) => _inMemory(lemma) || means(lemma, starts: starts);
       if (!starts) yield (lemma) => means(lemma, starts: true);

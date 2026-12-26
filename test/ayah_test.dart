@@ -195,10 +195,13 @@ void main() {
       final pause = phone.lineHeight(pause: true, deep: false);
       final deep = phone.lineHeight(pause: false, deep: true);
       expect([for (final l in layout(2).lines) l.height], [pause, plain]);
-      expect([for (final l in layout(7).lines) l.height], [plain, pause, deep]);
+      // The open tanween of عَظِيمٌۭ is drawn without a low meem, so 2:7 has no deep word.
+      expect([for (final l in layout(7).lines) l.height], [plain, pause, plain]);
       expect(layout(7).lines[1].baseline, closeTo(1.8 * 30, 0.001));
-      expect(layout(7).lines[2].cells.last.deep, isTrue);
-      expect(layout(7).height, plain + pause + deep);
+      expect(layout(7).height, plain + pause + plain);
+      final last = layout(142).lines.last; // مُّسْتَقِيمٍۢ
+      expect(last.height, deep);
+      expect(last.cells.last.deep, isTrue);
       final gloss = layout(2, metrics: phoneGloss).lines;
       expect(gloss.first.height, phoneGloss.lineHeight(pause: true, deep: false));
       expect(gloss.last.height, phoneGloss.lineHeight(pause: false, deep: false, glossLines: 2));
