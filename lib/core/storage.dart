@@ -14,6 +14,21 @@ class BackupResult {
   final String? error;
 }
 
+/// "2026-12-26", for file names.
+String dayStamp(DateTime day) => day.toIso8601String().substring(0, 10);
+
+final _head = RegExp(
+    r'^\s*\{\s*"app"\s*:\s*"mufradat"\s*,\s*"schema"\s*:\s*\d+\s*,\s*"savedAt"\s*:\s*(\d+)\s*,');
+
+/// The `savedAt` of a words document, read from the start of its [text]
+/// without decoding it. Null if the text does not begin as this app writes it
+/// or is cut short.
+int? savedAtOf(String text) {
+  if (!text.trimRight().endsWith('}')) return null;
+  final match = _head.firstMatch(text);
+  return match == null ? null : int.tryParse(match[1]!);
+}
+
 /// The copies of the user's words, in the order to try them.
 enum DataCopy {
   /// The app's own copy, replaced on every save.
@@ -63,8 +78,14 @@ abstract class Storage {
   /// location (the web).
   Future<BackupResult?> writeBackup(String data);
 
-  /// Human-readable location of the backup, for Settings. Null if none.
+  /// Where the backup is or will be written, for Settings. Null if there is
+  /// no such place.
   Future<String?> backupLocation();
+
+  /// The newest backup file in the place of the backups that this install may
+  /// not open, or null: after a new install Android keeps the files of the
+  /// earlier one from the app. The user can still pick it himself.
+  Future<String?> earlierBackup();
 
   /// Fires when another window of the app has written a document (a second
   /// browser tab).
@@ -87,6 +108,9 @@ class MemoryStorage implements Storage {
   String? previous;
   String? settings;
   String? backup;
+
+  /// What [earlierBackup] finds.
+  String? earlier;
 
   /// What [setAside] has kept, by name.
   final Map<String, String> kept = {};
@@ -142,6 +166,9 @@ class MemoryStorage implements Storage {
 
   @override
   Future<String?> backupLocation() async => 'memory';
+
+  @override
+  Future<String?> earlierBackup() async => earlier;
 
   @override
   Stream<ChangedElsewhere> get changedElsewhere => const Stream.empty();

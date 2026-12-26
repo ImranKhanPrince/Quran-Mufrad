@@ -29,10 +29,24 @@ class IoStorage implements Storage {
   /// ENOSPC, the same number on Android, Linux and macOS.
   static const _diskFull = 28;
 
+  /// EPERM, EACCES and EEXIST, the same everywhere too: the file belongs to
+  /// someone else.
+  static const _refusals = {1, 13, 17};
+
   Directory? _documents;
   List<Directory>? _backupFolders;
+
+  /// The file the last backup went to. Null at the start, and again when it
+  /// can no longer be written.
   File? _backup;
   String? _backupError;
+
+  /// The backup file that was read last, the only one a backup may replace.
+  String? _backupRead;
+
+  /// A name that could not be taken when the next one could, although no file
+  /// was to be seen: Android may hide the files of an earlier install.
+  File? _hidden;
 
   /// Set while the primary copy is known to be damaged and still in place: it
   /// must not become the previous copy.
@@ -54,6 +68,7 @@ class IoStorage implements Storage {
       DataCopy.backup => await _ownBackup(),
     };
     if (file == null || !await file.exists()) return null;
+    if (copy == DataCopy.backup) _backupRead = file.path;
     return file.readAsString();
   }
 
@@ -148,24 +163,65 @@ class IoStorage implements Storage {
 
   /// Whether the app may write [file], which is there. After a reinstall
   /// Android no longer lets the app touch the file the previous install made.
-  static Future<bool> _isOurs(File file) async {
+  static Future<bool> _isOurs(File file) async => await _refusal(file) == null;
+
+  /// The error number that keeps the app from writing [file], or null if it
+  /// may.
+  static Future<int?> _refusal(File file) async {
     try {
       await (await file.open(mode: FileMode.append)).close();
-      return true;
-    } on FileSystemException {
-      return false;
+      return null;
+    } on FileSystemException catch (e) {
+      return e.osError?.errorCode ?? 0;
     }
   }
 
-  /// The backup file that is there and that the next backup would replace.
+  /// The backup of this install: the one it wrote last, or, at the start, the
+  /// one saved last of those it may write. There are several if the best
+  /// folder could not be written for a while.
   Future<File?> _ownBackup() async {
     if (_backup case final known? when await known.exists()) return known;
-    for (final folder in await _folders()) {
-      for (final file in _backupNames(folder)) {
-        if (await file.exists() && await _isOurs(file)) return file;
-      }
+    final own = [
+      for (final folder in await _folders())
+        for (final file in _backupNames(folder))
+          if (await file.exists() && await _isOurs(file)) file,
+    ];
+    if (own.length < 2) return own.firstOrNull;
+    File? newest;
+    var newestAt = -2;
+    for (final file in own) {
+      final at = await _savedAt(file);
+      if (at > newestAt) (newest, newestAt) = (file, at);
     }
-    return null;
+    return newest;
+  }
+
+  /// When the document in [file] was saved; less than any time if it is
+  /// damaged.
+  static Future<int> _savedAt(File file) async {
+    try {
+      return savedAtOf(await file.readAsString()) ?? -1;
+    } on FileSystemException {
+      return -1;
+    }
+  }
+
+  @override
+  Future<String?> earlierBackup() async {
+    final theirs = [
+      ?_hidden,
+      for (final folder in await _folders())
+        for (final file in _backupNames(folder))
+          if (await file.exists() && _refusals.contains(await _refusal(file))) file,
+    ];
+    File? newest;
+    DateTime? newestAt;
+    for (final file in theirs) {
+      final at = (await file.stat()).modified;
+      // Of the same age, the later number was written by the later install.
+      if (newestAt == null || !at.isBefore(newestAt)) (newest, newestAt) = (file, at);
+    }
+    return newest?.path;
   }
 
   @override
@@ -185,23 +241,37 @@ class IoStorage implements Storage {
       } on FileSystemException {
         continue; // this folder is off limits; try the next one
       }
+      File? refused;
       for (final file in _backupNames(folder)) {
         try {
-          // A file of an earlier install stays untouched: a numbered sibling
-          // is used.
-          if (await file.exists() && !await _isOurs(file)) continue;
+          if (await file.exists()) {
+            // A file of an earlier install stays untouched: a numbered
+            // sibling is used.
+            if (!await _isOurs(file)) continue;
+            // So does a backup of our own that nobody has looked at: the
+            // newest one was in another folder.
+            if (file.path != _backupRead) await _moveAway(file);
+          }
           await _replace(file, data);
+          _hidden = refused;
           _backupError = i > 0 && Platform.isAndroid
               ? 'The shared Documents folder could not be written, so the backup is kept in '
                   'the app folder. It will not survive uninstalling the app; use Export too.'
               : null;
           return _result(_backup = file);
-        } on FileSystemException {
+        } on FileSystemException catch (e) {
           // Try the next name.
+          if (_refusals.contains(e.osError?.errorCode) && !await file.exists()) refused = file;
         }
       }
     }
     throw const FileSystemException('No writable backup location');
+  }
+
+  /// Gives [file] a dated name beside its own.
+  static Future<void> _moveAway(File file) async {
+    final day = dayStamp(await file.lastModified());
+    await file.rename((await _freeName(file.parent, 'mufradat-backup-$day')).path);
   }
 
   BackupResult _result(File file) =>

@@ -212,6 +212,44 @@ void main() {
     }
   });
 
+  testWidgets('so does a row reached with the Tab key', (tester) async {
+    await start(tester);
+    final repo = store.repo;
+    navOf(tester, ReaderScreen).go(AppTab.library);
+    await settle(tester);
+
+    /// The focused rows whose lower edge the bar covers.
+    Future<void> check(Type page, {int least = 10}) async {
+      for (final size in const [Size(448, 998), Size(834, 600), Size(700, 700), Size(1440, 900)]) {
+        await resize(tester, size);
+        var rows = 0;
+        for (var i = 0; i < 45; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          await tester.pump();
+          final focused = FocusManager.instance.primaryFocus?.context;
+          final box = focused?.findRenderObject();
+          if (focused == null || box is! RenderBox || Scrollable.maybeOf(focused) == null) continue;
+          final row = box.localToGlobal(Offset.zero) & box.size;
+          // The bar has a link of its own.
+          final bar = tester.getRect(barWith(_restored));
+          if (bar.expandToInclude(row) == bar) continue;
+          rows++;
+          expect(row.overlaps(bar), isFalse, reason: '$page at $size, step $i: $row, bar $bar');
+        }
+        expect(rows, greaterThan(least), reason: '$page at $size');
+      }
+    }
+
+    await check(LibraryScreen);
+    navOf(tester, LibraryScreen).openRoot(repo.rootByLetters('قول')!);
+    await settle(tester);
+    await check(RootPage);
+    navOf(tester, RootPage).openOccurrences(repo.lemmaByKey('آمَنَ|أمن')!);
+    await settle(tester);
+    await check(OccurrencesPage);
+  });
+
   testWidgets('so does the word chosen with the keyboard in the reader', (tester) async {
     await start(tester);
     await resize(tester, const Size(834, 1194));

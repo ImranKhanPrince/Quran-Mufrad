@@ -4,7 +4,7 @@ import '../../core/core.dart';
 import 'undo_bar.dart';
 
 /// What the app has to say about the user's words wherever he is, in the
-/// place of the undo bar (design spec 7.5): that they came from a backup copy
+/// place of the undo bar (design spec 7.5): that something was wrong with them
 /// at the start, or that the last changes could not be saved. The whole
 /// message is in Settings.
 class ShellMessages extends ChangeNotifier {
@@ -39,7 +39,8 @@ class ShellMessages extends ChangeNotifier {
       _readId = _noticeId;
       _recovery = null;
     } else {
-      final id = '${now.toJson()}';
+      // Where the backup was moved to comes a little later and is no news here.
+      final id = '${(now.from, now.keptAt, now.records)}';
       if (id == _readId || (_recovery != null && id == _noticeId)) return;
       _noticeId = id;
       _recovery = StandingMessage(recoveryLine(now), action: 'Details', onAction: onDetails);
@@ -70,6 +71,7 @@ class ShellMessages extends ChangeNotifier {
 /// [notice] in one line. It only speaks of restored words if there are any.
 String recoveryLine(RecoveryNotice notice) => switch (notice.from) {
   DataCopy.previous || DataCopy.backup => 'Your words were restored from a backup copy.',
+  DataCopy.primary when notice.records == 0 => 'The backup has words or notes that are not here.',
   DataCopy.primary => 'Some of your words or notes are damaged.',
   null => 'Your saved words could not be read.',
 };

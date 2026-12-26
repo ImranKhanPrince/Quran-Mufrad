@@ -238,6 +238,10 @@ void main() {
     ));
     expect(tell(DataCopy.backup, 1).text, contains('1 record could not be read. It stays'));
     expect(tell(DataCopy.primary, 2).text, startsWith('2 records could not be read. They stay'));
+    expect(tell(DataCopy.primary, 2).text, contains('A copy you exported earlier may still'));
+    final kept = const RecoveryNotice(from: DataCopy.primary, records: 2).withBackupAt('kept.json');
+    expect(recoveryText(kept).text, contains('The backup from before may still have what is'));
+    expect(tell(DataCopy.primary).title, 'The backup has words or notes that are not here');
     expect(tell(null).title, 'Your saved words could not be read');
     expect(tell(null).text, contains('use Import'));
   });
@@ -287,6 +291,87 @@ void main() {
       expect(find.textContaining('Saved'), findsOneWidget);
       await _dismissBar(tester);
     }
+  });
+
+  testWidgets('it explains Import until a word is collected, whatever else there is', (
+    tester,
+  ) async {
+    const way = 'Used Mufradat before? Tap Import and pick';
+    for (final (what, rest) in [
+      ('a note', '"words":{},"rootNotes":{"أمن":"safety"}'),
+      ('a word this version does not know', '"words":{"لا|ءءء":{}}'),
+      ('a damaged record', '"words":{"كِتاب|كتب":"broken"}'),
+    ]) {
+      final storage = _Storage()..data = '{"app":"mufradat",$rest}';
+      final store = await _store(tester, words: 0, storage: storage);
+      await _pump(tester, store);
+      expect(store.isEmpty, isFalse, reason: what);
+      expect(find.text('Saved'), findsOneWidget, reason: what);
+      expect(find.textContaining(way), findsOneWidget, reason: what);
+      store.collect(_repo.lemmas.first);
+      await settle(tester);
+      expect(find.textContaining(way), findsNothing, reason: what);
+    }
+  });
+
+  testWidgets('a backup of an earlier install is told until OK or an import', (tester) async {
+    const title = 'There is a backup from an earlier install';
+    final picked = await _backup(tester, words: 2);
+    for (final words in [0, 1]) {
+      for (final import in [false, true]) {
+        final storage = _Storage()
+          ..earlier = '/storage/emulated/0/Documents/Mufradat/mufradat-backup.json';
+        final store = await _store(tester, words: words, storage: storage);
+        await _pump(tester, store, pick: () async => picked);
+        expect(find.text(title), findsNothing, reason: 'the start does not look for it');
+        await tester.runAsync(store.flush);
+        await settle(tester);
+        expect(find.text(title), findsOneWidget);
+        expect(find.text('Documents/Mufradat/mufradat-backup.json'), findsOneWidget);
+        expect(find.textContaining('Used Mufradat before?'), findsNothing, reason: 'said already');
+        if (import) {
+          await _tap(tester, 'Import');
+          await _tap(tester, 'Import');
+          await _dismissBar(tester);
+        } else {
+          await _tap(tester, 'OK');
+        }
+        expect(find.text(title), findsNothing);
+        await tester.runAsync(store.flush);
+        expect(storage.settings, contains('earlierDone'));
+      }
+    }
+  });
+
+  testWidgets('the path is shown only while a backup is there', (tester) async {
+    final storage = _Storage()..broken = true;
+    final store = await _store(tester, storage: storage);
+    await _pump(tester, store);
+    await tester.runAsync(store.flush);
+    await settle(tester);
+    expect(find.text('The last backup did not work'), findsOneWidget);
+    expect(find.text('Documents/a.json'), findsNothing);
+    // The next start knows nothing of the failure, but sees that none is there.
+    final next = await _store(tester, words: 0, storage: storage);
+    await _pump(tester, next);
+    expect(find.text('Saved'), findsOneWidget);
+    expect(find.text('Documents/a.json'), findsNothing);
+    storage.broken = false;
+    await tester.runAsync(next.flush);
+    await settle(tester);
+    expect(find.text('Documents/a.json'), findsOneWidget);
+  });
+
+  testWidgets('an import answers the notice that nothing could be read', (tester) async {
+    final picked = await _backup(tester, words: 2);
+    final storage = _Storage()..data = '{"app":"mufr';
+    final store = await _store(tester, words: 0, storage: storage);
+    await _pump(tester, store, pick: () async => picked);
+    expect(find.text('Your saved words could not be read'), findsOneWidget);
+    await _tap(tester, 'Import');
+    await _tap(tester, 'Import');
+    expect(find.text('Your saved words could not be read'), findsNothing);
+    await _dismissBar(tester);
   });
 
   testWidgets('a note is something to save, and a failed save is still told', (tester) async {
@@ -441,7 +526,11 @@ void main() {
     for (var visit = 1; visit <= 2; visit++) {
       await _tap(tester, 'Text, fonts and licences');
       expect(find.text('Saheeh International'), findsOneWidget);
-      expect(find.textContaining('Amiri Quran Project'), findsOneWidget, reason: 'visit $visit');
+      expect(
+        find.textContaining('King Fahd Glorious Quran Printing Complex (KFGQPC)'),
+        findsOneWidget,
+        reason: 'visit $visit',
+      );
       await _tap(tester, 'Settings');
       expect(find.byType(LicencesPage), findsNothing);
     }

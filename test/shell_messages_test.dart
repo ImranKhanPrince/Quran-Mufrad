@@ -254,14 +254,22 @@ void main() {
     // Another window had not heard yet that it was read.
     notice.value = RecoveryNotice.fromJson({'from': 'previous'});
     expect(messages.current, isNull);
+
+    // Where the backup went is no new message.
+    notice.value = const RecoveryNotice(from: DataCopy.primary, records: 1);
+    final damaged = messages.current!;
+    notice.value = notice.value!.withBackupAt('kept.json');
+    expect(messages.current, same(damaged));
     messages.dispose();
   });
 
   test('it speaks of restored words only if there are any', () {
-    String line(DataCopy? from) => recoveryLine(RecoveryNotice(from: from));
+    String line(DataCopy? from, [int records = 0]) =>
+        recoveryLine(RecoveryNotice(from: from, records: records));
     expect(line(DataCopy.previous), _restored);
     expect(line(DataCopy.backup), _restored);
-    expect(line(DataCopy.primary), 'Some of your words or notes are damaged.');
+    expect(line(DataCopy.primary, 1), 'Some of your words or notes are damaged.');
+    expect(line(DataCopy.primary), 'The backup has words or notes that are not here.');
     expect(line(null), 'Your saved words could not be read.');
   });
 }

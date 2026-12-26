@@ -33,10 +33,15 @@ String displayPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated
     final n => '${grouped(n)} records could not be read. They stay in the saved file as they are.',
   };
   return switch (notice.from) {
+    DataCopy.primary when notice.records == 0 => (
+      title: 'The backup has words or notes that are not here',
+      text: 'It is newer than the last save. To add what it has, tap Import and pick this file.',
+    ),
     DataCopy.primary => (
       title: 'Some of your words or notes are damaged',
-      text: '$records Everything else is here. A copy you exported earlier may still have what is '
-          'missing: use Import.',
+      text: '$records Everything else is here. '
+          '${notice.backupAt == null ? 'A copy you exported earlier' : 'The backup from before'} '
+          'may still have what is missing: use Import.',
     ),
     DataCopy.previous => (
       title: 'Your words were restored',
@@ -114,14 +119,33 @@ class _BackupSectionState extends State<BackupSection> {
               : _Notice(notice: notice, onRead: store.dismissNotice),
         ),
         VisibleBuilder(
-          listenable: Listenable.merge([store.backup, store.saveFailed, store.changes]),
-          builder: (context, _) => _Status(
-            status: store.backup.value,
-            saveFailed: store.saveFailed.value,
-            empty: store.isEmpty,
-            clock: widget.clock,
-            onRetry: store.backupNow,
-          ),
+          listenable: Listenable.merge([
+            store.backup,
+            store.saveFailed,
+            store.changes,
+            store.earlierBackup,
+          ]),
+          builder: (context, _) {
+            final earlier = store.earlierBackup.value;
+            final status = store.backup.value;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (earlier != null)
+                  _EarlierBackup(path: earlier, onRead: store.dismissEarlierBackup),
+                _Status(
+                  status: status,
+                  saveFailed: store.saveFailed.value,
+                  empty: store.isEmpty,
+                  clock: widget.clock,
+                  onRetry: store.backupNow,
+                ),
+                // What Library and Revise send him here for.
+                if (store.collectedCount == 0 && earlier == null)
+                  _UsedBefore(inBrowser: !status.supported),
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpace.s12),
         Row(
@@ -151,26 +175,68 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (:title, :text) = recoveryText(notice);
-    final path = notice.keptAt;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsText(title, subtitle: text),
-          if (path != null) ...[
-            const SizedBox(height: AppSpace.s8),
-            Text(
-              'The damaged file is kept as ${displayPath(path)}',
-              style: AppType.meta.on(AppColors.of(context).t3),
-            ),
-          ],
-          const SizedBox(height: AppSpace.s8),
-          TextLink('OK', onTap: onRead, semanticLabel: 'OK, hide this message'),
-        ],
-      ),
+    return _Message(
+      title: title,
+      text: text,
+      files: [
+        if (notice.keptAt case final path?) 'The damaged file is kept as ${displayPath(path)}',
+        if (notice.backupAt case final path?) 'The backup is kept as ${displayPath(path)}',
+      ],
+      onRead: onRead,
     );
   }
+}
+
+/// A backup that this install cannot use. The words may have come back another
+/// way, from Android's own backup, and be older: so it is told whether or not
+/// there are any.
+class _EarlierBackup extends StatelessWidget {
+  const _EarlierBackup({required this.path, required this.onRead});
+
+  final String path;
+  final VoidCallback onRead;
+
+  @override
+  Widget build(BuildContext context) => _Message(
+    title: 'There is a backup from an earlier install',
+    text: 'The app cannot open it by itself. To add its words, tap Import and pick this file.',
+    files: [displayPath(path)],
+    onRead: onRead,
+  );
+}
+
+/// Something the user should know, until he taps OK.
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.title,
+    required this.text,
+    required this.files,
+    required this.onRead,
+  });
+
+  final String title;
+  final String text;
+
+  /// Lines about where files are.
+  final List<String> files;
+  final VoidCallback onRead;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.s16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsText(title, subtitle: text),
+        for (final file in files) ...[
+          const SizedBox(height: AppSpace.s8),
+          Text(file, style: AppType.meta.on(AppColors.of(context).t3)),
+        ],
+        const SizedBox(height: AppSpace.s8),
+        TextLink('OK', onTap: onRead, semanticLabel: 'OK, hide this message'),
+      ],
+    ),
+  );
 }
 
 class _Status extends StatelessWidget {
@@ -194,7 +260,12 @@ class _Status extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (empty && !saveFailed) return _NothingYet(inBrowser: !status.supported);
+    if (empty && !saveFailed) {
+      return const SettingsText(
+        'Nothing to save yet',
+        subtitle: 'Words you collect are saved by themselves.',
+      );
+    }
     final c = AppColors.of(context);
     final (title, error) = saveFailed
         ? (
@@ -231,7 +302,7 @@ class _Status extends StatelessWidget {
               child: TextLink('Try again', onTap: onRetry),
             ),
           ),
-        if (status.supported && path != null) ...[
+        if (status.supported && status.written && path != null) ...[
           const SizedBox(height: AppSpace.s4),
           Text(displayPath(path), style: AppType.meta.on(c.t3)),
         ],
@@ -240,30 +311,23 @@ class _Status extends StatelessWidget {
   }
 }
 
-/// In place of the saved line while nothing is collected: after a new install
-/// Android does not let the app read the backup of the earlier one by itself.
-class _NothingYet extends StatelessWidget {
-  const _NothingYet({required this.inBrowser});
+/// How to import, while no word is collected: after a new install Android does
+/// not let the app read the backup of the earlier one by itself.
+class _UsedBefore extends StatelessWidget {
+  const _UsedBefore({required this.inBrowser});
 
   final bool inBrowser;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const SettingsText(
-        'Nothing to save yet',
-        subtitle: 'Words you collect are saved by themselves.',
-      ),
-      const SizedBox(height: AppSpace.s8),
-      Text(
-        inBrowser
-            ? 'Used Mufradat before? Tap Import and pick the file you exported.'
-            : 'Used Mufradat before? Tap Import and pick the newest mufradat-backup file. It is '
-                  'usually in Documents/Mufradat.',
-        style: AppType.meta.on(AppColors.of(context).t3),
-      ),
-    ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.s8),
+    child: Text(
+      inBrowser
+          ? 'Used Mufradat before? Tap Import and pick the file you exported.'
+          : 'Used Mufradat before? Tap Import and pick the newest mufradat-backup file. It is '
+                'usually in Documents/Mufradat.',
+      style: AppType.meta.on(AppColors.of(context).t3),
+    ),
   );
 }
 

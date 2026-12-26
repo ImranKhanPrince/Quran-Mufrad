@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../shell/undo_bar.dart' show StandingRoom;
 import '../theme/theme.dart';
 import 'hit_area.dart';
 
@@ -142,6 +143,25 @@ class _TappableState extends State<Tappable> {
     });
   }
 
+  void _onFocusHighlight(bool on) {
+    _set(focused: on);
+    if (on) _clearOfMessage();
+  }
+
+  /// The Tab key scrolls a list just far enough to show this area, at its very
+  /// foot. While a standing message lies there, it has to come further up.
+  void _clearOfMessage() {
+    if (StandingRoom.of(context) == 0) return;
+    // The scrolling of the Tab key comes first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_focused || MediaQuery.viewInsetsOf(context).bottom > 0) return;
+      final box = context.findRenderObject()! as RenderBox;
+      final covered = StandingRoom.of(context) + MediaQuery.viewPaddingOf(context).bottom;
+      final area = Offset.zero & box.size;
+      box.showOnScreen(rect: area.expandToInclude(area.shift(Offset(0, covered))));
+    });
+  }
+
   @override
   void didUpdateWidget(Tappable old) {
     super.didUpdateWidget(old);
@@ -176,7 +196,7 @@ class _TappableState extends State<Tappable> {
       child = FocusableActionDetector(
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        onShowFocusHighlight: (on) => _set(focused: on),
+        onShowFocusHighlight: _onFocusHighlight,
         actions: {
           if (widget.onTap != null)
             ActivateIntent: CallbackAction<ActivateIntent>(

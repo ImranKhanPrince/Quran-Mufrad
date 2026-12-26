@@ -23,20 +23,34 @@ Map<String, dynamic> decodeDocument(String text) {
   throw const FormatException('This file is not a Mufradat backup.');
 }
 
+/// When [document] was saved, in milliseconds; 0 if it does not say. Every
+/// save has a higher one than the save before.
+int savedAtIn(Map<String, dynamic> document) =>
+    switch (document['savedAt']) { final num at => at.toInt(), _ => 0 };
+
 /// What was wrong with the saved words when the app started, for Settings.
 /// Kept until the user has seen it, also over a restart.
 @immutable
 class RecoveryNotice {
-  const RecoveryNotice({required this.from, this.keptAt, this.records = 0});
+  const RecoveryNotice({required this.from, this.keptAt, this.backupAt, this.records = 0});
 
   /// The copy the words were read from instead: [DataCopy.previous] or
   /// [DataCopy.backup]. [DataCopy.primary] if the save itself was fine except
-  /// for some [records]. Null if no copy could be read, so that the app
+  /// for some [records], or except that the backup, now at [backupAt], was
+  /// newer and has more. Null if no copy could be read, so that the app
   /// started without any words.
   final DataCopy? from;
 
   /// Where the damaged file was put, or null if there was none to move.
   final String? keptAt;
+
+  /// Where the backup of before was put, because it may hold what is missing
+  /// here. Null if it was not in danger.
+  final String? backupAt;
+
+  /// The same notice with the backup moved to [path].
+  RecoveryNotice withBackupAt(String path) =>
+      RecoveryNotice(from: from, keptAt: keptAt, backupAt: path, records: records);
 
   /// Single records (words or notes) that could not be read. They stay in the
   /// saved document as they were.
@@ -45,6 +59,7 @@ class RecoveryNotice {
   Map<String, Object?> toJson() => {
         'from': from?.name,
         if (keptAt != null) 'keptAt': keptAt,
+        if (backupAt != null) 'backupAt': backupAt,
         if (records > 0) 'records': records,
       };
 
@@ -52,6 +67,7 @@ class RecoveryNotice {
         final Map<String, dynamic> m => RecoveryNotice(
             from: DataCopy.values.asNameMap()[m['from']],
             keptAt: switch (m['keptAt']) { final String path => path, _ => null },
+            backupAt: switch (m['backupAt']) { final String path => path, _ => null },
             records: switch (m['records']) { final int n => n, _ => 0 },
           ),
         _ => null,
@@ -68,7 +84,13 @@ class RecoveryNotice {
 /// final store = await UserStore.open(repo: repo, storage: storage, saved: saved);
 /// ```
 class SavedData {
-  const SavedData._({this.words, this.settings, this.notice, required this.recovered});
+  const SavedData._({
+    this.words,
+    this.settings,
+    this.notice,
+    required this.recovered,
+    required this.backupDamaged,
+  });
 
   /// The words document, or null on first run (or if every copy is damaged).
   final Map<String, dynamic>? words;
@@ -83,6 +105,10 @@ class SavedData {
   /// True if [words] comes from another copy than the primary one, which
   /// should be written again soon.
   final bool recovered;
+
+  /// True if the backup was read and is damaged. It is still in its place, and
+  /// must be set aside before the next backup.
+  final bool backupDamaged;
 
   /// The surah the reader will open at.
   int get lastSurah {
@@ -121,7 +147,7 @@ class SavedData {
         if (text == null) continue;
         final document = decodeDocument(text);
         if (document['words'] == null) throw const FormatException('No words in it.');
-        if (words == null || _savedAt(document) > _savedAt(words)) {
+        if (words == null || savedAtIn(document) > savedAtIn(words)) {
           words = document;
           from = copy;
         }
@@ -134,8 +160,8 @@ class SavedData {
 
     String? keptAt;
     for (final copy in damaged) {
-      // The backup stays where the user knows it to be. The store looks at it
-      // again before it writes there.
+      // The backup stays where the user knows it to be, until the store has a
+      // better one to put there.
       if (copy == DataCopy.backup) continue;
       try {
         final path = await storage.setAside(copy, 'mufradat-damaged-${dayStamp(clock())}');
@@ -150,13 +176,10 @@ class SavedData {
       words: words,
       settings: await settings,
       recovered: recovered,
+      backupDamaged: damaged.contains(DataCopy.backup),
       notice: recovered || damaged.isNotEmpty ? RecoveryNotice(from: from, keptAt: keptAt) : null,
     );
   }
-
-  /// When [document] was saved, in milliseconds; 0 if it does not say.
-  static int _savedAt(Map<String, dynamic> document) =>
-      switch (document['savedAt']) { final num at => at.toInt(), _ => 0 };
 
   static Future<Map<String, dynamic>?> _readSettings(Storage storage) async {
     try {
@@ -169,6 +192,3 @@ class SavedData {
     }
   }
 }
-
-/// "2026-12-26", for file names.
-String dayStamp(DateTime day) => day.toIso8601String().substring(0, 10);

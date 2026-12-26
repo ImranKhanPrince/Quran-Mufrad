@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/app.dart';
 import 'package:mufradat/core/core.dart';
@@ -7,6 +8,24 @@ import 'package:mufradat/features/reader/reader_screen.dart';
 import 'package:mufradat/ui/shell/shell.dart';
 
 import '../support/shots.dart';
+
+/// A phone that has a backup of its own beside the one of an earlier install.
+class _Phone extends MemoryStorage {
+  static const _folder = '/storage/emulated/0/Documents/Mufradat';
+
+  @override
+  Future<String?> backupLocation() async => '$_folder/mufradat-backup-2.json';
+
+  @override
+  Future<BackupResult?> writeBackup(String data) async =>
+      BackupResult(path: (await backupLocation())!, savedAt: DateTime.now());
+
+  @override
+  Future<String?> setAside(DataCopy copy, String name) async {
+    await super.setAside(copy, name);
+    return '$_folder/$name.json';
+  }
+}
 
 /// What the app says after a new install, after damage and when a save fails,
 /// in the real app.
@@ -43,6 +62,65 @@ void main() {
         await snap(tester, 'restore-settings-$suffix');
       });
 
+      shotTest('other backups $suffix', (tester) async {
+        // These stores start in the font a new install has.
+        final env = await ShotEnv.load(tester, font: ArabicFont.madinah);
+        const folder = '/storage/emulated/0/Documents/Mufradat';
+        // What Settings says of a backup it cannot use, with words and without.
+        for (final (what, data) in [
+          ('words', env.store.exportJson()),
+          ('empty', null),
+          ('note', '{"app":"mufradat","words":{},"rootNotes":{"أمن":"safety"}}'),
+        ]) {
+          final storage = _Phone()..data = data;
+          if (what != 'note') storage.earlier = '$folder/mufradat-backup.json';
+          late UserStore store;
+          await tester.runAsync(() async {
+            store = await UserStore.open(
+              repo: env.repo,
+              storage: storage,
+              clock: () => shotNow,
+              autosave: false,
+            );
+            await store.flush();
+          });
+          await tester.pumpWidget(const SizedBox());
+          await open(tester, env.repo, store);
+          await tap(tester, 'Settings');
+          await snap(tester, 'restore-earlier-$what-$suffix');
+        }
+
+        // A newer backup of unknown origin.
+        final before = await tester.runAsync(
+          () => UserStore.open(
+            repo: env.repo,
+            storage: MemoryStorage(),
+            clock: () => shotNow.subtract(const Duration(days: 1)),
+            autosave: false,
+          ),
+        );
+        env.repo.lemmas.take(5).forEach(before!.collect);
+        final storage = _Phone()
+          ..data = before.exportJson()
+          ..backup = env.store.exportJson();
+        late UserStore store;
+        await tester.runAsync(() async {
+          store = await UserStore.open(
+            repo: env.repo,
+            storage: storage,
+            clock: () => shotNow,
+            autosave: false,
+          );
+          store.collect(env.repo.lemmas[50]);
+          await store.flush();
+        });
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, env.repo, store);
+        await snap(tester, 'restore-newer-read-$suffix');
+        await tap(tester, 'Details');
+        await snap(tester, 'restore-newer-settings-$suffix');
+      });
+
       shotTest('restored words $suffix', (tester) async {
         final env = await ShotEnv.load(tester);
         final good = env.store.exportJson();
@@ -77,6 +155,12 @@ void main() {
 
         await end('read-end');
         await tap(tester, 'Library');
+        for (var i = 0; i < 24; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        await settle(tester);
+        await snap(tester, 'restore-message-tab-$suffix');
         await end('library');
         AppNav.of(tester.element(find.byType(LibraryScreen)))
           ..openOccurrences(env.repo.lemmaByKey('آمَنَ|أمن')!)

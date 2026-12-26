@@ -80,6 +80,9 @@ class WebStorage implements Storage {
   Future<String?> backupLocation() async => null;
 
   @override
+  Future<String?> earlierBackup() async => null;
+
+  @override
   Stream<ChangedElsewhere> get changedElsewhere =>
       web.EventStreamProviders.storageEvent
           .forTarget(web.window)
