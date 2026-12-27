@@ -210,11 +210,11 @@ String lemmaTextLabel(Lemma lemma) => switch (lemma.textTags) {
 /// The corpus files a few verbs together with another of their root; then some
 /// places belong to another family than [Lemma.form]: "4 places are family I".
 /// Under three verbs it files a noun as well: "2 places are nouns".
-/// The forms of others it files under two entries, so that the page of a root
-/// lists the same verb twice: "listed twice", "also under family IV". Where
-/// both are true the first is said here, and the second by the other entry.
-/// Some nouns have two entries that look the same as well: أَمانَة, شَهْوَة, and
-/// مُهْتَدي and مُهْتَدِي, which only the unwritten vowel of the ي tells apart.
+/// It also files one word under two entries (أَمانَت beside أَمانَة). The build makes
+/// those one (tool/twins.py), so "listed twice" and "also under family IV", for
+/// two entries of a root that look the same, are said of no word of the data as
+/// it is; they would be if a rebuild brought such a pair back. Where both this
+/// and the above are true, the first is said.
 String lemmaTwinNote(QuranRepo repo, Lemma lemma) {
   final others = lemmaOtherFamilies(lemma);
   if (others.isNotEmpty) return others;
@@ -342,6 +342,37 @@ const _particleMeanings = <String, Map<String, String>>{
 /// as packed [WordLoc]s.
 const _stressingLa = {7012004, 20093001};
 
+/// Where بِ is the extra one (الباء الزائدة) and none of its meanings holds: before
+/// what is said of the subject after مَا and لَيْسَ (2:8 وَمَا هُم بِمُؤْمِنِينَ, "they are
+/// no believers"), and before the one meant after كَفَىٰ (4:6 وَكَفَىٰ بِٱللَّهِ حَسِيبًا,
+/// "Allah suffices"). It only adds stress. Each place was read in its ayah, as
+/// packed [WordLoc]s; a rule would also catch the بِ that has its meaning after
+/// the same words (11:88 وَمَا تَوْفِيقِىٓ إِلَّا بِٱللَّهِ). Left out where readers differ
+/// (2:195 بِأَيْدِيكُمْ, 22:25 بِإِلْحَادٍ, 4:123 بِأَمَانِيِّكُمْ), and where the بِ is the
+/// word's main piece, which has no bracket (4:50 وَكَفَىٰ بِهِۦ, 19:38 أَسْمِعْ بِهِمْ).
+const _extraBa = {
+  2008011, 2074035, 2085047, 2096017, 2102045, 2140028, 2144032, 2145013,
+  2145017, 2149015, 2167021, 2267020, 3099017, 3182008, 4006036, 4045005,
+  4045008, 4055010, 4070006, 4079017, 4081023, 4132009, 4166012, 4171052,
+  5028008, 5037008, 5043015, 5116026, 6029009, 6030010, 6053014, 6066009,
+  6089017, 6104015, 6107013, 6122017, 6132007, 6134007, 7132012, 7172014,
+  8051008, 10029002, 10053011, 10078016, 10108022, 11029013, 11033010, 11053008,
+  11053015, 11081029, 11083008, 11086011, 11089022, 11091018, 11097010, 11123014,
+  12017014, 12044008, 12103006, 13014021, 13043008, 14017012, 14020005, 14022030,
+  14022033, 15020008, 15022012, 15048008, 16046007, 16071011, 17014004, 17017009,
+  17065008, 17096003, 22002018, 22010008, 23037010, 23038012, 24047015, 25031009,
+  26114003, 26138003, 27081003, 27093009, 29010027, 29012012, 29022003, 29052003,
+  30053003, 33003005, 33013021, 33039012, 33048011, 34035008, 34037005, 35017005,
+  35022013, 36081006, 37058003, 37059006, 37162004, 39036003, 39037010, 39041018,
+  39051015, 40056017, 41046010, 41053014, 42006012, 42031003, 44035008, 45032022,
+  46032007, 46034009, 48028013, 50029007, 50045008, 51054005, 52029006, 56060007,
+  58010009, 68002005, 69041003, 69042002, 70041008, 75040003, 81022003, 81024005,
+  81025003, 82016004, 86014003, 88022003, 95008003,
+};
+
+/// What is shown for it.
+const _onlyStress = 'only for stress';
+
 /// The meaning of piece [index] of [word] where it is an attached particle,
 /// e.g. "with, by, in"; empty otherwise, and where the meaning is not certain.
 ///
@@ -355,6 +386,9 @@ String segmentMeaning(Word word, int index) {
   final meaning = _particleMeanings[tags.toString()]?[letters] ?? '';
   if (meaning.isEmpty) return '';
   if (tags.has('NEG') && _stressingLa.contains(word.loc.packed)) return '';
+  if (letters == 'ب' && tags.toString() == 'P|P|PREF' && _extraBa.contains(word.loc.packed)) {
+    return _onlyStress;
+  }
   final next = index + 1 < word.segments.length ? word.segments[index + 1].tags : null;
   if (next != null) {
     final command = next.pos == 'V' && next.has('IMPV');

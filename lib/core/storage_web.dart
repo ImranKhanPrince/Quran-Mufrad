@@ -82,6 +82,22 @@ class WebStorage implements Storage {
   @override
   Future<String> makeReachable(String path) async => path;
 
+  /// Another entry of the browser's storage. Throws if there is no room.
+  @override
+  Future<String?> keepCopy(DataCopy copy, String name) async {
+    final text = copy == DataCopy.primary ? _get(_key) : null;
+    if (text == null || text.isEmpty) return null;
+    var kept = '$name.json';
+    for (var n = 2; _get(kept) != null; n++) {
+      kept = '$name-$n.json';
+    }
+    _local.setItem(kept, text);
+    return kept;
+  }
+
+  @override
+  Future<String> copyReachable(String path) async => path;
+
   @override
   Future<BackupResult?> writeBackup(String data) async => null;
 

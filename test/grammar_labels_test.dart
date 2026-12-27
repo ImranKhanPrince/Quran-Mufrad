@@ -270,6 +270,25 @@ void main() {
     expect((heavens, deeds), (23, 53));
   });
 
+  test('the second half of a number from eleven to nineteen has no case', () {
+    // ٱثْنَتَا عَشْرَةَ, ٱثْنَىْ عَشَرَ, أَحَدَ عَشَرَ and تِسْعَةَ عَشَرَ: the second half is built.
+    final second = places('2:60:12 5:12:10 7:160:3 7:160:19 9:36:7 12:4:9 74:30:3');
+    for (final w in second) {
+      expect(['NOM', 'ACC', 'GEN'].where(w.tags.has), isEmpty, reason: at(w));
+      // So the panel says nothing of one.
+      expect(grammarFacts(w).first.isKnown, isFalse, reason: at(w));
+    }
+    // The first half has the case of its place.
+    for (final (tag, list) in const [
+      ('NOM', '2:60:11 7:160:18 9:36:6 74:30:2'),
+      ('ACC', '5:12:9 7:160:2 12:4:8'),
+    ]) {
+      for (final w in places(list)) {
+        expect(w.tags.has(tag), isTrue, reason: at(w));
+      }
+    }
+  });
+
   test('"my" is a piece of the word also where its ya is not written', () {
     // مَـَٔابِ, وَعِيدِ, وَنُذُرِ, like مَتَابِ, which the corpus has right.
     for (final w in places(
@@ -425,6 +444,57 @@ void main() {
         }
       }
     }
+  });
+
+  test('the extra بِ only adds stress; the one that has a meaning keeps it', () {
+    String ba(String place) {
+      final w = places(place).single;
+      final i = w.segments.indexWhere((s) => '${s.tags}' == 'P|P|PREF' && stripMarks(s.form) == 'ب');
+      return segmentMeaning(w, i);
+    }
+
+    // After مَا and لَيْسَ, after كَفَىٰ and يَكْفِ, and joined to one such (69:42).
+    for (final place in [
+      '2:8:11', '2:74:35', '2:267:20', '4:6:36', '5:43:15', '7:172:14', '12:103:6', '16:71:11', //
+      '36:81:6', '41:53:14', '69:41:3', '69:42:2', '88:22:3', '95:8:3',
+    ]) {
+      expect(ba(place), 'only for stress', reason: place);
+    }
+    // After the same words, with its meaning: إِلَّا بِٱللَّهِ, إِلَّا بِإِذْنِ ٱللَّهِ, بِنِعْمَتِ رَبِّكَ,
+    // بِتَأْوِيلِ ٱلْأَحْلَـٰمِ, أَعْلَمَ بِٱلشَّـٰكِرِينَ, خَبِيرًا بِذُنُوبِ, مَا بِصَاحِبِهِم.
+    for (final place in [
+      '1:1:1', '11:88:31', '2:102:50', '52:29:4', '12:44:6', '6:53:15', '17:17:10', '7:184:4', //
+    ]) {
+      expect(ba(place), 'with, by, in', reason: place);
+    }
+    // Where readers differ it says what it said.
+    for (final place in ['2:195:7', '22:25:20', '4:123:2']) {
+      expect(ba(place), 'with, by, in', reason: place);
+    }
+    // Where the بِ is the word's main piece there is no bracket: وَكَفَىٰ بِهِۦ, أَسْمِعْ بِهِمْ.
+    for (final place in ['4:50:8', '19:38:2']) {
+      expect(ba(place), '', reason: place);
+    }
+    // Every place of the table is a word with such a بِ.
+    var stressing = 0;
+    for (final w in words) {
+      for (final (i, _) in w.segments.indexed) {
+        if (segmentMeaning(w, i) == 'only for stress') stressing++;
+      }
+    }
+    expect(stressing, 133);
+  });
+
+  test('a وَ that only joins or begins a sentence is not "while"', () {
+    for (final place in ['4:103:8', '4:173:18', '5:13:12', '5:72:28']) {
+      expect(kindOf(place, 'و'), 'conjunction', reason: place);
+      expect(meanings(place).first, 'and', reason: place);
+    }
+    for (final place in ['4:21:1', '4:97:26', '4:151:5']) {
+      expect(meanings(place).first, 'and', reason: place);
+    }
+    // The وَ of وَقَدْ in the same ayah is the one that says "while".
+    expect(meanings('4:21:3').first, 'while');
   });
 
   test('the main piece has no meaning of its own, and the others are particles', () {

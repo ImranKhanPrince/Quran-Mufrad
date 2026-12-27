@@ -29,8 +29,9 @@ Map<String, dynamic> decodeDocument(String text) {
 int savedAtIn(Map<String, dynamic> document) =>
     switch (document['savedAt']) { final num at => at.toInt(), _ => 0 };
 
-/// What was wrong with the saved words when the app started, for Settings.
-/// Kept until the user has seen it, also over a restart.
+/// What the user should be told of his words after a start, for Settings: what
+/// was wrong with them, or, with [merged], that some were put together. Kept
+/// until he has seen it, also over a restart.
 @immutable
 class RecoveryNotice {
   const RecoveryNotice({
@@ -39,6 +40,8 @@ class RecoveryNotice {
     this.backupAt,
     this.backupUnread = false,
     this.records = 0,
+    this.merged = 0,
+    this.mergedCopy,
   });
 
   /// The copy the words were read from instead: [DataCopy.previous] or
@@ -72,6 +75,16 @@ class RecoveryNotice {
   /// saved document as they were.
   final int records;
 
+  /// Words that the save had two or three times, because the dictionary did,
+  /// and that are one word each now. Nothing was wrong then: [from] is
+  /// [DataCopy.primary], and it is a notice of its own, which the store makes
+  /// from what it keeps in the settings: [toJson] leaves both of these out.
+  final int merged;
+
+  /// With [merged]: where the file of before is kept as it was, or null if it
+  /// could not be.
+  final String? mergedCopy;
+
   Map<String, Object?> toJson() => {
         'from': from?.name,
         if (keptAt != null) 'keptAt': keptAt,
@@ -104,6 +117,7 @@ class RecoveryNotice {
 class SavedData {
   const SavedData._({
     this.words,
+    this.from,
     this.settings,
     this.notice,
     required this.recovered,
@@ -112,6 +126,9 @@ class SavedData {
 
   /// The words document, or null on first run (or if every copy is damaged).
   final Map<String, dynamic>? words;
+
+  /// The copy that [words] was read from.
+  final DataCopy? from;
 
   /// The settings document. Null on first run, if it is damaged, and for data
   /// written before it existed: the settings are then in [words].
@@ -196,6 +213,7 @@ class SavedData {
     final recovered = from != null && from != DataCopy.primary;
     return SavedData._(
       words: words,
+      from: from,
       settings: await settings,
       recovered: recovered,
       backupUnread: backupUnread,

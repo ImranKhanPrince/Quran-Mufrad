@@ -240,7 +240,7 @@ void main() {
     test('figures of a root', () {
       final root = repo.rootByLetters('أمن')!;
       final figures = RootFigures.of(repo, store, root);
-      expect((figures.uses, figures.words, figures.collected), (879, 15, 2));
+      expect((figures.uses, figures.words, figures.collected), (879, 14, 2));
       expect(figures.knownLabel, 'Root known');
       final other = RootFigures.of(repo, store, repo.rootByLetters('نفق')!);
       expect(other.knownLabel, 'Root not known yet');
@@ -447,18 +447,18 @@ void main() {
       if (width == 390) expect(isCut(tester, 'one who earned wrath'), isFalse);
       await pumpAt(tester, width, (repo) => rootPage(repo, 'أمن'));
       expect(isCut(tester, 'to be felt secure'), isFalse, reason: '$width');
-      // The notes about a verb with two entries and places in two families.
+      // The note about a verb with places in two families.
       await pumpAt(tester, width, (repo) => rootPage(repo, 'غني'));
-      expect(isCut(tester, 'verb · listed twice'), isFalse, reason: '$width');
+      expect(find.textContaining('listed twice'), findsNothing);
       expect(isCut(tester, 'verb · 4 places are family I'), isFalse, reason: '$width');
       expect(isCut(tester, 'the one who avails'), isFalse, reason: '$width');
-      expect(tester.getTopRight(find.text('15×')).dx, tester.getTopRight(find.text('2×')).dx);
+      expect(tester.getTopRight(find.text('43×')).dx, tester.getTopRight(find.text('2×')).dx);
     }
   });
 
-  testWidgets('two words of the Library that look alike say so', (tester) async {
-    // Under each other from 360 on, in columns on a wide window.
-    for (final width in [360.0, 390.0, 1280.0]) {
+  testWidgets('a word that the dictionary had twice is one row, and says nothing of it',
+      (tester) async {
+    for (final width in [360.0, 1280.0]) {
       await pumpAt(
         tester,
         width,
@@ -468,18 +468,14 @@ void main() {
               .lemmasOfRoot(env.repo.rootByLetters('كتب')!)
               .where((l) => l.text == 'كِتاب')
               .toList();
-          expect(books, hasLength(2));
+          expect(books, hasLength(1));
           books.forEach(env.store.collect);
         },
       );
       await tester.enterText(find.byType(TextField), 'كتاب');
       await settle(tester);
-      final note = find.text('noun · listed twice');
-      expect(note, findsNWidgets(2), reason: '$width');
-      final lines = find.descendant(of: note, matching: find.byType(RichText));
-      for (final line in tester.renderObjectList<RenderParagraph>(lines)) {
-        expect(line.didExceedMaxLines, isFalse, reason: '$width');
-      }
+      expect(find.byType(WordRow), findsOneWidget, reason: '$width');
+      expect(find.textContaining('listed twice'), findsNothing, reason: '$width');
     }
   });
 

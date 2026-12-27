@@ -152,6 +152,29 @@ class IoStorage implements Storage {
   /// once the copy is there. However late that is, it touches no other file.
   @override
   Future<String> makeReachable(String path) async {
+    final reachable = await copyReachable(path);
+    if (reachable != path) await _tryDelete(File(path));
+    return reachable;
+  }
+
+  @override
+  Future<String?> keepCopy(DataCopy copy, String name) async {
+    final file = await _fileOf(copy);
+    if (file == null || !await file.exists() || await file.length() == 0) return null;
+    final place = await _freeName((await _file(_fileName)).parent, name);
+    // Complete under its name, or not there at all.
+    final tmp = File('${place.path}.tmp');
+    try {
+      await (await tmp.writeAsBytes(await file.readAsBytes(), flush: true)).rename(place.path);
+    } on FileSystemException {
+      await _tryDelete(tmp);
+      rethrow;
+    }
+    return place.path;
+  }
+
+  @override
+  Future<String> copyReachable(String path) async {
     final file = File(path);
     final name = file.uri.pathSegments.last.replaceFirst(RegExp(r'\.json$'), '');
     for (final folder in await _folders()) {
@@ -164,7 +187,6 @@ class IoStorage implements Storage {
         if (place != null) await _tryDelete(place);
         continue; // this folder is off limits, or full; try the next one
       }
-      await _tryDelete(file);
       return place.path;
     }
     return path;

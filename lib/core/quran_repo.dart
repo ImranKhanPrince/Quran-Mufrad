@@ -21,6 +21,7 @@ class QuranRepo {
       : roots = lexicon.roots,
         lemmas = lexicon.lemmas,
         _byKey = lexicon.byKey,
+        movedKeys = lexicon.movedKeys,
         _rootByLetters = lexicon.rootByLetters;
 
   /// All 114 surahs in order; index = surah number − 1.
@@ -35,6 +36,12 @@ class QuranRepo {
   /// Word forms (exact [Word.text]) with a mark far below the line, such as
   /// مُّسْتَقِيمٍۢ in Amiri Quran. See [QuranScript.isDeep] and the design spec, 4.3.
   final Set<String> deepWords;
+
+  /// The words that the dictionary had twice: the key of an entry that is gone,
+  /// and the key of the entry that has its places now (tool/twins.py). No key
+  /// stands on both sides, and every value is a key of [lemmas]. A word may have
+  /// been saved under a key on the left.
+  final Map<String, String> movedKeys;
 
   final Map<String, Lemma> _byKey;
   final Map<String, RootInfo> _rootByLetters;
@@ -135,8 +142,13 @@ class QuranRepo {
   RootInfo? rootOf(Lemma? lemma) =>
       lemma == null || lemma.rootId < 0 ? null : roots[lemma.rootId];
 
-  /// Looks a dictionary word up by its saved [Lemma.key].
+  /// Looks a dictionary word up by its [Lemma.key]. Null for a key that is gone:
+  /// pass a saved one through [currentKey] first.
   Lemma? lemmaByKey(String key) => _byKey[key];
+
+  /// The key that the word saved as [key] has now: the one that stays where
+  /// [key] is one of [movedKeys], and else [key] itself.
+  String currentKey(String key) => movedKeys[key] ?? key;
 
   /// Looks a root up by its unspaced letters ("أمن").
   RootInfo? rootByLetters(String letters) => _rootByLetters[letters];
@@ -440,7 +452,7 @@ Ayah _ayah(List<dynamic> ayahs, int index, int surah, _TagTable tags) {
 
 /// lexicon.json as objects.
 class _Lexicon {
-  _Lexicon(this.roots, this.lemmas)
+  _Lexicon(this.roots, this.lemmas, this.movedKeys)
       : byKey = {for (final l in lemmas) l.key: l},
         rootByLetters = {for (final r in roots) r.letters: r};
 
@@ -500,11 +512,13 @@ class _Lexicon {
           ),
       ]),
       List.unmodifiable(lemmas),
+      Map.unmodifiable((data['moved'] as Map<String, dynamic>? ?? const {}).cast<String, String>()),
     );
   }
 
   final List<RootInfo> roots;
   final List<Lemma> lemmas;
+  final Map<String, String> movedKeys;
   final Map<String, Lemma> byKey;
   final Map<String, RootInfo> rootByLetters;
 }

@@ -16,6 +16,8 @@ Writes
                                   every spelling once, and its number for each word
   assets/data/deep-words.json     words that need a higher line in Amiri
 
+A dictionary word that the corpus lists twice is one entry here (twins.py).
+
 Formats are positional arrays to keep the files small; lib/core/quran_repo.dart
 is the reader and documents every field.
 """
@@ -33,6 +35,7 @@ import names
 import noun_family
 import search_index
 import spelling
+import twins
 import verb_citation
 
 ROOT = pathlib.Path(__file__).parent.parent
@@ -122,29 +125,44 @@ def main() -> None:
             root_counts.append(0)
         return roots[root]
 
+    def new_entry(lemma: str, root_id: int) -> dict:
+        """A dictionary word of which no place is counted yet."""
+        return {
+            "text": lemma, "root": root_id, "count": 0,
+            "pos": collections.Counter(), "form": collections.Counter(),
+            "kind": collections.Counter(), "forms": collections.Counter(),
+            "glosses": [], "rows": [],
+            "places": {}, "spelled": {}, "words": collections.Counter(),
+            "others": collections.defaultdict(list), "verbs": [], "nouns": [],
+            # What `count_place` was given, and the words of the corpus whose
+            # places are counted here as well (twins.py).
+            "calls": [], "also": [],
+        }
+
     def lemma_number(lemma: str, root_id: int) -> int:
         key = (lemma, root_id)
         if key not in lemmas:
             lemmas[key] = len(lem_info)
-            lem_info.append({
-                "text": lemma, "root": root_id, "count": 0,
-                "pos": collections.Counter(), "form": collections.Counter(),
-                "kind": collections.Counter(), "forms": collections.Counter(),
-                "glosses": [], "rows": [],
-                "places": {}, "spelled": {}, "words": collections.Counter(),
-                "others": collections.defaultdict(list), "verbs": [], "nouns": [],
-            })
+            lem_info.append(new_entry(lemma, root_id))
             occ.append([])
         return lemmas[key]
 
     def add_place(at, lemma, root, here, segs, main) -> int:
         """Counts a word of the text for its dictionary word; the number of that."""
-        place, text, gloss = here[:3]
-        mform, mpos, mfeats = segs[main]
+        place, _, gloss = here[:3]
         lemma_id = lemma_number(lemma, root_number(root))
         if root:
             root_counts[root_number(spelling.shown_root(lemma, root))] += 1
-        info = lem_info[lemma_id]
+        written.add(gloss, "PN" in segs[main][2])
+        count_place(lem_info[lemma_id], at, here, segs, main)
+        occ[lemma_id].append(place)
+        return lemma_id
+
+    def count_place(info: dict, at, here, segs, main) -> None:
+        """Adds what one place says of its dictionary word to `info`."""
+        place, text, gloss = here[:3]
+        mform, mpos, mfeats = segs[main]
+        info["calls"].append((at, here, segs, main))
         info["count"] += 1
         info["pos"][mpos] += 1
         info["rows"].append(here)
@@ -168,7 +186,6 @@ def main() -> None:
         else:
             kind = next((f for f in mfeats if not f.startswith(("LEM:", "FAM:"))), "P")
         info["kind"][kind] += 1
-        written.add(gloss, "PN" in mfeats)
         said = meanings.Said.of(gloss, segs, main)
         if not other:
             info["glosses"].append(said)
@@ -177,8 +194,52 @@ def main() -> None:
         # Not for بِهِ, whose dictionary word is the prefix itself.
         if "PREF" not in segs[main][2]:
             info["spelled"].update(dict.fromkeys(search_index.without_prefixes(segs)))
-        occ[lemma_id].append(place)
-        return lemma_id
+
+    def fold_twins() -> list[int]:
+        """Counts the places of the entries of twins.MOVED for the entry that
+        stays, drops the others and numbers what is left anew, in the order it had.
+        Returns the new number of every old one.
+
+        An entry that gets places here, or was given one late (morphology.MOVED),
+        is counted again from the start with its places in the order of the Quran,
+        as if the corpus had had them there."""
+        root_names = list(roots)
+        number = {
+            f"{info['text']}|{root_names[info['root']] if info['root'] >= 0 else ''}": i
+            for i, info in enumerate(lem_info)}
+        assert len(number) == len(lem_info), "two entries would be saved under one key"
+        into = {}
+        for old, new in twins.MOVED.items():
+            assert old in number and new in number, f"twins.py: no entry {old} or {new}"
+            assert new not in twins.MOVED, f"twins.py: {new} goes itself"
+            was, stays = lem_info[number[old]], lem_info[number[new]]
+            assert was["root"] == stays["root"] and set(was["pos"]) == set(stays["pos"]), (
+                f"twins.py: {old} and {new} are not the same kind of word")
+            into[number[old]] = number[new]
+
+        parts = collections.defaultdict(list)
+        for old, new in into.items():
+            parts[new].append(old)
+        for i, info in enumerate(lem_info):
+            if i in into:
+                continue
+            calls = [c for part in [i, *parts.get(i, [])] for c in lem_info[part]["calls"]]
+            calls.sort(key=lambda c: c[1][0])
+            if [c[1][0] for c in calls] == [c[1][0] for c in info["calls"]]:
+                continue
+            whole = new_entry(info["text"], info["root"])
+            for call in calls:
+                count_place(whole, *call)
+            whole["also"] = [lem_info[part]["text"] for part in parts.get(i, [])]
+            lem_info[i] = whole
+            occ[i] = [c[1][0] for c in calls]
+
+        kept = [i for i in range(len(lem_info)) if i not in into]
+        new_number = {old: new for new, old in enumerate(kept)}
+        renumbered = [new_number[into.get(i, i)] for i in range(len(lem_info))]
+        lem_info[:] = [lem_info[i] for i in kept]
+        occ[:] = [occ[i] for i in kept]
+        return renumbered
 
     chapters = json.loads((CACHE / "chapters.json").read_text())["chapters"]
     meta = []
@@ -259,13 +320,18 @@ def main() -> None:
 
     for word, added in late:
         word[3] = add_place(*added)
+    renumbered = fold_twins()
     for surah in surahs:
+        for ayah in surah["ayahs"]:
+            for word in ayah["w"]:
+                if word[3] >= 0:
+                    word[3] = renumbered[word[3]]
         sizes += dump(OUT / "surah" / f"{surah['n']:03d}.json", surah)
 
     def top(counter):
         return counter.most_common(1)[0][0] if counter else ""
 
-    def conjugation(cited, root, corpus_lemma, segments):
+    def conjugation(cited, root, corpus_lemmas, segments):
         """The imperfect, its tag, and the command to show beside the verb."""
         impf, impv = collections.Counter(), collections.Counter()
         for form, tags, n in segments:
@@ -283,8 +349,10 @@ def main() -> None:
                 if "3MP" in tags and form.endswith("\u064f") and verb_citation.root_type(root) != "defective":
                     # يَعْمَهُونَ without its ending is the singular يَعْمَهُ. The
                     # Quran's spelling does not always survive the cut (يَطَـُٔ).
-                    if verb_citation.plain(form) == verb_citation.plain(corpus_lemma):
-                        form = corpus_lemma
+                    lemma = next((w for w in corpus_lemmas
+                                  if verb_citation.plain(form) == verb_citation.plain(w)), None)
+                    if lemma:
+                        form = lemma
                     elif "ـ" in form:
                         continue
                     impf[(len(IMPF_PREFERENCE), form, "|".join(IMPF_PREFERENCE[0]))] += n
@@ -351,7 +419,7 @@ def main() -> None:
             cited = verb_citation.cite(info["text"], root, family, segments, books)
             row[0] = cited.text
             passive = "PASS" in cited.kind
-            row[7:10] = conjugation(cited, root, info["text"], segments)
+            row[7:10] = conjugation(cited, root, [info["text"], *info["also"]], segments)
             given = verb_citation.imperfect_by_hand(cited, info["text"], info["verbs"])
             if given:
                 assert not row[7], f"the Quran has {row[7]}: no need of {given}"
@@ -428,6 +496,8 @@ def main() -> None:
             # it is another word of the root by now, as هَواء is.
             if (info["text"], row[1]) not in shown:
                 headwords.append(info["text"])
+        # And the words of the corpus that had an entry of their own.
+        headwords += info["also"]
         spelled.append(search_index.forms_field(headwords, info["spelled"]))
     print("verbs", dict(how))
     assert len(by_hand) == len(verb_citation.IMPERFECTS), by_hand
@@ -466,6 +536,7 @@ def main() -> None:
     dump(OUT / "deep-words.json", deep_words.DEEP)
     lex = dump(OUT / "lexicon.json", {
         "roots": root_list, "rootCounts": root_counts, "lemmas": lemma_rows,
+        "moved": twins.MOVED,
     })
     dump(OUT / "tags.json", feats)
     oc = dump(OUT / "occ.json", occ)

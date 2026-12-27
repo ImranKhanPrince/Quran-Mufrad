@@ -66,11 +66,15 @@ void main() {
         final document = jsonDecode(save.readAsStringSync()) as Map<String, dynamic>;
         // As Export wrote it: the whole document, indented.
         final exported = const JsonEncoder.withIndent(' ').convert(document);
-        final words = (document['words'] as Map<String, dynamic>).keys.toSet();
+        // Two records of a word that the dictionary had twice are one word.
+        final words = {
+          for (final key in (document['words'] as Map<String, dynamic>).keys) repo.currentKey(key),
+        };
         expect(words, isNotEmpty, reason: save.path);
-        expect(UserStore.inspectBackup(exported), words.length, reason: save.path);
 
+        // Import is offered by a running app, so the store is open first.
         final store = await UserStore.open(repo: repo, storage: MemoryStorage(), autosave: false);
+        expect(UserStore.inspectBackup(exported), words.length, reason: save.path);
         expect(store.importJson(exported), words.length, reason: save.path);
         final again = jsonDecode(store.exportJson()) as Map<String, dynamic>;
         expect(again['app'], 'mufradat');

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
 import 'package:mufradat/features/library/library_filter.dart';
@@ -25,6 +27,39 @@ void main() {
       l.hasRoot ? m.root?.id == l.rootId : m.root == null && m.via!.id == l.id;
 
   group('Arabic', () {
+    test('a spelling of a word that was listed a second time finds the one entry it is now', () {
+      var checked = 0;
+      for (final line in File('test/support/moved_keys.txt').readAsLinesSync()) {
+        final [gone, stays] = line.split('\t');
+        final word = gone.split('|').first;
+        // بادِي is also how the word of 11:27 is written, which is another one.
+        if (word == 'بادي') continue;
+        final entry = lemma(stays);
+        // As the dictionary had it, with its signs and without.
+        for (final typed in [word, stripMarks(word)]) {
+          final rows = dictionary.search(typed);
+          final at = rows.indexWhere((m) => isOf(m, entry));
+          // رب and فئت are also how other words are written, which come first.
+          expect(at, inInclusiveRange(0, word == 'رِب' || word == 'فِئَت' ? 1 : 0), reason: typed);
+          // فتى without its signs is also how its root is typed, ى for ي: the row
+          // of the root, which names no word.
+          if (typed == 'فتى') {
+            expect(rows[at].via, isNull);
+            continue;
+          }
+          expect(rows[at].via?.key, stays, reason: typed);
+        }
+        checked++;
+      }
+      expect(checked, 42);
+    });
+
+    test('the two words of بدو that look alike are each found', () {
+      expect(first('بادي').root!.letters, 'بدو');
+      expect(first('بادِي').via!.count, 1);
+      expect(first('البادِ').via, lemma('باد|بدو'));
+    });
+
     test('a word as it stands in the Quran, or as it is typed today, leads to its root', () {
       const expected = {
         'يؤمنون': ('أمن', 'آمَنَ'),
@@ -647,7 +682,7 @@ void main() {
       expect(names('should'), isNot(contains('نكب')));
     });
 
-    test('two entries that look alike say so in the Library', () {
+    test('no two rows of the Library look alike', () {
       WordEntry entry(Lemma lemma, [WordStatus status = WordStatus.learning]) => WordEntry(
             lemma: lemma,
             status: status,
@@ -661,32 +696,18 @@ void main() {
             sched: newSched(0),
           );
       String line(Lemma lemma) => describeEntry(entry(lemma), repo: repo);
-      expect(line(lemma('كِتاب|كتب')), 'noun · listed twice');
+      expect(line(lemma('كِتاب|كتب')), 'noun');
       expect(line(lemma('رَبّ|ربب')), 'noun');
       // Its places of another family are no matter here.
-      expect(line(lemma('أَغْنَى|غني')), 'Family IV · verb · listed twice');
-      expect(line(lemma('أَغْنَتْ|غني')), 'Family IV · verb · listed twice');
+      expect(line(lemma('أَغْنَتْ|غني')), 'Family IV · verb');
       expect(line(lemma('جاءَ|جيأ')), 'Family I · verb');
-      // The mark says "remembered" as well.
       final book = lemma('كِتاب|كتب');
-      expect(describeEntry(entry(book, WordStatus.remembered), repo: repo), 'noun · listed twice');
-      expect(describeEntry(entry(book, WordStatus.remembered)), 'noun · remembered');
-      // No two rows of one root look the same without it.
-      var twins = 0;
+      expect(describeEntry(entry(book, WordStatus.remembered), repo: repo), 'noun · remembered');
       for (final root in repo.roots) {
-        final byLook = <String, List<Lemma>>{};
-        for (final l in repo.lemmasOfRoot(root)) {
-          (byLook['${l.text} ${describeEntry(entry(l))}'] ??= []).add(l);
-        }
-        for (final alike in byLook.values.where((l) => l.length > 1)) {
-          twins++;
-          for (final l in alike) {
-            expect(line(l), contains('listed twice'), reason: l.key);
-          }
-        }
-        // The Dictionary has one row for the root, so never two alike.
+        final words = repo.lemmasOfRoot(root);
+        expect({for (final l in words) '${l.text} ${line(l)}'}, hasLength(words.length),
+            reason: root.letters);
       }
-      expect(twins, greaterThan(20));
       final results = dictionary.search('كتاب');
       expect(results.where((m) => m.root?.letters == 'كتب'), hasLength(1));
     });
@@ -781,6 +802,19 @@ void main() {
           expect(lemma(key), most, reason: spelling);
         }
       }
+    });
+
+    test('أَمْرِى and أُمِرُوٓا۟ typed without the hamza are of أمر, not "a man"', () {
+      // ٱمْرِئٍ has 5 places and its seat; the entry it is in has more, with its
+      // other cases, which must not outweigh "my affair" (8) for these letters.
+      expect(first('امري').via, lemma('أَمْر|أمر'));
+      expect(first('امرى').via, lemma('أَمْر|أمر'));
+      expect(first('امروا').via, lemma('أَمَرَ|أمر'));
+      expect(names('امري').take(2), ['أمر', 'مرأ']);
+      // With its seat, and with its signs, it is the man.
+      expect(first('امرئ').via, lemma('امْرِئ|مرأ'));
+      expect(first('ٱمْرِئٍ').via, lemma('امْرِئ|مرأ'));
+      expect(first('ٱمْرُؤٌا۟').via, lemma('امْرِئ|مرأ'));
     });
 
     Future<Word> wordAt(String place) {

@@ -19,7 +19,14 @@ import 'package:mufradat/core/storage.dart';
 /// About one history with imports in 60000 brings a removed word back, and
 /// cannot do better: no save works in that run, he removes the word and then
 /// replaces everything, and the app is killed before a backup of that is
-/// written. All the words from before are back then.
+/// written. All the words from before are back then. The histories with words
+/// that were two come to that more often, about one in 6000, and one in 12000
+/// of them with damaged saves ends with a note of before: no save worked while
+/// the two notes of a word that had changed on both sides were joined, and the
+/// backup with them was set aside for the next start. About one in 7000 of
+/// those with imports ends in "told of changes, and none": he replaced
+/// everything, and the old backup, whose joined notes no save ever had, is set
+/// aside with the word that it has changes. Nothing is lost by that.
 const _histories = int.fromEnvironment('HISTORIES', defaultValue: 700);
 const _from = int.fromEnvironment('FROM');
 
@@ -32,26 +39,43 @@ void main() {
   late QuranRepo repo;
   setUpAll(() async => repo = await QuranRepo.load());
 
+  /// Runs [_histories] histories and says what went wrong in which.
+  void check(_History Function(int seed) history) {
+    final print = debugPrint;
+    debugPrint = (_, {wrapWidth}) {};
+    addTearDown(() => debugPrint = print);
+    final wrong = <String, List<int>>{};
+    for (var seed = _from; seed < _from + _histories; seed++) {
+      final run = history(seed)..run();
+      if (_verbose) run.log.forEach(print);
+      for (final kind in run.wrong) {
+        (wrong[kind] ??= []).add(seed);
+      }
+    }
+    expect({for (final e in wrong.entries) e.key: '${e.value.length}: ${e.value.take(9)}'}, isEmpty);
+  }
+
   for (final (what, imports, damage) in [
     ('and kills', false, false),
     ('and imports', true, false),
     ('and damaged saves', false, true),
   ]) {
     test('starts, failures $what: nothing is lost, comes back or is said wrongly', () {
-      final print = debugPrint;
-      debugPrint = (_, {wrapWidth}) {};
-      addTearDown(() => debugPrint = print);
-      final wrong = <String, List<int>>{};
-      for (var seed = _from; seed < _from + _histories; seed++) {
-        final history = _History(repo, seed, imports: imports, damage: damage)..run();
-        if (_verbose) history.log.forEach(print);
-        for (final kind in history.wrong) {
-          (wrong[kind] ??= []).add(seed);
-        }
-      }
-      expect({for (final e in wrong.entries) e.key: '${e.value.length}: ${e.value.take(9)}'}, isEmpty);
+      check((seed) => _History(repo, seed, imports: imports, damage: damage));
+    }, timeout: Timeout.none);
+
+    // The files he starts with are an older build's, which had some words
+    // twice, and so were some of the files he imports.
+    test('words that were two, $what: nothing is lost, comes back or is said wrongly', () {
+      check((seed) => _History(repo, seed, imports: imports, damage: damage, twins: true));
     }, timeout: Timeout.none);
   }
+
+  // A good folder and no failure: nothing but the copy of the save is kept, and
+  // nothing is said of the backup.
+  test('a start on the files of an older build that had words twice', () {
+    check((seed) => _History(repo, seed, imports: false, damage: false, twins: true, quiet: true));
+  }, timeout: Timeout.none);
 }
 
 /// One change by the user. The first ones are in the files he starts with.
@@ -72,13 +96,69 @@ class _Change {
 }
 
 class _History {
-  _History(this.repo, int seed, {required this.imports, required this.damage})
-      : random = Random(seed);
+  _History(
+    this.repo,
+    int seed, {
+    required this.imports,
+    required this.damage,
+    this.twins = false,
+    this.quiet = false,
+  }) : random = Random(seed);
 
   final QuranRepo repo;
   final Random random;
   final bool imports;
   final bool damage;
+
+  /// Some of the words are ones that an older build had under two or three keys.
+  final bool twins;
+
+  /// One start only, with nothing done and nothing failing.
+  final bool quiet;
+
+  /// The words that are one now.
+  late final List<int> several = [
+    for (final key in repo.movedKeys.values.toSet()) repo.lemmaByKey(key)!.id,
+  ];
+
+  /// The words he works on: with [twins], six that were two, then six others.
+  late final List<int> pool = twins
+      ? [
+          ...([...several]..shuffle(random)).take(6),
+          ...[for (var i = 0; i < 12; i++) i].where((i) => !several.contains(i)).take(6),
+        ]
+      : [for (var i = 0; i < 12; i++) i];
+
+  /// The keys a word was saved under, the one that stays first.
+  List<String> keysOf(int word) {
+    final stays = repo.lemmas[word].key;
+    return [
+      stays,
+      for (final MapEntry(:key, :value) in repo.movedKeys.entries)
+        if (value == stays) key,
+    ];
+  }
+
+  /// The save he starts with, if it has two records of one word.
+  String? twice;
+
+  /// What he had removed before the update.
+  final Set<String> before = {};
+
+  /// Whether the backup he starts with has a word that the save has not, under
+  /// any of its keys.
+  bool removedWords = false;
+
+  /// Whether none of what is in [before] may be there again: false where the
+  /// backup has changes of its own to a word that the save has changed too,
+  /// and their notes are joined.
+  bool strict = false;
+
+  /// He has tapped OK under what was said of the words that were two.
+  bool read = false;
+
+  /// Imports of files whose word was one that was two.
+  int _old = 0;
 
   /// What survives the app.
   final MemoryStorage disk = MemoryStorage();
@@ -115,8 +195,8 @@ class _History {
   void run() {
     final start = DateTime(2026, 1, 1, 9);
     FakeAsync(initialTime: start).run((async) {
-      _begin(start);
-      final starts = 2 + random.nextInt(4);
+      twins ? _beginTwins(start) : _begin(start);
+      final starts = quiet ? 0 : 2 + random.nextInt(4);
       var behind = Duration.zero;
       for (var n = 0; n <= starts; n++) {
         if (random.nextInt(8) == 0) behind = Duration(minutes: random.nextInt(90));
@@ -153,6 +233,132 @@ class _History {
     log.add('from build ${kind + 2}');
   }
 
+  /// What an older build left: words under keys that went too, in a save and a
+  /// backup that agrees with it, is behind it or ahead of it.
+  void _beginTwins(DateTime at) {
+    final time = at.millisecondsSinceEpoch - 600000;
+    final words = <String, int>{};
+    Map<String, Object?> record(String token) =>
+        {'s': 'l', 'n': token, 'src': <int>[], 'a': count, 'u': count};
+    void add(Map<String, Object?> to, int word, String key) {
+      words[key] = word;
+      to[key] = record(_change(word, {}));
+    }
+
+    /// Removes, changes or adds a few records.
+    void study(Map<String, Object?> document) {
+      for (var n = 1 + random.nextInt(3); n > 0; n--) {
+        final there = document.keys.toList();
+        final kind = random.nextInt(3);
+        if (kind == 0 || there.isEmpty) {
+          final word = pool[random.nextInt(12)];
+          final keys = keysOf(word);
+          final key = keys[random.nextInt(keys.length)];
+          if (!document.containsKey(key)) add(document, word, key);
+          continue;
+        }
+        final key = there[random.nextInt(there.length)];
+        final old = _tokens((document[key] as Map)['n'] as String);
+        if (kind == 1) {
+          document.remove(key);
+          _change(words[key]!, old, removal: true);
+          before.addAll(old);
+        } else {
+          final token = _change(words[key]!, old);
+          before.addAll(old);
+          document[key] = {...record(token), 'u': 1000 + count};
+        }
+      }
+    }
+
+    String write(int savedAt, Map<String, Object?> records, [Map<String, Object?>? more]) =>
+        jsonEncode({
+          'app': 'mufradat', 'schema': 1, 'savedAt': savedAt, ...?more, 'words': records,
+        });
+
+    final records = <String, Object?>{};
+    for (final word in pool.take(6)) {
+      final keys = keysOf(word)..shuffle(random);
+      for (final key in keys.take(random.nextInt(keys.length + 1))) {
+        add(records, word, key);
+      }
+    }
+    for (final word in pool.skip(6)) {
+      if (random.nextInt(3) == 0) add(records, word, repo.lemmas[word].key);
+    }
+
+    var save = records;
+    // How many changes had been made when the backup was written: all of
+    // them, but where a case says less.
+    int? backupMade;
+    final kind = random.nextInt(5);
+    switch (kind) {
+      // The backup is one save behind.
+      case 1:
+        save = {...records};
+        backupMade = count;
+        study(save);
+        disk
+          ..data = write(time, save)
+          ..backup = write(time - 1000, records);
+      // The last changes reached the backup only.
+      case 2:
+        final ahead = {...records};
+        study(ahead);
+        disk
+          ..data = write(time, records)
+          ..backup = write(time + 1000, ahead, {'after': time});
+      // Saved at a start that had not seen the backup, which has the words as
+      // they were then, or more.
+      case 3 || 4:
+        final backup = {...records};
+        if (kind == 4) study(backup);
+        backupMade = count;
+        save = {...records};
+        study(save);
+        disk
+          ..data = write(time, save, {
+            'unseen': [
+              {
+                'savedAt': time - 2000,
+                'missed': true,
+                'words': {
+                  for (final key in {...records.keys, ...save.keys})
+                    if (jsonEncode(records[key]) != jsonEncode(save[key])) key: records[key],
+                },
+                'rootNotes': <String, Object?>{},
+                'familyNotes': <String, Object?>{},
+              },
+            ],
+          })
+          ..backup = write(kind == 4 ? time - 1000 : time - 2000, backup);
+      default:
+        disk
+          ..data = write(time, save)
+          ..backup = write(time, records);
+    }
+    strict = kind != 4 && (quiet || kind != 2);
+    Set<String> wordsOf(String document) => {
+          for (final key in (jsonDecode(document)['words'] as Map).keys)
+            repo.currentKey(key as String),
+        };
+    removedWords = wordsOf(disk.backup!).difference(wordsOf(disk.data!)).isNotEmpty;
+    made[disk.data!] = count;
+    made[disk.backup!] = backupMade ?? count;
+    saved.addAll(_tokensIn(disk.data));
+    // Words he has taken away are no news, wherever they still are.
+    saved.addAll(before);
+    for (final change in changes) {
+      change.reached = true;
+    }
+    final found = [
+      for (final key in (jsonDecode(disk.data!)['words'] as Map).keys) repo.currentKey(key as String),
+    ];
+    if (found.length != found.toSet().length) twice = disk.data;
+    log.add('from an older build, kind $kind${twice == null ? '' : ', words twice'}');
+    _show(null);
+  }
+
   void _start(FakeAsync async, DateTime Function() clock, {required bool last}) {
     final app = _Process(this,
         folder: last ? _Folder.fine : _Folder.values[random.nextInt(_Folder.values.length)],
@@ -170,10 +376,13 @@ class _History {
     store.notice.addListener(listen);
     listen();
     if (last) {
+      // On disk already, before this run reads it.
+      final wasRead = _readOnDisk;
       async.elapse(const Duration(minutes: 3));
       store.flush();
       async.elapse(const Duration(seconds: 20));
       _check(store);
+      if (twins) _checkTwins(store, wasRead: wasRead);
     } else {
       for (var n = random.nextInt(7); n > 0; n--) {
         _act(async, store, clock);
@@ -194,10 +403,47 @@ class _History {
     if (damage && random.nextInt(4) == 0) _damage();
   }
 
+  bool get _readOnDisk => switch (disk.settings) {
+        final text? => (jsonDecode(text) as Map)['merged']?['read'] == true,
+        null => false,
+      };
+
+  void _checkTwins(UserStore store, {required bool wasRead}) {
+    final notes = {for (final e in store.entries) ..._tokens(e.note)};
+    if (!damage && strict && notes.intersection(before).isNotEmpty) {
+      wrong.add('removed before the update, and back');
+      log.add('BACK ${notes.intersection(before)}');
+    }
+    if (quiet) {
+      // A backup with words that he has removed since may be kept, as it is by
+      // every build. One that only names words differently may not.
+      if (!removedWords &&
+          disk.kept.keys.any((name) => !name.startsWith('mufradat-before-merging'))) {
+        wrong.add('a file set aside for nothing');
+      }
+      if (store.notice.value case final notice? when notice.merged == 0) {
+        wrong.add('something said of the backup');
+      }
+    }
+    if (twice == null || damage) return;
+    if (!disk.kept.values.contains(twice)) wrong.add('no copy of the save as it was');
+    // What was wrong at a start is shown first.
+    if (store.notice.value?.merged == 0) store.dismissNotice();
+    final told = store.notice.value?.merged ?? 0;
+    if (!read && told == 0) wrong.add('the telling is gone unread');
+    if (wasRead && told > 0) wrong.add('told again after OK');
+  }
+
   void _act(FakeAsync async, UserStore store, DateTime Function() clock) {
-    final word = random.nextInt(12);
+    final word = pool[random.nextInt(12)];
     final lemma = repo.lemmas[word];
     final seen = _tokens(store.entryOf(lemma)?.note);
+    if (twins && random.nextInt(8) == 0) {
+      read = read || (store.notice.value?.merged ?? 0) > 0;
+      store.dismissNotice();
+      log.add('  taps OK');
+      return;
+    }
     switch (random.nextInt(imports ? 8 : 6)) {
       case 0 when store.entryOf(lemma) != null:
         _change(word, seen, removal: true);
@@ -217,18 +463,25 @@ class _History {
             _change(e.lemma.id, _tokens(e.note), removal: true);
           }
         }
-        // A word of its own each time: a file has no say in what is here.
-        final word = 100 + count;
-        final token = _change(word, {});
+        // A word of its own each time: a file has no say in what is here. With
+        // [twins] it may be one that was two, saved under either or both.
+        final others = [for (final id in several) if (!pool.contains(id)) id];
+        final old = twins && _old < others.length && random.nextBool();
+        final word = old ? others[_old++] : 100 + count;
+        final keys = old ? (keysOf(word)..shuffle(random)) : [repo.lemmas[word].key];
+        final tokens = {
+          for (final key in keys.take(old ? 1 + random.nextInt(2) : 1)) key: _change(word, {}),
+        };
         final file = jsonEncode({
           'app': 'mufradat', 'schema': 1, 'savedAt': clock().millisecondsSinceEpoch - 5000,
           'words': {
-            repo.lemmas[word].key: {'s': 'l', 'n': token, 'src': <int>[], 'a': 1, 'u': 1},
+            for (final MapEntry(:key, :value) in tokens.entries)
+              key: {'s': 'l', 'n': value, 'src': <int>[], 'a': 1, 'u': 1},
           },
         });
         var done = false;
         applyBackup(store, PickedBackup(file, 1), merge: merge).then((_) => done = true);
-        log.add('  ${merge ? 'imports' : 'replaces everything with'} $word $token');
+        log.add('  ${merge ? 'imports' : 'replaces everything with'} $word $tokens');
         async.elapse(const Duration(seconds: 9));
         if (!done) wrong.add('an import waits for ever');
       default:
@@ -241,6 +494,12 @@ class _History {
   /// [document], which a run that began after [first] changes made after
   /// [count], is in a file now.
   void onFile(String document, int first, int count, {required bool save}) {
+    final written = jsonDecode(document) as Map<String, dynamic>;
+    final keys = [
+      for (final part in [written, ...?written['unseen'] as List?])
+        ...((part as Map)['words'] as Map).keys,
+    ];
+    if (keys.any(repo.movedKeys.containsKey)) wrong.add('a key that went is written');
     made[document] = count;
     for (final change in changes) {
       if (change.number >= first && change.number < count) change.reached = true;
@@ -320,7 +579,8 @@ class _History {
       final document = jsonDecode(text) as Map<String, dynamic>;
       final words = [
         for (final e in (document['words'] as Map).entries)
-          '${repo.lemmaByKey(e.key as String)!.id}:${(e.value as Map)['n']}'.replaceAll('\n', '+'),
+          '${repo.lemmaByKey(repo.currentKey(e.key as String))!.id}:${(e.value as Map)['n']}'
+              .replaceAll('\n', '+'),
       ];
       return '${document['savedAt'] % 100000000}'
           '${document['after'] == null ? '' : ' after ${document['after'] % 100000000}'}'
@@ -396,10 +656,26 @@ class _Process extends MemoryStorage {
       ? _folder(() => _disk.read(copy))
       : _private(() => _disk.read(copy));
 
+  /// The copy of the save comes before anything is written.
+  void _writes() {
+    final twice = history.twice;
+    if (twice != null && !history.damage && !_disk.kept.values.contains(twice)) {
+      history.wrong.add('written before the copy');
+    }
+  }
+
+  @override
+  Future<String?> keepCopy(DataCopy copy, String name) =>
+      _private(() => _disk.keepCopy(copy, name));
+
+  @override
+  Future<String> copyReachable(String path) => _folder(() => _disk.copyReachable(path));
+
   @override
   Future<void> write(String data) {
     final count = history.count;
     final fails = _random.nextDouble() < failing;
+    _writes();
     return _private(() async {
       if (fails) throw Exception('no space');
       await _disk.write(data);
@@ -411,7 +687,10 @@ class _Process extends MemoryStorage {
   Future<String?> readSettings() => _private(_disk.readSettings);
 
   @override
-  Future<void> writeSettings(String data) => _private(() => _disk.writeSettings(data));
+  Future<void> writeSettings(String data) {
+    _writes();
+    return _private(() => _disk.writeSettings(data));
+  }
 
   @override
   Future<String?> setAside(DataCopy copy, String name) => copy == DataCopy.backup
@@ -428,6 +707,7 @@ class _Process extends MemoryStorage {
   @override
   Future<BackupResult?> writeBackup(String data) {
     final count = history.count;
+    _writes();
     return _folder(() async {
       history.onFile(data, first, count, save: false);
       return _disk.writeBackup(data);

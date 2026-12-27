@@ -261,6 +261,16 @@ void main() {
     notice.value = notice.value!.withBackupAt('kept.json');
     expect(messages.current, same(damaged));
 
+    // That words are one now is news to someone who has read that the backup
+    // has changes: the two differ in nothing else.
+    notice.value = const RecoveryNotice(from: DataCopy.primary);
+    notice.value = null;
+    notice.value = const RecoveryNotice(from: DataCopy.primary, merged: 2);
+    expect(messages.current!.text, 'Words listed more than once are now one.');
+    final merged = messages.current!;
+    notice.value = notice.value!.withBackupAt('kept.json');
+    expect(messages.current, same(merged));
+
     // That the backup could not be read is news to someone who has read that
     // it has more.
     notice.value = const RecoveryNotice(from: DataCopy.primary);
@@ -278,6 +288,14 @@ void main() {
     expect(line(DataCopy.primary, 1), 'Some of your words or notes are damaged.');
     expect(line(DataCopy.primary), 'The backup has changes that are not here.');
     expect(line(null), 'Your saved words could not be read.');
+    expect(
+      recoveryLine(const RecoveryNotice(from: DataCopy.primary, merged: 1)),
+      'A word listed more than once is now one.',
+    );
+    expect(
+      recoveryLine(const RecoveryNotice(from: DataCopy.primary, merged: 13)),
+      'Words listed more than once are now one.',
+    );
     for (final from in [DataCopy.primary, null]) {
       expect(
         recoveryLine(RecoveryNotice(from: from, backupUnread: true)),

@@ -5,8 +5,8 @@ import 'undo_bar.dart';
 
 /// What the app has to say about the user's words wherever he is, in the
 /// place of the undo bar (design spec 7.5): that something was wrong with them
-/// at the start, or that the last changes could not be saved. The whole
-/// message is in Settings.
+/// at the start, that words he had twice are one now, or that the last changes
+/// could not be saved. The whole message is in Settings.
 class ShellMessages extends ChangeNotifier {
   ShellMessages({required this.notice, required this.saveFailed, required this.onDetails}) {
     notice.addListener(_onNotice);
@@ -39,8 +39,8 @@ class ShellMessages extends ChangeNotifier {
       _readId = _noticeId;
       _recovery = null;
     } else {
-      // Where the backup was moved to comes a little later and is no news here.
-      final id = '${(now.from, now.keptAt, now.backupUnread, now.records)}';
+      // Where a file was moved to comes a little later and is no news here.
+      final id = '${(now.from, now.keptAt, now.backupUnread, now.records, now.merged)}';
       if (id == _readId || (_recovery != null && id == _noticeId)) return;
       _noticeId = id;
       _recovery = StandingMessage(recoveryLine(now), action: 'Details', onAction: onDetails);
@@ -70,6 +70,8 @@ class ShellMessages extends ChangeNotifier {
 
 /// [notice] in one line. It only speaks of restored words if there are any.
 String recoveryLine(RecoveryNotice notice) => switch (notice.from) {
+  _ when notice.merged == 1 => 'A word listed more than once is now one.',
+  _ when notice.merged > 1 => 'Words listed more than once are now one.',
   DataCopy.previous || DataCopy.backup => 'Your words were restored from a backup copy.',
   DataCopy.primary || null when notice.backupUnread => 'The backup could not be read.',
   DataCopy.primary when notice.records == 0 => 'The backup has changes that are not here.',

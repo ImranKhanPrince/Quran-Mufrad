@@ -169,7 +169,7 @@ class Lemma {
   final int form;
 
   /// Where the word is not a verb of the family [form], by what it is there:
-  /// packed [WordLoc]s in Quran order. The corpus files 17 verbs together with
+  /// packed [WordLoc]s in Quran order. The corpus files 15 verbs together with
   /// another of their root: أَغْنَى, IV, holds four places of غَنِيَ, I. Under 0 are
   /// places of a noun, which has no family: أَوْفَى at 9:111, "more faithful". Empty
   /// for all other words.

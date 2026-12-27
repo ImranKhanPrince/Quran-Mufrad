@@ -18,6 +18,15 @@ void main() {
   List<String> oldKeys() =>
       File('test/support/lemma_keys.txt').readAsLinesSync().take(4786).toList();
 
+  /// Those of them that are still the key of an entry: not of a word that the
+  /// dictionary had twice (test/support/moved_keys.txt).
+  List<String> keptKeys() {
+    final gone = {
+      for (final line in File('test/support/moved_keys.txt').readAsLinesSync()) line.split('\t').first,
+    };
+    return oldKeys().where((key) => !gone.contains(key)).toList();
+  }
+
   /// [typed] with the marks in the order of the data: a shadda before its vowel.
   /// An editor may keep them the other way round.
   String asStored(String typed) =>
@@ -34,14 +43,14 @@ void main() {
 
   group('the key', () {
     test('of every word of the earlier builds is what it was, in the same order', () {
-      final keys = oldKeys();
+      final keys = keptKeys();
       expect(keys.last, asStored('دَلَّى|دلو'));
       expect(repo.lemmas.take(keys.length).map((l) => l.key), keys);
     });
 
     test('is apart from the spelling and the root that are shown', () {
       final changed = others().where((l) => l.text != wordOf(l.key));
-      expect(changed.length, 127);
+      expect(changed.length, 116);
       expect(byKey('عِبادَت|عبد').text, 'عِبادَة');
       expect(byKey('مُغِيرَة|غير').text, 'مُغِيرَة');
       // All other words are shown as the corpus has them.
@@ -50,7 +59,7 @@ void main() {
     });
 
     test('of an old save opens every word, and is written again', () async {
-      final keys = oldKeys();
+      final keys = keptKeys();
       const record = {
         's': 'l', 'r': 1, 'f': 0, 'm': 1, 'n': 'mine', 'src': [2003002], 'a': 5, 'u': 6,
         'b': 2, 'd': 7, 'rv': 3, 'lp': 1, 'lr': 6,
@@ -87,14 +96,12 @@ void main() {
         'خُطُوَة|خطو': 'خُطْوَة',
         'حُرُمَة|حرم': 'حُرْمَة',
         'شَهَوَة|شهو': 'شَهْوَة',
-        'غَمَرَة|غمر': 'غَمْرَة',
         'هَمَزَة|همز': 'هَمْزَة',
         'حُجُرَة|حجر': 'حُجْرَة',
-        'غُرُفَة|غرف': 'غُرْفَة',
         // Right as they are.
         'صَدُقَة|صدق': 'صَدُقَة',
         'بَرَكَة|برك': 'بَرَكَة',
-        'قُرُبَة|قرب': 'قُرُبَة', // a reading of 9:99
+        'قُرُبَة|قرب': 'قُرْبَة', // both are at 9:99
       });
     });
 
@@ -118,11 +125,10 @@ void main() {
 
     test('is no stump and has no silent letter', () {
       check(const {
-        'رِب|ربو': 'رِبا',
         'أَيْيد|أيد': 'أَيْد',
         'إِلاف|ألف': 'إِيلاف',
         'رَبّانِيِّن|ربب': 'رَبّانِيّ',
-        'امْرُؤٌا|مرأ': 'امْرُؤ',
+        'امْرِئ|مرأ': 'امْرُؤ',
         'قَوارِيرا|قرر': 'قَوارِير',
         'مُحْى|حيي': 'مُحْيِي',
         'مَجْرى|جري': 'مَجْرَى',
@@ -142,18 +148,12 @@ void main() {
         'ناكِسُوا|نكس': 'ناكِس',
         'ذائِقُوا|ذوق': 'ذائِق',
         'صالُوا|صلي': 'صالٍ',
-        'ظالِمِي|ظلم': 'ظالِم',
         'حاضِرِي|حضر': 'حاضِر',
-        'رادِّي|ردد': 'رادّ',
-        'مُهْلِكِي|هلك': 'مُهْلِك',
         'عابِرِي|عبر': 'عابِر',
         'مُحِلِّي|حلل': 'مُحِلّ',
         'مُقْنِعِي|قنع': 'مُقْنِع',
-        'كِتابِي|كتب': 'كِتاب', // with "my"
-        'حَسْرَتَى|حسر': 'حَسْرَة',
         'نَعْلَي|نعل': 'نَعْل',
         'كَفَّي|كفف': 'كَفّ',
-        'والِدَي|ولد': 'والِد',
         // Whole duals.
         'أَبَوان|أبو': 'أَبَوان',
         'أُنثَيَيْن|أنث': 'أُنثَيَيْن',
@@ -187,15 +187,15 @@ void main() {
     test('has the tanween of a word on a weak letter that is written without it', () {
       final tanween = {for (final l in others()) if (l.text.contains('\u064D')) l.text};
       expect(tanween, {
-        'باغٍ', 'عادٍ', 'مُوصٍ', 'داعٍ', 'تَراضٍ', 'حامٍ', 'عالٍ', 'ناجٍ', 'هادٍ', 'مُتَعالٍ', 'مُسْتَخْفٍ',
+        'عَمٍ', 'باغٍ', 'عادٍ', 'مُوصٍ', 'داعٍ', 'تَراضٍ', 'حامٍ', 'عالٍ', 'ناجٍ', 'هادٍ', 'مُتَعالٍ', 'مُسْتَخْفٍ',
         'والٍ', 'واقٍ', 'وادٍ', 'باقٍ', 'مُفْتَرٍ', 'مُهْتَدٍ', 'قاضٍ', 'بادٍ', 'زانٍ', 'جازٍ', 'جَوابٍ',
         'صالٍ', 'كافٍ', 'تَلاقٍ', 'تَنادٍ', 'جَوارٍ', 'مُعْتَدٍ', 'مُنادٍ', 'فانٍ', 'آنٍ', 'دانٍ', 'مُلاقٍ',
         'راقٍ', 'مُوَفٍّ', 'مُنَجٍّ',
       }.map(asStored).toSet());
-      // "Transgressor" is not the people of Hud, and هادٍ not the entry هادِي.
+      // "Transgressor" is not the people of Hud; هادٍ holds the places written هادِي too.
       expect(byKey('عاد|عدو').text, 'عادٍ');
       expect(repo.lemmas.where((l) => l.text == 'عاد').single.kind, 'PN');
-      expect(byKey('هادِي|هدي').text, 'هادِي');
+      expect(byKey('هاد|هدي').text, 'هادٍ');
     });
 
     test('has a ya with its dots where it is a ya', () {
@@ -238,7 +238,7 @@ void main() {
       expect(empty.gloss, 'empty');
       expect(desire.gloss, contains('desire'));
       expect(oldKeys(), isNot(contains(empty.key)));
-      expect(empty.id, greaterThanOrEqualTo(4786), reason: 'the others keep their numbers');
+      expect(empty.id, greaterThanOrEqualTo(keptKeys().length), reason: 'after all of the old');
 
       const at = WordLoc(14, 43, 9);
       expect(await repo.occurrences(empty), [at]);
@@ -281,25 +281,22 @@ void main() {
     }
   });
 
-  test('two words of a root that look the same say so', () {
-    final twins = {
-      for (final l in others())
-        if (l.hasRoot && lemmaTwinNote(repo, l).isNotEmpty) l.key,
-    };
-    expect(twins, {
-      'مُلاقُوا|لقي', 'مُلاق|لقي', 'والِد|ولد', 'والِدَي|ولد', 'حَسْرَة|حسر', 'حَسْرَت|حسر',
-      'حَسْرَتَى|حسر', 'فِئَة|فأي', 'فِئَت|فأي', 'رِبا|ربو', 'رِب|ربو', 'أَمانَت|أمن', 'أَمانَة|أمن',
-      'شَهَوَة|شهو', 'شَهْوَة|شهو', 'غَمَرَة|غمر', 'غَمْرَة|غمر', 'صال|صلي', 'صالُوا|صلي', 'ظالِم|ظلم',
-      'ظالِمِي|ظلم', 'حاضِر|حضر', 'حاضِرِي|حضر', 'رادّ|ردد', 'رادِّي|ردد', 'مُهْلِك|هلك', 'مُهْلِكِي|هلك',
-      'كِتاب|كتب', 'كِتابِي|كتب', 'غُرْفَة|غرف', 'غُرُفَة|غرف',
-      // Alike but for the kasra before the ي, which the Madinah font does not draw.
-      'مُهْتَدي|هدي', 'مُهْتَدِي|هدي', 'عالي|علو', 'عالِي|علو', 'بادي|بدو', 'بادِي|بدو',
-    }.map(asStored).toSet());
-    expect(lemmaTwinNote(repo, byKey('والِدَي|ولد')), 'listed twice');
-    expect(lemmaTwinNote(repo, byKey('مُهْتَد|هدي')), isEmpty);
-    expect(lemmaTwinNote(repo, byKey('هاد|هدي')), isEmpty);
-    // A noun and a verb of the same letters are two words.
-    expect(lemmaTwinNote(repo, byKey('عِبادَت|عبد')), isEmpty);
+  test('no two words of a root look the same, so none says it is listed twice', () {
+    // The lam of a last kasra before ي is not drawn by the Madinah font.
+    String looks(Lemma l) => l.text.replaceFirst(RegExp('\u0650ي\$'), 'ي');
+    for (final root in repo.roots) {
+      final words = repo.lemmasOfRoot(root);
+      expect({for (final l in words) '${l.isVerb} ${looks(l)}'}, hasLength(words.length),
+          reason: root.letters);
+    }
+    for (final l in repo.lemmas) {
+      expect(lemmaTwinNote(repo, l), isNot(anyOf('listed twice', startsWith('also under'))),
+          reason: l.key);
+    }
+    // بادِي of 11:27 is another word than بادٍ, the desert dweller.
+    expect(byKey('بادِي|بدو').text, 'بادِي');
+    expect(byKey('باد|بدو').text, 'بادٍ');
+    expect(lemmaTwinNote(repo, byKey('بادِي|بدو')), isEmpty);
   });
 
   test('مُغِيرَة, "raiding", is on the page of غور', () {
@@ -359,12 +356,12 @@ void main() {
 
     test('finds them in the Library', () async {
       final store = await UserStore.open(repo: repo, storage: MemoryStorage(), autosave: false);
-      final keys = {'عِبادَت|عبد', 'قاض|قضي', 'أَيْيد|أيد', 'والِدَي|ولد'};
+      final keys = {'عِبادَت|عبد', 'قاض|قضي', 'أَيْيد|أيد', 'والِد|ولد'};
       keys.map(byKey).forEach(store.collect);
       for (final (query, key) in const [
         ('عِبادَة', 'عِبادَت|عبد'), ('عبادت', 'عِبادَت|عبد'), ('قاضي', 'قاض|قضي'), ('قاض', 'قاض|قضي'),
-        ('أيد', 'أَيْيد|أيد'), ('أييد', 'أَيْيد|أيد'), ('والد', 'والِدَي|ولد'),
-        ('والدي', 'والِدَي|ولد'),
+        ('أيد', 'أَيْيد|أيد'), ('أييد', 'أَيْيد|أيد'), ('والد', 'والِد|ولد'),
+        ('والدي', 'والِد|ولد'),
       ]) {
         final found =
             filterWords(repo, store.entries, LibraryFilter(search: query), index: index);

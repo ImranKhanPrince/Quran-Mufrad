@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -286,6 +287,57 @@ void main() {
         '${start}try Import with the old backup, or with a copy you exported.',
       );
     }
+  });
+
+  test('what the user is told of words that were listed twice', () {
+    ({String title, String text}) tell(int merged, [String? copy = 'a.json']) => recoveryText(
+      RecoveryNotice(from: DataCopy.primary, merged: merged, mergedCopy: copy),
+    );
+    expect(tell(1), (
+      title: 'A word listed more than once is now one',
+      text:
+          '1 word was in the dictionary more than once and is one word now. '
+          'Its marks and notes were put together.',
+    ));
+    expect(tell(3), (
+      title: 'Words listed more than once are now one',
+      text:
+          '3 words were in the dictionary more than once and are now one each. '
+          'Their marks and notes were put together.',
+    ));
+    for (final merged in [1, 3]) {
+      expect(
+        tell(merged, null).text,
+        endsWith(' put together. A copy of your words from before could not be kept.'),
+      );
+    }
+  });
+
+  testWidgets('words that were listed twice are told, with where the old file is, until OK', (
+    tester,
+  ) async {
+    final twice = jsonEncode({
+      'app': 'mufradat',
+      'schema': 1,
+      'savedAt': 1000,
+      'words': {
+        for (final key in ['أَغْنَتْ|غني', 'أَغْنَى|غني']) key: {'s': 'l', 'src': <int>[]},
+      },
+    });
+    final storage = _Storage()..data = twice;
+    final store = await _store(tester, words: 0, storage: storage);
+    await _pump(tester, store);
+    expect(store.collectedCount, 1);
+    expect(find.text('A word listed more than once is now one'), findsOneWidget);
+    expect(
+      find.textContaining('Your words from before are kept as mufradat-before-merging-'),
+      findsOneWidget,
+    );
+    expect(storage.kept.values, [twice]);
+    await _tap(tester, 'OK');
+    expect(find.text('A word listed more than once is now one'), findsNothing);
+    expect(find.textContaining('kept as'), findsNothing);
+    expect(store.notice.value, isNull);
   });
 
   testWidgets('from 600 wide the column is centred, and the licences line up', (tester) async {

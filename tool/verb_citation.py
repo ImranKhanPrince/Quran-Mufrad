@@ -138,8 +138,6 @@ NOT_CITED = {
 # the search below cannot see through.
 TRUE_CITATION = {
     ("اشْمَأَزَّتْ", "شمز"): ("اشْمَأَزَّ", 0),  # root of four letters
-    ("أَغْنَى", "غني"): ("أَغْنَى", 4),  # tagged as I, of which it holds four places
-    ("يُطاعُ", "طوع"): ("أَطاعَ", 4),  # passive of IV, tagged as I
     ("اقْتَدِهْ", "قدو"): ("اقْتَدَى", 8),  # its هْ is a pause, not a letter of the verb
     ("اؤْتُمِنَ", "أمن"): ("ائْتَمَنَ", 8),  # hamza + ت; only أخذ has اتَّخَذَ
     ("يَأْتَمِرُ", "أمر"): ("ائْتَمَرَ", 8),
@@ -174,7 +172,6 @@ OTHER_FAMILY = {
     (4, 43, 33): 3, (5, 6, 35): 3,  # لامَسَ, under لَمَسَ
     (5, 101, 9): 4, (5, 101, 18): 4,  # أَبْدَى, under بَدا
     (7, 92, 6): 1, (10, 24, 37): 1, (11, 68, 3): 1, (11, 95, 3): 1,  # غَنِيَ, under أَغْنَى
-    (9, 37, 6): 4,  # أَضَلَّ, under ضَلَّ
     (19, 23, 1): 4,  # أَجاءَ, under جاءَ
     (19, 90, 3): 5, (42, 5, 3): 5,  # تَفَطَّرَ, under فَطَرَ
     (21, 45, 11): 4,  # أَنذَرَ, under نَذَرَ, "to vow"
@@ -183,14 +180,13 @@ OTHER_FAMILY = {
     (33, 59, 8): 4,  # أَدْنَى, under دَنا
     (42, 18, 17): 3, (53, 12, 1): 3,  # مارَى, under تَمارَى
     (47, 23, 6): 4,  # أَعْمَى, under عَمِيَ
-    (53, 51, 3): 4,  # أَبْقَى, under بَقِيَ
     (53, 53, 2): 4,  # أَهْوَى, under هَوَى
     (58, 22, 8): 3,  # وادَّ, under وَدَّ
 }
 # Of these the shape does not tell. أَرَىٰكَهُمْ is cut after its first pronoun. The
 # others are passives, alike in I and IV: only the meaning says that تُبْدَ is "to be
 # made clear" and that those who يُنذَرُونَ are warned.
-BY_READING = {(8, 43, 8), (5, 101, 9), (5, 101, 18), (9, 37, 6), (21, 45, 11)}
+BY_READING = {(8, 43, 8), (5, 101, 9), (5, 101, 18), (21, 45, 11)}
 # This only looks like another family: تَأْمَ۫نَّا has two merged ns.
 NOT_STRAYS = {(12, 11, 6)}
 

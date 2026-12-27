@@ -24,10 +24,15 @@ void main() {
 
   test('saved keys are those of the first release, in the same order', () {
     // Never regenerate this file: it is what users have saved. A new dictionary
-    // word may only be added at its end, as دَلَّى was.
-    final keys = File('test/support/lemma_keys.txt').readAsLinesSync();
+    // word may only be added at its end. The words that the dictionary had twice
+    // are gone from it (test/support/moved_keys.txt).
+    final saved = File('test/support/lemma_keys.txt').readAsLinesSync();
+    expect(saved.toSet(), hasLength(saved.length));
+    final gone = {
+      for (final line in File('test/support/moved_keys.txt').readAsLinesSync()) line.split('\t').first,
+    };
+    final keys = saved.where((k) => !gone.contains(k)).toList();
     expect(repo.lemmas.map((l) => l.key).toList(), keys);
-    expect(keys.toSet(), hasLength(keys.length));
     for (final l in repo.lemmas) {
       expect(repo.lemmaByKey(l.key), same(l));
     }
@@ -56,7 +61,7 @@ void main() {
       'اسْتَعِينُ|عون': 'اسْتَعانَ',
       'تَدَّخِرُ|ذخر': 'ادَّخَرَ',
       'اؤْتُمِنَ|أمن': 'ائْتَمَنَ',
-      'يُحادُّ|حدد': 'حادَّ',
+      'حادَّ|حدد': 'حادَّ',
       // The middle vowel from the dictionaries.
       'يَقْرَبُ|قرب': 'قَرِبَ',
       'يَهْبِطُ|هبط': 'هَبَطَ',
@@ -133,13 +138,39 @@ void main() {
     expect(byKey('قَدِمْ|قدم').imperfect, isEmpty);
   });
 
-  test('two entries for one verb are explained', () {
-    expect(lemmaTwinNote(repo, byKey('يُحادُّ|حدد')), 'listed twice');
-    expect(lemmaTwinNote(repo, byKey('أَغْنَتْ|غني')), 'listed twice');
+  test('no verb is listed twice', () {
+    expect(lemmaTwinNote(repo, byKey('حادَّ|حدد')), isEmpty);
+    expect(lemmaTwinNote(repo, byKey('أَغْنَتْ|غني')), '4 places are family I');
     expect(lemmaTwinNote(repo, byKey('آمَنَ|أمن')), isEmpty);
-    final twins = repo.lemmas
-        .where((l) => l.isVerb && l.otherForms.isEmpty && lemmaTwinNote(repo, l).isNotEmpty);
-    expect(twins, hasLength(19));
+    expect(
+        repo.lemmas
+            .where((l) => l.isVerb && l.otherForms.isEmpty && lemmaTwinNote(repo, l).isNotEmpty),
+        isEmpty);
+  });
+
+  test('two verbs of family IV that the corpus files under family I', () async {
+    // يُضَلُّ بِهِ ٱلَّذِينَ كَفَرُوا۟, the passive of أَضَلَّ: ضَلَّ takes no object.
+    // فَمَآ أَبْقَىٰ, "He left none": the perfect of بَقِيَ is بَقِيَ.
+    for (final (loc, key, tense, passive) in [
+      (const WordLoc(9, 37, 6), 'أَضَلَّ|ضلل', 'IMPF', true),
+      (const WordLoc(53, 51, 3), 'تُبْقِي|بقي', 'PERF', false),
+    ]) {
+      final word = await repo.wordAt(loc);
+      final lemma = byKey(key);
+      expect(word.lemmaId, lemma.id, reason: loc.label);
+      expect((lemma.form, lemma.formAt(loc), word.tags.verbForm), (4, 4, 4), reason: loc.label);
+      expect((word.tags.has(tense), word.tags.has('PASS')), (true, passive), reason: loc.label);
+      expect(await repo.occurrences(lemma), contains(loc));
+    }
+    final abqa = byKey('تُبْقِي|بقي');
+    expect((abqa.text, abqa.count, abqa.hasPerfect, abqa.gloss), ('أَبْقَى', 2, true, 'spare, let remain'));
+    expect(cell(abqa, 'Perfect').text, 'أَبْقَى');
+    // The places of its perfect and imperfect are in the order of the Quran.
+    expect(await repo.occurrences(abqa), [const WordLoc(53, 51, 3), const WordLoc(74, 28, 2)]);
+    expect((await repo.firstWordOfTense(abqa, 'PERF'))!.loc, const WordLoc(53, 51, 3));
+    for (final key in ['ضَلَّ|ضلل', 'بَقِيَ|بقي']) {
+      expect(byKey(key).otherForms, isEmpty, reason: key);
+    }
   });
 
   test('glosses leave out the English of a prefixed و or ف', () {
@@ -154,18 +185,18 @@ void main() {
 
   test('the family is that of the form shown, also where the corpus has another', () {
     const expected = {
-      'تُسَوَّى|سوي': 2, // سَوَّى
-      'يُطاعُ|طوع': 4, // أَطاعَ
-      'تَضَرَّعُ|ضرع': 5, // تَضَرَّعَ
+      'سَوَّى|سوي': 2, // سَوَّى
+      'أَطاعَ|طوع': 4, // أَطاعَ
+      'يَتَضَرَّعُ|ضرع': 5, // تَضَرَّعَ
       'تَجَلَّى|جلو': 5, // تَجَلَّى
-      'صُدُّ|صدد': 1, // صَدَّ
-      'تَمَنَّى|مني': 5, // تَمَنَّى
+      'صَدَّ|صدد': 1, // صَدَّ
+      'يَتَمَنَّ|مني': 5, // تَمَنَّى
       'تَتَجافَى|جفو': 6, // تَجافَى
       'دَنا|دنو': 1, // دَنَا
       'تَمارَ|مري': 6, // تَمارَى
       'تَدَلَّى|دلو': 5, // تَدَلَّى
       'تَعاطَى|عطو': 6, // تَعاطَى
-      'يَفْتَرِي|فري': 8, // افْتَرَى
+      'افْتَرَى|فري': 8, // افْتَرَى
       'تَنادَ|ندي': 6, // تَنادَى
       'تَحَرَّ|حري': 5, // تَحَرَّى
       'تَلَهَّى|لهو': 5, // تَلَهَّى
@@ -177,13 +208,13 @@ void main() {
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).form, value, reason: key);
     }
-    // The form shown is IV, and so are 11 of its 15 places.
-    expect(byKey('أَغْنَى|غني').form, 4);
+    // The form shown is IV, and so are 39 of its 43 places.
+    expect(byKey('أَغْنَتْ|غني').form, 4);
   });
 
   test('an entry with verbs of two families says so, and which place is which', () async {
     const expected = {
-      'أَغْنَى|غني': (4, '4 places are family I', [(7, 92, 1), (10, 24, 1), (11, 68, 1), (11, 95, 1)]),
+      'أَغْنَتْ|غني': (4, '4 places are family I', [(7, 92, 1), (10, 24, 1), (11, 68, 1), (11, 95, 1)]),
       'رَأَى|رأي': (
         1,
         '4 places are family IV',
@@ -194,8 +225,6 @@ void main() {
       'هَوَى|هوي': (1, '1 place is family IV', [(53, 53, 4)]),
       'وَدَّ|ودد': (1, '1 place is family III', [(58, 22, 3)]),
       'لَبِثَ|لبث': (1, '1 place is family V', [(33, 14, 5)]),
-      'بَقِيَ|بقي': (1, '1 place is family IV', [(53, 51, 4)]),
-      'ضَلَّ|ضلل': (1, '1 place is family IV', [(9, 37, 4)]),
       'نَذَرْ|نذر': (1, '1 place is family IV', [(21, 45, 4)]),
       'بَدا|بدو': (1, '2 places are family IV', [(5, 101, 4), (5, 101, 4)]),
       'لَمَسُ|لمس': (1, '2 places are family III', [(4, 43, 3), (5, 6, 3)]),
@@ -222,8 +251,8 @@ void main() {
       expect(found, places, reason: key);
     }
     // In the list of places each of them says what it is.
-    expect(otherFamilyAt(byKey('أَغْنَى|غني'), const WordLoc(7, 48, 9)), '');
-    expect(otherFamilyAt(byKey('أَغْنَى|غني'), const WordLoc(7, 92, 6)), 'Family I');
+    expect(otherFamilyAt(byKey('أَغْنَتْ|غني'), const WordLoc(7, 48, 9)), '');
+    expect(otherFamilyAt(byKey('أَغْنَتْ|غني'), const WordLoc(7, 92, 6)), 'Family I');
     expect(otherFamilyAt(byKey('أَوْفَى|وفي'), const WordLoc(9, 111, 25)), 'No verb family');
     // Its gloss is not that of a place where it is a noun, "best (in) calculating".
     expect(byKey('أَحْصَى|حصي').gloss, 'keep count');
@@ -391,14 +420,14 @@ void main() {
       'مُقْنِعِي|قنع': (4, participle),
       'مُعْتَرّ|عرر': (8, participle),
       'مُضْطَرّ|ضرر': (8, passive),
-      'مُهْلِكِي|هلك': (4, participle),
+      'مُهْلِك|هلك': (4, participle),
       'مُبَشِّرَة|بشر': (2, participle),
       'مُسْوَدَّة|سود': (9, participle),
       'مُرْتاب|ريب': (8, participle),
       'مُنبَثّ|بثث': (7, participle),
       'مُهاجِرَة|هجر': (3, participle),
       'قِتال|قتل': (3, verbal),
-      'ظالِمِي|ظلم': (1, participle),
+      'ظالِم|ظلم': (1, participle),
       'تَكاثُر|كثر': (6, verbal),
       'لاقِي|لقي': (1, participle),
       // Of verbs that the Quran does not have.

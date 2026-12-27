@@ -255,7 +255,7 @@ void main() {
       // The font draws that ya without dots. Where the corpus leaves out the
       // sign before it, the word would read as if it ended in a long a.
       bool inDictionary(String word) => repo.lemmas.any((lemma) => lemma.text == word);
-      for (final word in const ['مُتَّقي', 'مُصَلّي', 'غاوي', 'عَمي']) {
+      for (final word in const ['مُتَّقي', 'مُصَلّي', 'غاوي', 'ساهي']) {
         expect(inDictionary(word), isTrue, reason: word);
         expect(
           madinah.spell(word).text,

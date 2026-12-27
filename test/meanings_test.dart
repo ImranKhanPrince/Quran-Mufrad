@@ -50,7 +50,6 @@ void main() {
       'رُوح|روح': 'the spirit', // "holy" at 4 of its 21 places
       'قُدُس|قدس': 'holy',
       'إِرْبَة|أرب': 'desire, need', // not "having no physical desire"
-      'امْرَأ|مرأ': 'a man', // not "an evil man"
       'يَقْتُرُ|قتر': 'be stingy', // not "are not stingy"
       'أَقْدَم|قدم': 'most ancient', // not "your forefathers"
       'مَوْلُود|ولد': 'born, a child', // not "father", of مَوْلُودٌ لَهُ
@@ -88,7 +87,7 @@ void main() {
 
   test('a meaning fits every place, or says each of its senses', () {
     check({
-      'عالِي|علو': 'the upper part, over; haughty', // 11:82, 76:21; 44:31. Not "arrogant"
+      'عالِي|علو': 'high, upper; haughty', // 11:82, 76:21; 44:31. Not "arrogant"
       'سَمِيّ|سمو': 'a namesake, an equal', // not "name"
       'جَدَل|جدل': 'dispute, argument', // not "quarrelsome"
       'عَنَت|عنت': 'hardship, distress', // not "committing sin"
@@ -115,7 +114,6 @@ void main() {
       'عَنِ|عنت': 'suffer hardship', // not "distresses you"
       'فَتَنُ|فتن': 'put to the test', // not "we tried"
       'يَتَضَرَّعُ|ضرع': 'humble oneself',
-      'تَضَرَّعُ|ضرع': 'humbled himself',
       'عَرَضَ|عرض': 'he displayed', // "he" is the person a verb is shown in
     });
     final persons = RegExp(r'\b(you|your|they|them|their|we|us|our|i|me|my|she|her|him|'
@@ -142,7 +140,7 @@ void main() {
       count++;
       expect(l.gloss, isNot(matches(passive)), reason: l.key);
     }
-    expect(count, 60);
+    expect(count, 57);
     check({
       'أُشْرِبُ|شرب': 'make drink', // not "they were made to drink"
       'أُهِلَّ|هلل': 'dedicate',
@@ -207,7 +205,6 @@ void main() {
       'مُسْتَهْزِء|هزأ': 'a mocker',
       'خُطُوَة|خطو': 'a footstep',
       'حُجُرَة|حجر': 'a private chamber',
-      'غُرُفَة|غرف': 'a high dwelling',
       'بِنْت|بني': 'a daughter',
       'مُهْتَدي|هدي': 'a guided one',
       'مُغِيرَة|غير': 'one that charges',

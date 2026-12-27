@@ -173,6 +173,12 @@ PIECES = [
     # ---- other particles
     ("P PRP", "P IMPV", "22:29:2"),  # ثُمَّ لْيَقْضُوا۟, "Then let them", like وَلْيُوفُوا۟ beside it
     ("P REM", "P CAUS", "17:39:14"),  # فَتُلْقَىٰ, see above
+    # A waw that only joins or begins a sentence, which the corpus calls circumstantial
+    # ("while"): وَعَلَىٰ جُنُوبِكُمْ after قِيَـٰمًا وَقُعُودًا, وَلَا يَجِدُونَ, وَنَسُوا۟ حَظًّا, وَمَأْوَىٰهُ ٱلنَّارُ
+    # (الجدول: عاطفة); وَكَيْفَ تَأْخُذُونَهُۥ, whose "while" is the later وَقَدْ, وَسَآءَتْ مَصِيرًا and
+    # وَأَعْتَدْنَا لِلْكَـٰفِرِينَ (استئنافية).
+    ("P CIRC", "P CONJ", "4:103:8 4:173:18 5:13:12 5:72:28"),
+    ("P CIRC", "P REM", "4:21:1 4:97:26 4:151:5"),
     # إِن for إِنَّ, with the لَ that tells it from "if": وَإِن وَجَدْنَآ أَكْثَرَهُمْ لَفَـٰسِقِينَ,
     # "and indeed We found". The corpus has it so in 26:97, 26:186 and other places.
     ("P COND", "P CERT", """
@@ -205,6 +211,8 @@ PIECES = [
     # ---- entries
     # أَدْعِيَآءَ, "adopted sons", the plural of دَعِيّ; under دُعاء, "the call". See MOVED.
     ("N LEM:دُعاء", "N LEM:دَعِيّ", "33:4:18 33:37:40"),
+    # بِوَٰلِدَتِى, "to my mother", of 19:32: وَالِدَة, which has its own entry. See MOVED.
+    ("N LEM:والِد", "N LEM:والِدَة", "19:32:2"),
 
     # ---- number
     # Plurals without their tag, which the app would call singular: بَعْضِ ٱلْأَعْجَمِينَ,
@@ -395,6 +403,19 @@ CASES = [
         54:41:4 57:27:9"""),
 ]
 
+# The compound numbers, أَحَدَ عَشَرَ to تِسْعَةَ عَشَرَ, and ٱثْنَا عَشَرَ with its sisters. The
+# second half is built on fatha and has no case (الدعّاس and الجدول: جزء مبني على الفتح
+# لا محل له من الإعراب), so it gets none here; its place in the sentence is told by the
+# first half. The corpus gives each a case, after the fatha.
+SECOND_HALVES = [
+    ("N ACC", "N", "5:12:10 7:160:3 7:160:19 9:36:7 12:4:9 74:30:3"),
+    ("N GEN", "N", "2:60:12"),
+]
+# First halves that are built on fatha too, so that the ending shows no case: they have
+# that of their place. تِسْعَةَ of عَلَيْهَا تِسْعَةَ عَشَرَ is the delayed subject, nominative;
+# أَحَدَ عَشَرَ of 12:4 is what was seen, accusative. ٱثْنَا and its sisters are not built.
+BUILT = {(12, 4, 8), (74, 30, 2)}
+
 # More of the same, one place a line, in any order: the place, the case the corpus has,
 # the case that is right, and the words it was read in, which only a reader needs. Add
 # new ones here. A place that already stands in CASES is changed there instead; the
@@ -448,6 +469,8 @@ CASES_READ = """
     50:14:9    GEN NOM   فَحَقَّ وَعِيدِ
     # Its fatha shows the case: a word with ٱلْ has no other genitive than in a kasra.
     42:17:6    GEN ACC   أَنزَلَ ٱلْكِتَـٰبَ بِٱلْحَقِّ وَٱلْمِيزَانَ
+    # A built word has the case of its place, whatever its ending (BUILT).
+    74:30:2    ACC NOM   عَلَيْهَا تِسْعَةَ عَشَرَ
 """
 
 
@@ -535,14 +558,25 @@ DERIVED = {
 }
 
 # 7:22 فَدَلَّىٰهُمَا, "he made both of them fall": دَلَّى of the root of دَلْو, "bucket",
-# which the corpus files under دَلَّ, "to show"; and the two أَدْعِيَآء of PIECES. The word
-# it is -> where it was. With the marks in the order of the corpus.
+# which the corpus files under دَلَّ, "to show"; and the two أَدْعِيَآء of PIECES. Two
+# verbs of family IV that the corpus files under family I: 9:37 يُضَلُّ بِهِ ٱلَّذِينَ
+# كَفَرُوا۟ is the passive of أَضَلَّ, since ضَلَّ takes no object, and 53:51 فَمَآ أَبْقَىٰ,
+# "He left none", is its perfect, that of بَقِيَ being بَقِيَ. And 19:32 بِوَٰلِدَتِى, "to my
+# mother", which the corpus files under وَالِد, "father". The word it is -> where it
+# was. With the marks in the order of the corpus.
 MOVED = {
     (7, 22, 1): ("د\u064eل\u0651\u064e", "دلل"),
+    (9, 37, 6): ("ض\u064eل\u0651\u064e", "ضلل"),
+    (53, 51, 3): ("ب\u064eق\u0650ي\u064e", "بقي"),
+    (19, 32, 2): ("والِد", "ولد"),
     (33, 4, 18): ("دُعاء", "دعو"),
     (33, 37, 40): ("دُعاء", "دعو"),
 }
-_MOVES = [("ROOT:دلل LEM:د\u064eل\u0651\u064e VF:1", "ROOT:دلو LEM:د\u064eل\u0651\u064eى VF:2", "7:22:1")]
+_MOVES = [
+    ("ROOT:دلل LEM:د\u064eل\u0651\u064e VF:1", "ROOT:دلو LEM:د\u064eل\u0651\u064eى VF:2", "7:22:1"),
+    ("LEM:ض\u064eل\u0651\u064e VF:1", "LEM:أ\u064eض\u064eل\u0651\u064e VF:4", "9:37:6"),
+    ("LEM:ب\u064eق\u0650ي\u064e VF:1", "LEM:ت\u064fب\u0652ق\u0650ي VF:4", "53:51:3"),
+]
 
 _KINDS = {"ACT_PCPL", "PASS_PCPL", "VN"}
 
@@ -627,7 +661,7 @@ def _places(text: str) -> list[tuple[int, int, int]]:
 
 
 def _correct_pieces(morph: dict) -> None:
-    for was, now, places in PIECES + CASES + _cases_read():
+    for was, now, places in PIECES + CASES + _cases_read() + SECOND_HALVES:
         (pos, *tags), (new_pos, *new_tags) = was.split(), now.split()
         for s, a, w in _places(places):
             pieces = morph[(s, a)][w]
@@ -816,7 +850,9 @@ def check_cases(morph: dict) -> None:
                 number = next((t[-1] for t in feats if re.fullmatch("[MF]?[SDP]", t)), "")
                 text = _SIGNS.sub("", form)
                 allowed = {"NOM", "ACC", "GEN"}
-                if number == "D":
+                if (s, a, w) in BUILT:
+                    pass
+                elif number == "D":
                     allowed = {"NOM"} if re.search("[ا\u0670](نِ)?$", text) else {"ACC", "GEN"}
                 elif number == "P" and re.search("ين(\u064e)?$|\u0650[ىي]$", text) and lemma not in _IN_YA:
                     allowed = {"ACC", "GEN"}

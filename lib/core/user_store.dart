@@ -159,6 +159,172 @@ class WordEntry {
       );
 }
 
+/// How many places a word keeps.
+const int _placesKept = 5;
+
+/// The one record of a word that was saved under two or three keys, because
+/// the dictionary had it more than once ([QuranRepo.movedKeys]). Each of the
+/// [records], which are records of one word, says whether its key is the one
+/// that [stays].
+///
+/// Where some are remembered and some still learning, the word follows the
+/// record that was changed last. If that is a remembered one (or they were
+/// changed at the same moment), the word is remembered and has every mark.
+/// If it is a learning one, the word is learning, and its marks and review
+/// record are put together from the learning records alone: a word that he
+/// put back into revision, or collected or worked on after its other entry
+/// was retired, stays in revision exactly as it was there.
+///
+/// Among the records that so have a say, the one that was reviewed last
+/// (never counts as never; then the one changed last; then the one under the
+/// key that stays) leads: the review record is its, whole, and so are its
+/// marks. A mark of another is kept if that one was changed since the leading
+/// record was reviewed, or if none was ever reviewed, which also leaves the
+/// word due as early as any of them. Places come from the record changed last
+/// first; notes are all kept, that of the record collected first on top.
+///
+/// The order of [records] does not matter, and putting the result together
+/// with any of them once more changes nothing.
+@visibleForTesting
+WordEntry putTogether(List<({WordEntry entry, bool stays})> records) {
+  int known(WordEntry e) => (e.root ? 1 : 0) + (e.family ? 1 : 0) + (e.meaning ? 1 : 0);
+  int leading(({WordEntry entry, bool stays}) a, ({WordEntry entry, bool stays}) b) {
+    for (final order in [
+      b.entry.sched.last.compareTo(a.entry.sched.last),
+      b.entry.updatedAt.compareTo(a.entry.updatedAt),
+      (b.stays ? 1 : 0) - (a.stays ? 1 : 0),
+      // Beyond that any order that is always the same. With more marks first,
+      // a result comes before a source of its own that ties with it.
+      known(b.entry) - known(a.entry),
+    ]) {
+      if (order != 0) return order;
+    }
+    return UserStore._encode(a.entry).compareTo(UserStore._encode(b.entry));
+  }
+
+  final ranked = [for (final record in [...records]..sort(leading)) record.entry];
+  /// [ranked], in this order where [compare] tells them apart.
+  List<WordEntry> by(int Function(WordEntry a, WordEntry b) compare) {
+    final rank = {for (final (i, e) in ranked.indexed) e: i};
+    return [...ranked]..sort((a, b) {
+        final order = compare(a, b);
+        return order != 0 ? order : rank[a]!.compareTo(rank[b]!);
+      });
+  }
+
+  final learning = ranked.where((e) => e.status == WordStatus.learning);
+  final remembered = ranked.where((e) => e.status == WordStatus.remembered);
+  // When the word was last given a remembered state, as far as is known.
+  final retired = remembered.fold(0, (at, e) => math.max(at, e.updatedAt));
+  // A learning record that was changed after that is the later word on it:
+  // put back into revision, or collected or worked on since.
+  final status = remembered.isEmpty || learning.any((e) => e.updatedAt > retired)
+      ? WordStatus.learning
+      : WordStatus.remembered;
+  // A word that he retired has every mark that applies to it.
+  final retiredOver = status == WordStatus.remembered && learning.isNotEmpty;
+
+  // The records that have a say in the marks and the review record: of a word
+  // that stays in revision beside a retired entry, the learning ones alone,
+  // so that it is there as it was (a mark he took off is not set again).
+  final speaking = status == WordStatus.learning ? learning.toList() : ranked;
+  final first = speaking.first;
+  final reviewed = first.sched.last;
+  bool marked(bool Function(WordEntry e) has) =>
+      has(first) || speaking.any((e) => has(e) && (reviewed == 0 || e.updatedAt > reviewed));
+
+  final sched = first.sched;
+  var note = '';
+  for (final e in by((a, b) => a.addedAt.compareTo(b.addedAt))) {
+    if (e.note.isEmpty) continue;
+    note = note.isEmpty ? e.note : UserStore._joinNotes(note, e.note);
+  }
+  return WordEntry(
+    lemma: first.lemma,
+    status: status,
+    root: retiredOver ? first.lemma.hasRoot : marked((e) => e.root),
+    family: retiredOver ? first.lemma.hasFamily : marked((e) => e.family),
+    meaning: retiredOver || marked((e) => e.meaning),
+    note: note,
+    sources: {
+      for (final e in by((a, b) => b.updatedAt.compareTo(a.updatedAt))) ...e.sources,
+    }.take(_placesKept).toList(),
+    addedAt: ranked.map((e) => e.addedAt).reduce(math.min),
+    updatedAt: ranked.map((e) => e.updatedAt).reduce(math.max),
+    sched: reviewed != 0
+        ? sched
+        : Sched(
+            box: sched.box,
+            due: speaking.map((e) => e.sched.due).reduce(math.min),
+            reviews: sched.reviews,
+            lapses: sched.lapses,
+            last: sched.last,
+          ),
+  );
+}
+
+/// That some words of a save were put together at a start, kept in the
+/// settings document: what the user is told until he has read it, and where
+/// the file of before is.
+class _Merged {
+  _Merged({
+    required this.words,
+    required this.of,
+    this.kept,
+    this.shared = false,
+    this.read = false,
+  });
+
+  /// How many words had two or three records.
+  final int words;
+
+  /// The `savedAt` of the file they were read from. A start that finds the
+  /// same file again, because they could not be saved as one, keeps no second
+  /// copy of it.
+  final int of;
+
+  /// Where the copy of that file is, or null if none could be made.
+  final String? kept;
+
+  /// Whether [kept] is where the user can reach it.
+  final bool shared;
+
+  /// The user has read the telling.
+  final bool read;
+
+  /// What to tell, or null once he has read it.
+  late final RecoveryNotice? notice = read
+      ? null
+      : RecoveryNotice(from: DataCopy.primary, merged: words, mergedCopy: kept);
+
+  _Merged copyWith({String? kept, bool? shared, bool? read}) => _Merged(
+        words: words,
+        of: of,
+        kept: kept ?? this.kept,
+        shared: shared ?? this.shared,
+        read: read ?? this.read,
+      );
+
+  Map<String, Object?> toJson() => {
+        'words': words,
+        'of': of,
+        if (kept != null) 'kept': kept,
+        if (shared) 'shared': true,
+        if (read) 'read': true,
+      };
+
+  static _Merged? fromJson(Object? j) => switch (j) {
+        {'words': final int words, 'of': final int of} when words > 0 => _Merged(
+            words: words,
+            of: of,
+            kept: switch (j['kept']) { final String path => path, _ => null },
+            shared: j['shared'] == true,
+            read: j['read'] == true,
+          ),
+        _ => null,
+      };
+}
+
 enum AppTheme { system, light, dark }
 
 /// User preferences. Immutable; change through [UserStore.updateSettings].
@@ -378,6 +544,10 @@ class BackupStatus {
 /// a moment later, and changed words are mirrored to a backup file the user
 /// can reach.
 ///
+/// A word is saved under its key. Some keys are gone, since the dictionary had
+/// their words twice ([QuranRepo.movedKeys]): every document is read with
+/// them, and nothing is written with them.
+///
 /// The words document holds everything and is written when words or notes
 /// change. The settings, with the reading place, also have a small document
 /// of their own, so that reading on never rewrites the words. These writes run
@@ -385,7 +555,10 @@ class BackupStatus {
 /// backup runs beside them, see [_share]: a call there can take long or never
 /// come back, and must not keep the words from being saved.
 class UserStore {
-  UserStore._(this.repo, this._storage, this._clock, this._autosave);
+  UserStore._(this.repo, this._storage, this._clock, this._autosave) {
+    _notice.addListener(_show);
+    _merged.addListener(_show);
+  }
 
   static const int schema = 1;
 
@@ -425,8 +598,19 @@ class UserStore {
   final ValueNotifier<Settings> _settings = ValueNotifier(const Settings());
   final ValueNotifier<BackupStatus> _backup = ValueNotifier(const BackupStatus());
   final ValueNotifier<bool> _saveFailed = ValueNotifier(false);
+  /// What was wrong at the start, and what was put together then; [notice]
+  /// shows one of them, see [_show].
   final ValueNotifier<RecoveryNotice?> _notice = ValueNotifier(null);
+  final ValueNotifier<_Merged?> _merged = ValueNotifier(null);
+  final ValueNotifier<RecoveryNotice?> _shown = ValueNotifier(null);
   final ValueNotifier<String?> _earlierBackup = ValueNotifier(null);
+
+  /// The keys of the words that may have been saved under other keys too.
+  late final Set<String> _twins = repo.movedKeys.values.toSet();
+
+  /// The keys that went, in the dictionary of the last store that was opened:
+  /// the app has one. [inspectBackup] counts with them.
+  static Map<String, String> _movedKeys = const {};
 
   SessionStats? _lastSession;
 
@@ -454,18 +638,49 @@ class UserStore {
   }) async {
     final store =
         UserStore._(repo, storage ?? Storage.platform(), clock ?? DateTime.now, autosave);
-    store._start(await (saved ?? SavedData.read(store._storage, clock: store._clock)));
+    _movedKeys = repo.movedKeys;
+    final data = await (saved ?? SavedData.read(store._storage, clock: store._clock));
+    final content = data.words == null ? null : _Content.of(repo, data.words!);
+    // Before [_start], which is the first that may write anything.
+    final merged = await store._keepBeforeMerging(data, content);
+    store._start(data, content, merged);
     return store;
   }
 
-  void _start(SavedData saved) {
-    final words = saved.words;
+  /// What is to be told of words that had two records and are one now. If the
+  /// file of this start has some, a copy of it is kept as it is, before
+  /// anything is written over it. Else it is what an earlier start left to be
+  /// told, if anything.
+  Future<_Merged?> _keepBeforeMerging(SavedData saved, _Content? content) async {
+    final told = _Merged.fromJson(saved.settings?['merged']);
+    if (content == null || content.merged == 0) return told;
+    // An earlier start could not save them as one: it is the same file.
+    final again = told != null && told.of == content.savedAt;
+    if (again && told.kept != null) return told;
+    String? kept;
+    try {
+      // It goes to private storage: the shared folder is not needed now.
+      kept = await _storage
+          .keepCopy(saved.from!, 'mufradat-before-merging-${dayStamp(_clock())}')
+          .timeout(_slowAfter);
+    } catch (e) {
+      debugPrint('Mufradat: the words of before could not be kept: $e');
+    }
+    _tellFirst = true;
+    return _Merged(
+      words: content.merged,
+      of: content.savedAt,
+      kept: kept,
+      read: again && told.read,
+    );
+  }
+
+  void _start(SavedData saved, _Content? content, _Merged? merged) {
     var notice = saved.notice;
     var damaged = false;
-    if (words == null) {
+    if (content == null) {
       _past = [_Past(_Content()..savedAt = -1, missed: saved.backupUnread)];
     } else {
-      final content = _Content.of(repo, words);
       _replaceWords(content);
       _past = [...content.past, _Past(content, missed: saved.backupUnread)];
       // The first one says how old a backup must be to have nothing new.
@@ -495,16 +710,22 @@ class UserStore {
       _moving = RecoveryNotice.fromJson(own['moving']);
     }
     _notice.value = notice;
+    _merged.value = merged;
     _wordsAtStart = _wordCount;
     // It may still have what is damaged here.
     _keepBackup = damaged;
 
     // Put things right on disk soon.
-    if (saved.recovered || damaged) _scheduleSave();
+    if (saved.recovered || damaged || (content?.merged ?? 0) > 0) _scheduleSave();
     if (saved.notice != null || damaged) {
       _noticeChanged = true;
       _scheduleSettings();
     }
+    if (_tellFirst) {
+      _mergedChanged = true;
+      _scheduleSettings();
+    }
+    _copyDue = merged != null && merged.kept != null && !merged.shared;
     if (_autosave) {
       _lookTimer = Timer(_lookDelay, () {
         _lookTimer = null;
@@ -565,16 +786,31 @@ class UserStore {
   ValueListenable<bool> get saveFailed => _saveFailed;
 
   /// Tells that the app started from a backup copy, or found damage in the
-  /// saved words. Null when all is well or after [dismissNotice].
-  ValueListenable<RecoveryNotice?> get notice => _notice;
+  /// saved words, or else that it put words together that the save had twice
+  /// ([RecoveryNotice.merged]). Null when there is nothing to tell or after
+  /// [dismissNotice].
+  ValueListenable<RecoveryNotice?> get notice => _shown;
 
-  /// The user has read [notice].
+  /// The user has read [notice]. If there is another thing to tell, that is
+  /// shown next.
   void dismissNotice() {
+    if (_notice.value != null) return _dismissDamage();
+    final merged = _merged.value;
+    if (merged == null || merged.read) return;
+    _merged.value = merged.copyWith(read: true);
+    _mergedChanged = true;
+    _scheduleSettings();
+  }
+
+  /// What was wrong at the start is read, or no longer true.
+  void _dismissDamage() {
     if (_notice.value == null) return;
     _notice.value = null;
     _noticeChanged = true;
     _scheduleSettings();
   }
+
+  void _show() => _shown.value = _notice.value ?? _merged.value?.notice;
 
   /// The path of a backup from an earlier install, which the app may not open
   /// by itself and the user can import. Null if there is none, once anything
@@ -879,6 +1115,13 @@ class UserStore {
   /// the settings.
   bool _noticeChanged = false;
 
+  /// The same for [_merged].
+  bool _mergedChanged = false;
+
+  /// Words were put together at this start, and the settings that say so have
+  /// not been written yet: they go before the words.
+  bool _tellFirst = false;
+
   // The last write did not work.
   bool _wordsFailed = false;
   bool _settingsFailed = false;
@@ -889,6 +1132,7 @@ class UserStore {
 
   // The same for [_share].
   bool _lookDue = false;
+  bool _copyDue = false;
   bool _backupDue = false;
   bool _earlierDue = false;
 
@@ -1030,6 +1274,9 @@ class UserStore {
       while (_wordsDue || _settingsDue) {
         if (_wordsDue) {
           if (!_waitedForLook) await _waitForLook();
+          // Once the words are saved, nothing in them shows that some were
+          // two, so what is to be told of that is saved before.
+          if (_tellFirst) await _saveSettings();
           _wordsDue = false;
           await _saveWords();
         } else {
@@ -1053,16 +1300,20 @@ class UserStore {
   }
 
   /// Does everything there is to do in the shared folder, one thing after the
-  /// other: the first look at the backup before all else, then writing it, and
-  /// the search for one of an earlier install. Only one write can ever be
-  /// under way, so none can end after a newer one and take its place.
+  /// other: the first look at the backup before all else, then putting there
+  /// the copy of [_merged], writing the backup, and the search for one of an
+  /// earlier install. Only one write can ever be under way, so none can end
+  /// after a newer one and take its place.
   Future<void> _share() async {
     if (_sharing case final running?) return running.future;
     final done = _sharing = Completer<void>();
     try {
-      while (_lookDue || _backupDue || _earlierDue) {
+      while (_lookDue || _copyDue || _backupDue || _earlierDue) {
         if (!_looked && (_lookDue || _backupDue)) {
           await _watched(_lookAtBackup);
+        } else if (_copyDue) {
+          _copyDue = false;
+          await _shareCopy();
         } else if (_backupDue) {
           _backupDue = false;
           await _watched(_saveBackup);
@@ -1075,6 +1326,23 @@ class UserStore {
     } finally {
       _sharing = null;
       done.complete();
+    }
+  }
+
+  /// Puts the copy of the file from before the words were put together where
+  /// the user can reach it. If that cannot be done now, the next start tries.
+  Future<void> _shareCopy() async {
+    final kept = _merged.value?.kept;
+    if (kept == null) return;
+    try {
+      final path = await _storage.copyReachable(kept).timeout(_slowAfter);
+      final merged = _merged.value;
+      if (path == kept || merged == null || merged.kept != kept) return;
+      _merged.value = merged.copyWith(kept: path, shared: true);
+      _mergedChanged = true;
+      _scheduleSettings();
+    } catch (e) {
+      debugPrint('Mufradat: $kept stays where it is: $e');
     }
   }
 
@@ -1114,22 +1382,24 @@ class UserStore {
 
   Future<void> _saveSettings() async {
     if (!_settingsDirty) return;
-    final noticeChanged = _noticeChanged;
-    _settingsDirty = _noticeChanged = false;
+    final (noticeChanged, mergedChanged) = (_noticeChanged, _mergedChanged);
+    _settingsDirty = _noticeChanged = _mergedChanged = false;
     try {
       await _storage.writeSettings(jsonEncode({
         'app': 'mufradat',
         'savedAt': _now,
         'settings': _settings.value._toJson(),
         if (_notice.value case final notice?) 'notice': notice.toJson(),
+        if (_merged.value case final merged?) 'merged': merged.toJson(),
         if (_moving case final notice?) 'moving': notice.toJson(),
         if (_earlierDone != null) 'earlierDone': _earlierDone,
       }));
-      _settingsFailed = false;
+      _settingsFailed = _tellFirst = false;
     } catch (e) {
       debugPrint('Mufradat: the settings could not be saved: $e');
       _settingsDirty = _settingsFailed = true;
       if (noticeChanged) _noticeChanged = true;
+      if (mergedChanged) _mergedChanged = true;
     }
     _reportSave();
   }
@@ -1212,7 +1482,7 @@ class UserStore {
       if (text != null) {
         _backupThere = _isUpToDate(text);
       } else if (_notice.value case RecoveryNotice(from: null, backupUnread: true)) {
-        dismissNotice(); // there is none, so nothing was wrong at the start
+        _dismissDamage(); // there is none, so nothing was wrong at the start
       }
       _seen = true;
       if (!_backupHasMore) _past = [];
@@ -1252,7 +1522,7 @@ class UserStore {
       return true;
     }
     if (backup.savedAt <= _past.first.words.savedAt) return false;
-    if (backup.hasMoreThan([_present, for (final past in _past) past.words])) {
+    if (backup.hasMoreThan([_present, for (final past in _past) past.words], twins: _twins)) {
       _backupHasMore = true;
       return false;
     }
@@ -1298,17 +1568,27 @@ class UserStore {
     var keep = unread || hasMore || _keepBackup;
     if (!keep) {
       final text = await _backupText();
-      final had = _record.allMatches(text ?? '').length;
+      var had = _record.allMatches(text ?? '').length;
       final here = math.max(_wordCount, _wordsAtStart);
       unread = text == null;
-      keep = unread || (had - here >= 2 && here < had * 0.9);
+      bool fewer() => had - here >= 2 && here < had * 0.9;
+      // Two records of one word are one word.
+      if (!unread && fewer()) {
+        try {
+          had = inspectBackup(text);
+        } on FormatException {
+          // Damaged: what can be counted in it stands.
+        }
+      }
+      keep = unread || fewer();
       if (keep && !unread) {
         // He may have replaced everything, and that could not be saved: after
         // the next start the words are back as they were saved last, without
         // what only the backup had.
         final (backup, own) = (_parsed(text), _parsed(await _storage.read()));
         final known = [for (final past in own.past) past.words, own];
-        hasMore = backup.savedAt > known.first.savedAt && backup.hasMoreThan(known);
+        hasMore = backup.savedAt > known.first.savedAt &&
+            backup.hasMoreThan(known, twins: _twins);
       }
     }
     if (keep) {
@@ -1453,6 +1733,10 @@ class UserStore {
       if (text == null) return;
       final document = jsonDecode(text) as Map<String, dynamic>;
       if (!_noticeChanged) _notice.value = RecoveryNotice.fromJson(document['notice']);
+      // A tab that never knew of it says nothing, which is no news.
+      if (_Merged.fromJson(document['merged']) case final theirs? when !_mergedChanged) {
+        _merged.value = theirs;
+      }
       if (_settingsDirty) return;
       final here = _settings.value;
       _settings.value = Settings._fromJson(document['settings'])
@@ -1466,8 +1750,10 @@ class UserStore {
 
   /// Checks that [text] is a Mufradat backup and returns how many words it
   /// holds, without changing anything. Throws [FormatException] otherwise.
-  static int inspectBackup(String text) =>
-      (decodeDocument(text)['words'] as Map<String, dynamic>? ?? const {}).length;
+  static int inspectBackup(String text) => {
+        for (final key in (decodeDocument(text)['words'] as Map<String, dynamic>? ?? const {}).keys)
+          _movedKeys[key] ?? key,
+      }.length;
 
   /// Stops the autosave timers. Pending changes are not written.
   void dispose() {
@@ -1517,7 +1803,7 @@ class UserStore {
       // What these two ask for has been done.
       switch (_notice.value) {
         case RecoveryNotice(from: null) || RecoveryNotice(from: DataCopy.primary, records: 0):
-          dismissNotice();
+          _dismissDamage();
         default:
       }
       _imported = true;
@@ -1657,6 +1943,7 @@ class UserStore {
       theirs: theirs.entries,
       base: base.entries,
       same: (a, b) => _encode(a) == _encode(b),
+      partOf: (e, base) => _twins.contains(e.lemma.key) && _isIn(e, base),
       both: (mine, their, base) {
         final (newer, older) = their.updatedAt >= mine.updatedAt ? (their, mine) : (mine, their);
         final before = base?.note ?? '';
@@ -1700,19 +1987,34 @@ class UserStore {
     required Map<K, V> base,
     required bool Function(V, V) same,
     required V Function(V mine, V their, V? base) both,
+    bool Function(V value, V base)? partOf,
   }) {
     bool equal(V? a, V? b) => a == null || b == null ? a == null && b == null : same(a, b);
     for (final key in {...mine.keys, ...theirs.keys}) {
       final m = mine[key];
       final t = theirs[key];
-      if (equal(m, t) || equal(t, base[key])) continue; // nothing new from them
-      if (m == null || equal(m, base[key])) {
+      final b = base[key];
+      if (equal(m, t) || equal(t, b)) continue; // nothing new from them
+      // One side has removed a word that was put together, and the other only
+      // one of its records: it has nothing left that was not removed.
+      bool onlyPart(V? value) =>
+          value != null && b != null && partOf != null && partOf(value, b);
+      if (m == null && onlyPart(t)) continue;
+      if (t == null && onlyPart(m)) {
+        mine.remove(key);
+      } else if (m == null || equal(m, b)) {
         t == null ? mine.remove(key) : mine[key] = t;
       } else if (t != null) {
-        mine[key] = both(m, t, base[key]);
+        mine[key] = both(m, t, b);
       }
     }
   }
+
+  /// Whether all that [part] says is in [whole], as in a word and one of the
+  /// records it was put together from.
+  static bool _isIn(WordEntry part, WordEntry whole) =>
+      _encode(putTogether([(entry: whole, stays: true), (entry: part, stays: false)])) ==
+      _encode(whole);
 
   /// [first] and [second] with a blank line between them, or only the longer
   /// one if it holds the other already (the same file imported twice).
@@ -1757,7 +2059,7 @@ class UserStore {
   }
 
   static List<WordLoc> _withSource(List<WordLoc> sources, WordLoc at) =>
-      [at, ...sources.where((s) => s != at)].take(5).toList();
+      [at, ...sources.where((s) => s != at)].take(_placesKept).toList();
 
   void _put(WordEntry next) {
     final lemma = next.lemma;
@@ -1803,7 +2105,8 @@ class UserStore {
 }
 
 /// A words document matched with the Quran data. A record that cannot be read
-/// does not stop the others: it is counted and kept as it is.
+/// does not stop the others: it is counted and kept as it is. Records of one
+/// word under more than one key are put together ([putTogether]).
 class _Content {
   _Content({
     Map<int, WordEntry>? entries,
@@ -1836,14 +2139,16 @@ class _Content {
       return records.length;
     }
 
-    content.count = each('words', (key, value) {
-      final lemma = repo.lemmaByKey(key);
+    final records = each('words', (key, value) {
+      final lemma = repo.lemmaByKey(repo.currentKey(key));
       if (lemma == null) {
         content.orphans[key] = value;
       } else {
-        content.entries[lemma.id] = _entryFromJson(lemma, value as Map<String, dynamic>);
+        content.records[key] = _entryFromJson(lemma, value as Map<String, dynamic>);
       }
     });
+    content.merged = content.fold();
+    content.count = records - (content.records.length - content.entries.length);
     each('rootNotes', (key, value) => content.rootNotes[key] = value as String);
     each('familyNotes', (key, value) {
       content.familyNotes[int.parse(key)] = value as String;
@@ -1864,7 +2169,12 @@ class _Content {
     return content;
   }
 
+  /// The words, one entry each.
   final Map<int, WordEntry> entries;
+
+  /// The records of a document as it names them, those of the words the
+  /// dictionary knows: a step of `unseen` names them so (see [_Past]).
+  final Map<String, WordEntry> records = {};
   final Map<String, Object?> orphans;
   final Map<String, Map<String, Object?>> unreadable = {};
   final Map<String, String> rootNotes;
@@ -1882,14 +2192,35 @@ class _Content {
   /// The words in the document, unknown and damaged ones included.
   int count = 0;
 
+  /// How many of them had two records or more.
+  int merged = 0;
+
   /// The records found unreadable just now.
   int damaged = 0;
 
+  /// Makes [entries] of [records], and returns how many words had two or more.
+  int fold() {
+    final of = <int, List<({WordEntry entry, bool stays})>>{};
+    for (final MapEntry(:key, :value) in records.entries) {
+      (of[value.lemma.id] ??= []).add((entry: value, stays: key == value.lemma.key));
+    }
+    entries.clear();
+    var together = 0;
+    for (final MapEntry(key: id, value: found) in of.entries) {
+      if (found.length > 1) together++;
+      entries[id] = found.length > 1 ? putTogether(found) : found.single.entry;
+    }
+    return together;
+  }
+
   /// Whether there is a word or a note here that is missing or different in
-  /// every one of the [others].
-  bool hasMoreThan(List<_Content> others) {
+  /// every one of the [others]. One of the [twins] is not missing from another
+  /// that has it with all this one says: an older document may have only one of
+  /// its records, which is no news.
+  bool hasMoreThan(List<_Content> others, {Set<String> twins = const {}}) {
     bool nowhere(bool Function(_Content other) has) => !others.any(has);
-    return entries.values.any((e) => nowhere((other) => other._has(e))) ||
+    return entries.values.any((e) => nowhere(
+            (other) => other._has(e) || twins.contains(e.lemma.key) && other._holds(e))) ||
         rootNotes.entries.any((e) => nowhere((other) => other.rootNotes[e.key] == e.value)) ||
         familyNotes.entries.any((e) => nowhere((other) => other.familyNotes[e.key] == e.value)) ||
         orphans.keys.any((key) => nowhere((other) => other.orphans.containsKey(key)));
@@ -1898,6 +2229,12 @@ class _Content {
   bool _has(WordEntry entry) => switch (entries[entry.lemma.id]) {
         null => false,
         final own => identical(own, entry) || UserStore._encode(own) == UserStore._encode(entry),
+      };
+
+  /// Whether putting [entry] together with the word here would change nothing.
+  bool _holds(WordEntry entry) => switch (entries[entry.lemma.id]) {
+        null => false,
+        final own => UserStore._isIn(entry, own),
       };
 
   /// The same words and notes with another [savedAt].
@@ -2007,9 +2344,12 @@ class _Past {
     });
     if (was.damaged > 0) throw const FormatException('A record is damaged.');
     final [words, rootNotes, familyNotes] = changed.values.toList();
-    for (final e in next.entries.entries) {
-      if (!words.containsKey(e.value.lemma.key)) was.entries[e.key] = e.value;
+    // The step names records as they were saved. Those of one word can be put
+    // together only when all of them are back.
+    for (final e in next.records.entries) {
+      if (!words.containsKey(e.key)) was.records[e.key] = e.value;
     }
+    was.fold();
     for (final e in next.orphans.entries) {
       if (!words.containsKey(e.key)) was.orphans[e.key] = e.value;
     }

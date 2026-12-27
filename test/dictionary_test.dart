@@ -112,8 +112,8 @@ void main() {
   });
 
   test('figures', () {
-    expect(rootFigures(root('أمن'), 0), '879× · 15 words');
-    expect(rootFigures(root('أمن'), 4), '879× · 15 words · 4 collected');
+    expect(rootFigures(root('أمن'), 0), '879× · 14 words');
+    expect(rootFigures(root('أمن'), 4), '879× · 14 words · 4 collected');
     expect(rootFigures(root('أبب'), 0), '1× · 1 word');
     expect(rootCount(1651), '1,651 roots');
     expect(rootCount(1), '1 root');

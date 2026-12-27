@@ -41,9 +41,12 @@ BY_HAND = {
     ("حَرام", "حرم"): "sacred",
     ("آباء", "أبو"): "fathers",
     ("زَوْج", "زوج"): "a spouse",
-    ("والِد", "ولد"): "a father",
     ("كَتَبَ", "كتب"): "have written",
     ("أَوْصا", "وصي"): "instructs you",
+    # Of the entries that twins.py makes one, now that all their places are counted.
+    ("مُهْتَدي", "هدي"): "a guided one",  # not "the guided ones"
+    ("قُرُبَة", "قرب"): "a means of nearness",  # not "means of nearness"
+    ("حاضِرِي", "حضر"): "present",  # not "presented"
     ("بَوَّأَ", "بوأ"): "we settled",
     ("قَدَّرَ", "قدر"): "determined",
     ("بَغْي", "بغي"): "rebellion",
@@ -105,7 +108,6 @@ BY_HAND = {
     ("مُقام", "قوم"): "a resting place",  # not "stand"
     ("نَجْوَى", "نجو"): "the private conversation",  # not "in private conversation"
     ("مَحَوْ", "محو"): "we erased",  # not "eliminated"
-    ("ظالِمِي", "ظلم"): "wronging",  # not "they wronging"
     ("خَوَّلَ", "خول"): "he bestows on him",  # not "we bestowed you"
     ("حَفِظَ", "حفظ"): "guard",  # not "them to guard"
     ("يَلْحَقُ", "لحق"): "joined",  # not "yet joined"
@@ -197,7 +199,6 @@ IN_OUR_WORDS = {
     ("إِرْبَة", "أرب"): "desire, need",  # not "having no physical desire"
     ("يَقْتُرُ", "قتر"): "be stingy",  # not "and are not stingy"
     ("أَقْدَم", "قدم"): "most ancient",  # not "and your forefathers"
-    ("امْرَأ", "مرأ"): "a man",  # not "an evil man"
     ("نُون", "نون"): "a fish",  # not "and dhun-nun"
     ("راعِ", "رعي"): "attend to",  # not "raina"
     ("وَطْء", "وطأ"): "a tread, an impression",  # not "and most potent"
@@ -222,8 +223,6 @@ IN_OUR_WORDS = {
     ("وَكَزَ", "وكز"): "struck with his fist",  # not "musa struck him with his fist"
     ("مَعاذ", "عوذ"): "refuge",  # not "i seek refuge in allah"
     ("حاش", "حوش"): "far be it",  # not "forbid"
-    ("حَسْرَت", "حسر"): "regret",  # not "oh! our regret"
-    ("حَسْرَتَى", "حسر"): "regret",  # not "oh! my regret"
     ("مَعْشَر", "عشر"): "an assembly",  # not "o assembly"
     ("عَمْر", "عمر"): "life",  # not "by your life"
     ("وَطَر", "وطر"): "a need",  # not "necessary"
@@ -246,16 +245,11 @@ IN_OUR_WORDS = {
     ("مُسْتَهْزِء", "هزأ"): "a mocker",  # not "mockers"
     ("خُطُوَة", "خطو"): "a footstep",  # not "footsteps"
     ("حُرُمَة", "حرم"): "a sacred thing",  # not "sacred rites"
-    ("غَمَرَة", "غمر"): "an agony",  # not "agonies"
     ("هَمَزَة", "همز"): "a suggestion",  # not "suggestions"
     ("حُجُرَة", "حجر"): "a private chamber",  # not "the private chambers"
-    ("غُرُفَة", "غرف"): "a high dwelling",  # not "the high dwellings"
     ("بِنْت", "بني"): "a daughter",  # not "daughters"
-    ("مُهْتَدي", "هدي"): "a guided one",  # not "guided-ones"
     ("رَبّانِيِّن", "ربب"): "a man of the Lord, a rabbi",  # not "worshippers of the lord"
     ("مُغِيرَة", "غير"): "one that charges",  # not "the chargers"
-    ("مُهْلِكِي", "هلك"): "one who destroys",  # not "one to destroy"
-    ("والِدَي", "ولد"): "a parent",  # not "my parents"
     ("نَعْلَي", "نعل"): "a shoe",  # not "your shoes"
     ("كَفَّي", "كفف"): "a palm of the hand",  # not "his hands"
     ("أَمانَة", "أمن"): "a trust",  # not "of their trusts"
@@ -343,8 +337,6 @@ IN_OUR_WORDS = {
     ("واجِفَة", "وجف"): "palpitating",  # not "will palpitate"
     ("جاعِل", "جعل"): "one who makes",  # not "makes"
     ("مُلاقُوا", "لقي"): "one who will meet",  # not "will meet"
-    ("مُلاقِي", "لقي"): "one who will meet",  # not "meet you"
-    ("مُلاق", "لقي"): "one who will meet",  # not "meet"
     ("لاقِي", "لقي"): "one who will meet",  # not "meet it"
     ("راجِع", "رجع"): "one who will return",  # not "will return"
     ("مُنقَلِب", "قلب"): "one who will return",  # not "return"
@@ -382,8 +374,6 @@ IN_OUR_WORDS = {
     ("وارِد", "ورد"): "one who comes to",  # not "will come"
     ("مُخْلِف", "خلف"): "one who will fail",  # not "will fail"
     ("مُنكِرَة", "نكر"): "refusing",  # not "refuse"
-    ("رادِّي", "ردد"): "one who hands over",  # not "would hand over"
-    ("باق", "بقي"): "remaining",  # not "be remaining"
     ("لابِث", "لبث"): "remaining",  # not "be remaining"
     ("مُواقِعُو", "وقع"): "going to fall into",  # not "are to fall in it"
     ("ناسِكُو", "نسك"): "one who performs a rite",  # not "perform it"
@@ -399,7 +389,6 @@ IN_OUR_WORDS = {
     ("مُسْتَسْلِم", "سلم"): "surrendering",  # not "surrender"
     ("مالِئ", "ملأ"): "one who fills",  # not "fill"
     ("صالُوا", "صلي"): "one who will burn",  # not "burn"
-    ("صال", "صلي"): "one who will burn",  # not "to burn"
     ("صافّ", "صفف"): "one who stands in rows",  # not "stand in rows"
     ("فاتِن", "فتن"): "one who can tempt away",  # not "can tempt away"
     ("بارِز", "برز"): "coming forth",  # not "come forth"
@@ -456,7 +445,6 @@ IN_OUR_WORDS = {
     ("مَحْيا", "حيي"): "life",  # not "my living"
     ("عَظْم", "عظم"): "a bone",  # not "my bones"
     ("مَعْذِرَة", "عذر"): "an excuse",  # not "to be absolved"
-    ("كِتابِي", "كتب"): "a letter",  # not "with my letter"
     ("سُود", "سود"): "black",  # not "and intensely black"
     ("قَمْطَرِير", "قمطر"): "distressful",  # not "and distressful"
     ("مَرْضِيَّة", "رضو"): "pleasing",  # not "and pleasing"
@@ -467,7 +455,18 @@ IN_OUR_WORDS = {
     # Words of two senses, or whose gloss was of one phrase: وَرَآءَكُمْ ظِهْرِيًّا, "behind your backs".
     ("غُرْفَة", "غرف"): "a high dwelling; a handful scooped up",  # not "a high dwelling"
     ("عَنَت", "عنت"): "hardship, distress",  # not "committing sin"
-    ("عالِي", "علو"): "the upper part, over; haughty",  # not "arrogant"
+    ("عالِي", "علو"): "high, upper; haughty",  # not "arrogant"
+    # Words that twins.py makes one, where no one gloss says what the places say together.
+    ("والِد", "ولد"): "a father (dual: parents)",  # not "the parents"
+    ("يَتَمَنَّ", "مني"): "he wished",  # not "he wishes"
+    ("باد", "بدو"): "a desert dweller; a visitor",  # not "living in desert"
+    ("أَغْنَتْ", "غني"): "avail; enrich",  # not "availed", which is one of the two
+    ("شَهَوَة", "شهو"): "desire, lust",  # not "lustfully"
+    ("غَمْرَة", "غمر"): "confusion; agony",  # غَمَرَٰتِ ٱلْمَوْتِ of 6:93
+    ("رادّ", "ردد"): "one who gives back; a repeller",  # not "repeller" for all four
+    ("فَتَى", "فتي"): "a youth; a young servant",  # not "boy"
+    # 53:51, its one perfect, came from بَقِيَ (morphology.MOVED).
+    ("تُبْقِي", "بقي"): "spare, let remain",  # not "he spared"
     ("ظِهْرِيّ", "ظهر"): "cast behind the back",  # not "backs"
     ("اسْتَخَفَّ", "خفف"): "found light",  # not "you find light"
     ("جَدَل", "جدل"): "dispute, argument",  # not "quarrelsome"
@@ -484,7 +483,6 @@ IN_OUR_WORDS = {
     ("يُعَمَّرُ", "عمر"): "grant long life",  # not "we grant him long life"
     ("أَنسَى", "نسي"): "made forget",  # not "he made them forget"
     ("يُنظَرُ", "نظر"): "give respite",  # not "give me respite"
-    ("تَضَرَّعُ", "ضرع"): "humbled himself",  # not "they humbled themselves"
     ("تَحاضُّ", "حضض"): "urge one another",  # not "you feel the urge"
     ("أَكْثَرُ", "كثر"): "do much of, increase",  # not "you frequent"
     ("يُطِيقُ", "طوق"): "be able to do",  # not "can afford it"
@@ -506,7 +504,6 @@ IN_OUR_WORDS = {
     ("يُطْلِعَ", "طلع"): "inform",  # not "to inform you"
     ("أَخْزَيْ", "خزي"): "disgrace",  # not "will be disgraced"
     ("تُقْسِطُ", "قسط"): "do justice",  # not "you will be able to do justice"
-    ("يُوصِي", "وصي"): "make a will",  # not "they have made"
     ("أَرْضَعَتْ", "رضع"): "nurse",  # not "she was nursing"
     ("يُحَكِّمُ", "حكم"): "make a judge",  # not "they make you judge"
     ("أَرْكَسَ", "ركس"): "cast back",  # not "cast them back"
@@ -601,8 +598,6 @@ IN_OUR_WORDS = {
     ("يُطَوَّقُ", "طوق"): "put around the neck",  # not "their necks will be encircled"
     ("زُحْزِحَ", "زحزح"): "draw away",  # not "is drawn away"
     ("يُحْمَدُ", "حمد"): "praise",  # not "they be praised"
-    ("تُسَوَّى", "سوي"): "level",  # not "was leveled"
-    ("يُطاعُ", "طوع"): "obey",  # not "is obeyed"
     ("شُبِّهَ", "شبه"): "make appear so",  # not "it was made to appear"
     ("يُنفَ", "نفي"): "exile",  # not "they be exiled"
     ("اسْتُحْفِظُ", "حفظ"): "entrust with",  # not "they were entrusted"
@@ -612,7 +607,6 @@ IN_OUR_WORDS = {
     ("تُكْوَى", "كوي"): "brand",  # not "will be branded"
     ("خُلِّفُ", "خلف"): "leave behind",  # not "were left behind"
     ("عُمِّيَتْ", "عمي"): "make obscure",  # not "has been obscured"
-    ("صُدُّ", "صدد"): "hinder",  # not "they are hindered"
     ("اجْتُثَّتْ", "جثث"): "uproot",  # not "uprooted"
     ("سُكِّرَتْ", "سكر"): "dazzle",  # not "have been dazzled"
     ("يُغاثُ", "غوث"): "relieve",  # not "they will be relieved"
@@ -721,7 +715,6 @@ IN_OUR_WORDS = {
     ("مُفْتَري", "فري"): "one who invents lies",  # not "inventors"
     ("مُبْطِل", "بطل"): "a falsifier",  # not "falsifiers"
     ("عُنُق", "عنق"): "a neck",  # not "necks"
-    ("فِئَت", "فأي"): "a force",  # not "forces"
     ("وَلِيجَة", "ولج"): "an intimate",  # not "intimates"
     ("فائِز", "فوز"): "successful",  # not "the successful ones"
     ("مَسْكَن", "سكن"): "a dwelling",  # not "the dwellings"
@@ -734,7 +727,6 @@ IN_OUR_WORDS = {
     ("خالِف", "خلف"): "one who stays behind",  # not "those who stay behind"
     ("قَبْر", "قبر"): "a grave",  # not "the graves"
     ("مُعَذِّر", "عذر"): "one who makes excuses",  # not "the ones who make excuses"
-    ("قُرُبَة", "قرب"): "a means of nearness",  # not "means of nearness"
     ("مُطَّهِّر", "طهر"): "one who purifies himself",  # not "the ones who purify themselves"
     ("تائِب", "توب"): "one who turns in repentance",  # not "those who turn in repentance"
     ("حامِد", "حمد"): "one who praises",  # not "those who praise"

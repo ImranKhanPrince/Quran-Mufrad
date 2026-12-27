@@ -52,9 +52,9 @@ enum DataCopy {
 /// A caller waits for one write to finish before it starts the next. Only the
 /// backup goes its own way: reading, moving and writing it ([DataCopy.backup],
 /// [writeBackup], [earlierBackup]) may go on beside what is done with the
-/// private copies. These calls, [placeAside], [isThere], [makeReachable] and
-/// [backupLocation] go to a folder that other apps share, which may be slow or
-/// never answer at all.
+/// private copies. These calls, [placeAside], [isThere], [makeReachable],
+/// [copyReachable] and [backupLocation] go to a folder that other apps share,
+/// which may be slow or never answer at all.
 abstract class Storage {
   /// The platform's storage: files on Android, localStorage on the web.
   static Storage platform() => impl.createStorage();
@@ -90,6 +90,17 @@ abstract class Storage {
   /// the user can reach it, and returns its new path, or [path] if there is no
   /// such place.
   Future<String> makeReachable(String path);
+
+  /// Copies a saved copy of the words, byte for byte, into the app's private
+  /// storage under [name] (without extension), where no later write touches
+  /// it, and returns where that is. A number is added if the name is taken.
+  /// Null if there is nothing in it to keep. Throws if it cannot be copied.
+  Future<String?> keepCopy(DataCopy copy, String name);
+
+  /// Puts a second copy of the file at [path], which [keepCopy] has made, where
+  /// the user can reach it, and returns where that one is, or [path] if there
+  /// is no such place. The file at [path] stays.
+  Future<String> copyReachable(String path);
 
   /// Writes the backup copy. Returns null where there is no separate backup
   /// location (the web).
@@ -189,6 +200,18 @@ class MemoryStorage implements Storage {
 
   @override
   Future<String> makeReachable(String path) async => path;
+
+  @override
+  Future<String?> keepCopy(DataCopy copy, String name) async {
+    final text = _text(copy);
+    if (text == null || text.isEmpty) return null;
+    final free = _freeName(name);
+    kept[free] = text;
+    return free;
+  }
+
+  @override
+  Future<String> copyReachable(String path) async => path;
 
   @override
   Future<BackupResult?> writeBackup(String data) async {

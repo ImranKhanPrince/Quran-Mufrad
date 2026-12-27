@@ -65,7 +65,7 @@ void main() {
           await show(tester, env, shot, RootPage(root: root(letters)));
         }
         for (final (shot, key) in [
-          ('places-aghna', 'أَغْنَى|غني'),
+          ('places-aghna', 'أَغْنَتْ|غني'),
           ('places-tamara', 'تَمارَ|مري'),
           ('places-waswasa', 'وَسْوَسَ|وسوس'),
           ('places-ahsa', 'أَحْصَى|حصي'),

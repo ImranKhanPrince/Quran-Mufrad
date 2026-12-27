@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
@@ -31,6 +32,7 @@ const _importedBefore =
 
 /// What [notice] tells the user: what happened, and what he can do.
 ({String title, String text}) recoveryText(RecoveryNotice notice) {
+  if (notice.merged > 0) return _mergedText(notice);
   const missing = 'Your last changes may be missing.';
   final records = switch (notice.records) {
     0 => '',
@@ -77,6 +79,21 @@ const _importedBefore =
       text: 'The app started without them. To bring them back, $useImport.',
     ),
   };
+}
+
+/// That words the dictionary had twice are one now, so that there are fewer
+/// than he collected.
+({String title, String text}) _mergedText(RecoveryNotice notice) {
+  final one = notice.merged == 1;
+  return (
+    title: one
+        ? 'A word listed more than once is now one'
+        : 'Words listed more than once are now one',
+    text: '${one ? '1 word was' : '${grouped(notice.merged)} words were'} in the dictionary more '
+        'than once and ${one ? 'is one word now. Its' : 'are now one each. Their'} marks and notes '
+        'were put together.'
+        '${notice.mergedCopy == null ? ' A copy of your words from before could not be kept.' : ''}',
+  );
 }
 
 /// Where the autosaved copy stands, with export and import.
@@ -182,7 +199,7 @@ class _BackupSectionState extends State<BackupSection> {
   }
 }
 
-/// What was wrong when the app started, until the user has read it.
+/// What was wrong or changed when the app started, until the user has read it.
 class _Notice extends StatelessWidget {
   const _Notice({required this.notice, required this.onRead});
 
@@ -198,6 +215,9 @@ class _Notice extends StatelessWidget {
       files: [
         if (notice.keptAt case final path?) 'The damaged file is kept as ${displayPath(path)}',
         if (notice.backupAt case final path?) 'The backup is kept as ${displayPath(path)}',
+        if (notice.mergedCopy case final path?)
+          // In a browser it is an entry of its storage, no file that he can open.
+          'Your words from before are kept ${kIsWeb ? 'in this browser ' : ''}as ${displayPath(path)}',
       ],
       onRead: onRead,
     );
