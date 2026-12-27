@@ -213,6 +213,12 @@ PIECES = [
     ("N LEM:دُعاء", "N LEM:دَعِيّ", "33:4:18 33:37:40"),
     # بِوَٰلِدَتِى, "to my mother", of 19:32: وَالِدَة, which has its own entry. See MOVED.
     ("N LEM:والِد", "N LEM:والِدَة", "19:32:2"),
+    # Plurals under the entry of another word, now that رِجال is one with رَجُل. See MOVED.
+    # فَرِجَالًا, "on foot", no "men"; أَسْفَارِنَا, "our journeys", beside أَسْفَارًا, "books"; the "legs"
+    # and "stems" of ساق, which are no "market".
+    ("N LEM:رِجال", "N LEM:رَجِل", "2:239:3 22:27:6"),
+    ("N LEM:أَسْفار", "N LEM:سَفَر", "34:19:5"),
+    ("N LEM:سُوق M", "N LEM:ساق FP", "38:33:5 48:29:39"),
 
     # ---- number
     # Plurals without their tag, which the app would call singular: بَعْضِ ٱلْأَعْجَمِينَ,
@@ -271,6 +277,26 @@ GENDERS = [
     ("كَأْس", "كأس", {"M": "F"}),
     ("رِجْل", "رجل", {"M": "F", "MD": "FD"}),
     ("نَعْلَي", "نعل", {"MD": "FD"}),
+    # Plurals that the corpus tags as singulars. حِجَارَة is the plural of حَجَر.
+    ("حِجارَة", "حجر", {"F": "MP"}),
+    ("ضِعاف", "ضعف", {"": "P"}),
+    ("غُيُوب", "غيب", {"M": "MP"}),
+    ("خُضْر", "خضر", {"M": "P"}),
+    ("ذُلُل", "ذلل", {"M": "P"}),
+    ("لُدّ", "لدد", {"MS": "MP"}),
+    ("نُذُور", "نذر", {"M": "MP"}),
+    ("رِعاء", "رعي", {"M": "MP"}),
+    ("سِراع", "سرع", {"M": "MP"}),
+    ("شُهُب", "شهب", {"M": "MP"}),
+    # Plurals of feminine words, one with their singular by now (twins.py).
+    ("سِنِين", "سنو", {"MP": "FP"}),
+    ("عِصِيّ", "عصو", {"MP": "FP"}),
+    ("دَوائِر", "دور", {"MP": "FP"}),
+    ("مَعايِش", "عيش", {"MP": "FP"}),
+    ("مَدائِن", "مدن", {"MP": "FP"}),
+    ("فَواكِه", "فكه", {"MP": "FP"}),
+    ("صَوافّ", "صفف", {"MP": "FP"}),
+    ("نَواصِي", "نصي", {"P": "FP"}),
 ]
 
 # Words with "my", whose ya the mushaf leaves out: وَنُذُرِ, "and My warnings". The corpus
@@ -552,7 +578,12 @@ DERIVED = {
     ("ضِعاف", "ضعف"): (0, ""),  # plural of ضَعِيف
     ("سِراع", "سرع"): (0, ""),  # of سَرِيع
     ("حِداد", "حدد"): (0, ""),  # of حَدِيد, "sharp"
-    ("رِعاء", "رعي"): (0, ""),  # of راعٍ, "shepherd"
+    # Plurals of participles, one with their singular (twins.py).
+    ("رِعاء", "رعي"): (1, "ACT_PCPL"),  # of راعٍ, "shepherd"
+    ("خَزَنَت", "خزن"): (1, "ACT_PCPL"),
+    ("زُرّاع", "زرع"): (1, "ACT_PCPL"),
+    ("كَوافِر", "كفر"): (1, "ACT_PCPL"),
+    ("صَوافّ", "صفف"): (1, "ACT_PCPL"),
     ("تَراقِي", "ترق"): (0, ""),  # of تَرْقُوَة, "collar bone"
     ("مَجُوس", "مجس"): (0, ""),  # a foreign name
 }
@@ -562,13 +593,18 @@ DERIVED = {
 # verbs of family IV that the corpus files under family I: 9:37 يُضَلُّ بِهِ ٱلَّذِينَ
 # كَفَرُوا۟ is the passive of أَضَلَّ, since ضَلَّ takes no object, and 53:51 فَمَآ أَبْقَىٰ,
 # "He left none", is its perfect, that of بَقِيَ being بَقِيَ. And 19:32 بِوَٰلِدَتِى, "to my
-# mother", which the corpus files under وَالِد, "father". The word it is -> where it
-# was. With the marks in the order of the corpus.
+# mother", which the corpus files under وَالِد, "father"; and the plurals beside it in
+# PIECES. The word it is -> where it was. With the marks in the order of the corpus.
 MOVED = {
     (7, 22, 1): ("د\u064eل\u0651\u064e", "دلل"),
     (9, 37, 6): ("ض\u064eل\u0651\u064e", "ضلل"),
     (53, 51, 3): ("ب\u064eق\u0650ي\u064e", "بقي"),
     (19, 32, 2): ("والِد", "ولد"),
+    (2, 239, 3): ("رِجال", "رجل"),
+    (22, 27, 6): ("رِجال", "رجل"),
+    (34, 19, 5): ("أَسْفار", "سفر"),
+    (38, 33, 5): ("سُوق", "سوق"),
+    (48, 29, 39): ("سُوق", "سوق"),
     (33, 4, 18): ("دُعاء", "دعو"),
     (33, 37, 40): ("دُعاء", "دعو"),
 }

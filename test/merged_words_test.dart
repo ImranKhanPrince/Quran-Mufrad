@@ -615,7 +615,7 @@ void main() {
       disk = MemoryStorage(document(words))..backup = document(words);
       final store = await open(disk);
       final one = repo.movedKeys.values.toSet().length;
-      expect(one, 38);
+      expect(one, 84);
       expect(store.collectedCount, one);
       await store.flush();
       expect(disk.kept.keys, [startsWith('mufradat-before-merging')]);

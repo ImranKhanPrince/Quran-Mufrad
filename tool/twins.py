@@ -13,8 +13,18 @@ The key of the entry that stays never changes. lexicon.json holds this table as
 "moved", so that the app finds a word that was saved under a key that went; so a
 row may be added, but none taken out or turned round.
 
-Kept apart, as two words: بادِي|بدو of 11:27 beside باد|بدو, and the many plurals and
-feminines that the corpus files as words of their own (بَنُون beside ابْن).
+The corpus also files some plurals as words of their own (أَصْحاب beside صاحِب, رِجال
+beside رَجُل), while most stand under their singular (رُسُل under رَسُول). Here all do
+whose singular has an entry, and the duals فَتَيان, أُنثَيَيْن and أَوْلَيان. The singular stays.
+
+Kept apart, as words of their own:
+- بادِي|بدو of 11:27 beside باد|بدو; feminines (صاحِبَة), and أَبَوان, "parents".
+- Collective nouns, which are no plurals: شَجَر beside شَجَرَة, نَخْل and نَخِيل beside نَخْلَة.
+- Plurals that only look like those of an entry of the root: قُدُور, "cooking pots", is of
+  قِدْر and not of قَدْر; حُجُور (4:23), رُجُوم (67:5), مَرافِق, "elbows", and حِداد, "sharp", have
+  another meaning than حِجْر, رَجْم, مِرْفَق and حَدِيد, "iron".
+- Plurals of which it is disputed, or not certain, which singular is meant: مَثانِي,
+  مَعاذِير, أَعْجَمِين, مَراضِع, عَمَد, دِهان, قُعُود.
 """
 
 # key that goes -> key that stays
@@ -62,4 +72,55 @@ MOVED = {
     "يَفْتَرِي|فري": "افْتَرَى|فري",
     "مُلاقِي|لقي": "مُلاقُوا|لقي",
     "مُلاق|لقي": "مُلاقُوا|لقي",
+
+    # Plurals and duals that the corpus files as words of their own, under their singular.
+    "أَصْحاب|صحب": "صاحِب|صحب",
+    "رِجال|رجل": "رَجُل|رجل",
+    "آباء|أبو": "أَب|أبو",
+    "سِنِين|سنو": "سَنَة|سنو",
+    "بُنَىّ|بني": "ابْن|بني",
+    "عِظام|عظم": "عَظْم|عظم",
+    "حِجارَة|حجر": "حَجَر|حجر",
+    "كَوافِر|كفر": "كافِرَة|كفر",
+    "حُكّام|حكم": "حاكِم|حكم",
+    "فُجّار|فجر": "فاجِر|فجر",
+    "زُرّاع|زرع": "زارِع|زرع",
+    "كُبَراء|كبر": "كَبِير|كبر",
+    "عِصِيّ|عصو": "عَصا|عصو",
+    "أَهْواء|هوي": "هَواء|هوي",
+    "مَوالِي|ولي": "مَوْلَى|ولي",
+    "نُذُور|نذر": "نَذْر|نذر",
+    "دَوائِر|دور": "دائِرَة|دور",
+    "أَخْبار|خبر": "خَبَر|خبر",
+    "فِتْيَة|فتي": "فَتَى|فتي",
+    "فَتَيان|فتي": "فَتَى|فتي",
+    "أُنثَيَيْن|أنث": "أُنثَى|أنث",
+    "أَوْلَيان|ولي": "أَوْلَى|ولي",
+    "خَزَنَت|خزن": "خازِن|خزن",
+    "رِعاء|رعي": "راعي|رعي",
+    "مَحارِيب|حرب": "مِحْراب|حرب",
+    "أَفْواه|فوه": "فا|فوه",
+    "أَعْلَوْن|علو": "أَعْلَى|علو",
+    "أَحْمال|حمل": "حَمْل|حمل",
+    "مَعايِش|عيش": "مَعِيشَة|عيش",
+    "شَمائِل|شمل": "شِمال|شمل",
+    "مَدائِن|مدن": "مَدِينَة|مدن",
+    "جُدُر|جدر": "جِدار|جدر",
+    "جَوار|جري": "جارِيَة|جري",
+    "نَواصِي|نصي": "ناصِيَة|نصي",
+    "شُهُب|شهب": "شِهاب|شهب",
+    "أَحْقاب|حقب": "حُقُب|حقب",
+    "فَواكِه|فكه": "فاكِهَة|فكه",
+    "صَوافّ|صفف": "صافَّة|صفف",
+    "إِخْوَة|أخو": "أَخ|أخو",
+    "أَوْدِيَة|ودي": "واد|ودي",
+    "خُضْر|خضر": "أَخْضَر|خضر",
+    "سُود|سود": "أَسْوَد|سود",
+    "صُفْر|صفر": "صَفْراء|صفر",
+    "لُدّ|لدد": "أَلَدّ|لدد",
+    "ذُلُل|ذلل": "ذَلُول|ذلل",
+    "سِراع|سرع": "سَرِيع|سرع",
+    "ضِعاف|ضعف": "ضَعِيف|ضعف",
+    "غُيُوب|غيب": "غَيْب|غيب",
+    "فُرادَى|فرد": "فَرْد|فرد",
 }

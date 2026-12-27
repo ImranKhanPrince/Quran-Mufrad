@@ -98,7 +98,7 @@ void main() {
       'فَرَغْ|فرغ': 'finished',
       'يُرْهِقَ|رهق': 'overburdened',
       'اسْتَخَفَّ|خفف': 'found light',
-      'سُوق|سوق': 'a market; legs, a stem', // 25:7; 38:33, 48:29
+      'ساق|سوق': 'a shin, a leg; a stem', // 27:44; 48:29
       'فَرْث|فرث': 'the contents of the bowels', // not "bowels"
       'نَسْف|نسف': 'scattering', // not "particles"
       'وَعِيد|وعد': 'a threat, a warning', // three of six are "my threat"
@@ -165,9 +165,8 @@ void main() {
       'صائِمَة|صوم': 'a woman who fasts',
       'مُقْسِط|قسط': 'one who acts justly',
       // Plurals, and nouns of a kind.
-      'شَمائِل|شمل': 'left sides', // not "left"
+      'رَجُل|رجل': 'a man', // not "men"
       'رِهان|رهن': 'pledges',
-      'رِجال|رجل': 'men',
       'نَخْل|نخل': 'date-palms',
     });
     final many = RegExp(r'^(those|the ones)\b');

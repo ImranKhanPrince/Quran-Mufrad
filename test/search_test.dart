@@ -32,26 +32,25 @@ void main() {
       for (final line in File('test/support/moved_keys.txt').readAsLinesSync()) {
         final [gone, stays] = line.split('\t');
         final word = gone.split('|').first;
-        // بادِي is also how the word of 11:27 is written, which is another one.
-        if (word == 'بادي') continue;
+        // Each is also how another word is written: بادِي of 11:27, and بُنَىَّ "my little son".
+        if (word == 'بادي' || word == 'بُنَىّ') continue;
         final entry = lemma(stays);
         // As the dictionary had it, with its signs and without.
         for (final typed in [word, stripMarks(word)]) {
           final rows = dictionary.search(typed);
           final at = rows.indexWhere((m) => isOf(m, entry));
-          // رب and فئت are also how other words are written, which come first.
-          expect(at, inInclusiveRange(0, word == 'رِب' || word == 'فِئَت' ? 1 : 0), reason: typed);
-          // فتى without its signs is also how its root is typed, ى for ي: the row
-          // of the root, which names no word.
-          if (typed == 'فتى') {
-            expect(rows[at].via, isNull);
-            continue;
-          }
+          // These are also how other words are written, or a root, which come first.
+          final others = typed == 'عصي' || word == 'رِب' || word == 'فِئَت';
+          expect(at, inInclusiveRange(0, others ? 1 : 0), reason: typed);
+          // Without its signs فتى is also how its root is typed, and so are شهب and
+          // خضر: that can be the row of the root, which names no word.
+          final isRoot = foldArabic(typed) == foldArabic(entry.key.split('|').last);
+          if (isRoot && rows[at].via == null) continue;
           expect(rows[at].via?.key, stays, reason: typed);
         }
         checked++;
       }
-      expect(checked, 42);
+      expect(checked, 90);
     });
 
     test('the two words of بدو that look alike are each found', () {
@@ -105,7 +104,7 @@ void main() {
       // rule makes: يَذَّكَّرُ, بَنُوا۟, ٱلْعُلَى.
       const expected = {
         'ذِكْرَى': 'ذِكْرَى|ذكر', 'جَرَمَ': 'جَرَم|جرم', 'أَقَلَّ': 'أَقَلّ|قلل', 'أَحَقَّ': 'أَحَقّ|حقق', //
-        'أَشَقُّ ۖ': 'أَشَقّ|شقق', 'يَذَّكَّرُ': 'تَذَكَّرَ|ذكر', 'بَنُوٓا۟': 'بُنَىّ|بني',
+        'أَشَقُّ ۖ': 'أَشَقّ|شقق', 'يَذَّكَّرُ': 'تَذَكَّرَ|ذكر', 'بَنُوٓا۟': 'ابْن|بني',
         'ٱلْعُلَىٰ': 'عُلْيا|علو',
       };
       for (final MapEntry(key: query, value: key) in expected.entries) {
@@ -280,7 +279,7 @@ void main() {
         'إلا': 'إِلّا|', 'ألا': 'أَلا|', 'فيه': 'فِي|', 'له': 'ل|', 'قد': 'قَد|', 'لم': 'لَم|',
         'لما': 'لَمّا|', 'إني': 'إِنّ|', 'الى': 'إِلَى|', 'أما': 'أَمّا|', 'أو': 'أَو|', 'أم': 'أَم|',
         // Not the rare roots بسم, سنه and جزأ, which these are not spelled like.
-        'بِسْمِ': 'اسْم|سمو', 'سنة': 'سُنَّة|سنن', 'جزاء': 'جَزاء|جزي',
+        'بِسْمِ': 'اسْم|سمو', 'سنة': 'سَنَة|سنو', 'جزاء': 'جَزاء|جزي',
       };
       for (final MapEntry(key: query, value: key) in expected.entries) {
         expect(isOf(first(query), lemma(key)), isTrue, reason: query);
@@ -431,7 +430,8 @@ void main() {
       expect(names('fear').take(3), ['وقي', 'خوف', 'خشي']);
       expect(names('fear').skip(3), unorderedEquals(['حذر', 'رهب', 'وجل', 'شفق', 'فزع']));
       expect(names('spent'), ['نفق']);
-      expect(names('lord'), ['ربب', 'خلف', 'أخذ', 'صفو', 'ولي']);
+      // Nor مَوْلَى, 1 of 21.
+      expect(names('lord'), ['ربب', 'خلف', 'أخذ', 'صفو']);
       expect(names('water').first, 'موه');
       expect(names('water'), unorderedEquals(['موه', 'سقي', 'حمم', 'عين', 'غسل', 'ورد']));
       expect(names('he'), isNot(contains('كون')));

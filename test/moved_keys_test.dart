@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
 
-/// The corpus has 38 dictionary words twice, some three times. They are one entry
+/// The corpus has 38 dictionary words twice, some three times, and files 49 plurals
+/// and duals apart from their singular. They are one entry
 /// each, under one of their old keys (tool/twins.py). The other keys went, and
 /// words may be saved under them: test/support/moved_keys.txt says where each
 /// one belongs, a line of the key that goes, a tab and the key that stays. That
-/// file is never written again.
+/// file only grows: no line is taken out or changed.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -29,10 +30,10 @@ void main() {
 
   test('the keys are those there were, in their order, without the ones that went', () {
     expect(keys, hasLength(4789));
-    expect(moved, hasLength(43));
-    expect(moved.values.toSet(), hasLength(38));
+    expect(moved, hasLength(92));
+    expect(moved.values.toSet(), hasLength(84));
     expect(repo.lemmas.map((l) => l.key), keys.where((key) => !moved.containsKey(key)));
-    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4746));
+    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4697));
   });
 
   test('the data names the keys that went as the file does', () {
@@ -104,6 +105,56 @@ void main() {
       'يَفْتَرِي|فري': '60:12:23',
       'مُلاقِي|لقي': '62:8:8',
       'مُلاق|لقي': '69:20:4',
+      // Plurals and duals.
+      'أَصْحاب|صحب': '2:39:6',
+      'رِجال|رجل': '2:228:35',
+      'آباء|أبو': '2:133:19',
+      'سِنِين|سنو': '7:130:5',
+      'بُنَىّ|بني': '2:40:1',
+      'عِظام|عظم': '2:259:51',
+      'حِجارَة|حجر': '2:24:11',
+      'كَوافِر|كفر': '60:10:41',
+      'حُكّام|حكم': '2:188:9',
+      'فُجّار|فجر': '38:28:13',
+      'زُرّاع|زرع': '48:29:41',
+      'كُبَراء|كبر': '33:67:6',
+      'عِصِيّ|عصو': '20:66:6',
+      'أَهْواء|هوي': '2:120:18',
+      'مَوالِي|ولي': '4:33:3',
+      'نُذُور|نذر': '22:29:5',
+      'دَوائِر|دور': '9:98:10',
+      'أَخْبار|خبر': '9:94:16',
+      'فِتْيَة|فتي': '12:62:2',
+      'فَتَيان|فتي': '12:36:4',
+      'أُنثَيَيْن|أنث': '4:11:8',
+      'أَوْلَيان|ولي': '5:107:14',
+      'خَزَنَت|خزن': '39:71:14',
+      'رِعاء|رعي': '28:23:24',
+      'مَحارِيب|حرب': '34:13:6',
+      'أَفْواه|فوه': '3:118:19',
+      'أَعْلَوْن|علو': '3:139:6',
+      'أَحْمال|حمل': '65:4:16',
+      'مَعايِش|عيش': '7:10:8',
+      'شَمائِل|شمل': '7:17:11',
+      'مَدائِن|مدن': '7:111:6',
+      'جُدُر|جدر': '59:14:11',
+      'جَوار|جري': '42:32:3',
+      'نَواصِي|نصي': '55:41:5',
+      'شُهُب|شهب': '72:8:8',
+      'أَحْقاب|حقب': '78:23:3',
+      'فَواكِه|فكه': '23:19:10',
+      'صَوافّ|صفف': '22:36:14',
+      'إِخْوَة|أخو': '4:11:46',
+      'أَوْدِيَة|ودي': '13:17:6',
+      'خُضْر|خضر': '12:43:13',
+      'سُود|سود': '35:27:22',
+      'صُفْر|صفر': '77:33:3',
+      'لُدّ|لدد': '19:97:10',
+      'ذُلُل|ذلل': '16:69:9',
+      'سِراع|سرع': '50:44:5',
+      'ضِعاف|ضعف': '4:9:8',
+      'غُيُوب|غيب': '5:109:15',
+      'فُرادَى|فرد': '6:94:3',
     };
     expect(first.keys.map(asStored).toSet(), moved.keys.toSet());
     final occurrences = <String, List<WordLoc>>{};
@@ -118,7 +169,7 @@ void main() {
     }
   });
 
-  test('each of the 38 is shown in its dictionary form, with all its places', () {
+  test('each word that stayed is shown in its dictionary form, with all its places', () {
     const expected = {
       'كِتاب|كتب': ('كِتاب', 'a book', 261),
       'مُهْتَدي|هدي': ('مُهْتَدٍ', 'a guided one', 21),
@@ -148,16 +199,63 @@ void main() {
       'حادَّ|حدد': ('حادَّ', 'oppose', 4),
       'قُرُبَة|قرب': ('قُرْبَة', 'a means of nearness', 2),
       'رادّ|ردد': ('رادّ', 'one who gives back; a repeller', 4),
-      'فَتَى|فتي': ('فَتًى', 'a youth; a young servant', 4),
+      'فَتَى|فتي': ('فَتًى', 'a youth; a young servant', 8),
       'عالِي|علو': ('عالٍ', 'high, upper; haughty', 7),
       'هاد|هدي': ('هادٍ', 'guide', 10),
-      'واد|ودي': ('وادٍ', 'valley', 8),
+      'واد|ودي': ('وادٍ', 'valley', 10),
       'داعِي|دعو': ('داعٍ', 'caller', 7),
       'باد|بدو': ('بادٍ', 'a desert dweller; a visitor', 2),
       'غَمْرَة|غمر': ('غَمْرَة', 'confusion; agony', 4),
       'امْرِئ|مرأ': ('امْرُؤ', 'person', 7),
       'باقي|بقي': ('باقٍ', 'remaining', 3),
       'صالُوا|صلي': ('صالٍ', 'one who will burn', 3),
+      // With their plurals and duals.
+      'صاحِب|صحب': ('صاحِب', 'a companion', 90),
+      'رَجُل|رجل': ('رَجُل', 'a man', 55),
+      'أَب|أبو': ('أَب', 'a father, a forefather', 110),
+      'سَنَة|سنو': ('سَنَة', 'year', 19),
+      'ابْن|بني': ('ابْن', 'a son (plural: sons, children)', 137),
+      'عَظْم|عظم': ('عَظْم', 'a bone', 15),
+      'حَجَر|حجر': ('حَجَر', 'the stone', 12),
+      'كافِرَة|كفر': ('كافِرَة', 'disbelieving', 2),
+      'حاكِم|حكم': ('حاكِم', 'a judge', 6),
+      'فاجِر|فجر': ('فاجِر', 'wicked', 5),
+      'زارِع|زرع': ('زارِع', 'a sower, a grower', 2),
+      'كَبِير|كبر': ('كَبِير', 'great', 41),
+      'عَصا|عصو': ('عَصا', 'staff', 12),
+      'هَواء|هوي': ('هَوًى', 'the desire', 27),
+      'مَوْلَى|ولي': ('مَوْلَى', 'a protector, an ally; an heir', 21),
+      'نَذْر|نذر': ('نَذْر', 'vow', 3),
+      'دائِرَة|دور': ('دائِرَة', 'the turn', 4),
+      'خَبَر|خبر': ('خَبَر', 'news, information', 5),
+      'أُنثَى|أنث': ('أُنثَى', 'female', 30),
+      'أَوْلَى|ولي': ('أَوْلَى', 'nearer', 12),
+      'خازِن|خزن': ('خازِن', 'a keeper, one who stores', 5),
+      'راعي|رعي': ('راعي', 'a shepherd; one who looks after', 3),
+      'مِحْراب|حرب': ('مِحْراب', 'the prayer chamber', 5),
+      'فا|فوه': ('فُوه', 'a mouth', 13),
+      'أَعْلَى|علو': ('أَعْلَى', 'the highest', 11),
+      'حَمْل|حمل': ('حَمْل', 'a burden; a pregnancy', 8),
+      'مَعِيشَة|عيش': ('مَعِيشَة', 'livelihood, a life', 5),
+      'شِمال|شمل': ('شِمال', 'left', 10),
+      'مَدِينَة|مدن': ('مَدِينَة', 'the city', 17),
+      'جِدار|جدر': ('جِدار', 'a wall', 3),
+      'جارِيَة|جري': ('جارِيَة', 'flowing; a ship', 6),
+      'ناصِيَة|نصي': ('ناصِيَة', 'a forelock', 4),
+      'شِهاب|شهب': ('شِهاب', 'a burning flame', 5),
+      'حُقُب|حقب': ('حُقُب', 'a long period', 2),
+      'فاكِهَة|فكه': ('فاكِهَة', 'fruit', 14),
+      'صافَّة|صفف': ('صافَّة', 'lined up; with wings outspread', 4),
+      'أَخ|أخو': ('أَخ', 'a brother', 82),
+      'أَخْضَر|خضر': ('أَخْضَر', 'green', 6),
+      'أَسْوَد|سود': ('أَسْوَد', 'black', 2),
+      'صَفْراء|صفر': ('صَفْراء', 'yellow', 2),
+      'أَلَدّ|لدد': ('أَلَدّ', 'fiercely quarrelsome', 2),
+      'ذَلُول|ذلل': ('ذَلُول', 'tamed; made easy', 3),
+      'سَرِيع|سرع': ('سَرِيع', 'swift', 12),
+      'ضَعِيف|ضعف': ('ضَعِيف', 'weak', 9),
+      'غَيْب|غيب': ('غَيْب', 'unseen', 53),
+      'فَرْد|فرد': ('فَرْد', 'alone', 5),
     };
     expect(expected.keys.map(asStored).toSet(), moved.values.toSet());
     for (final MapEntry(:key, value: (shown, meaning, count)) in expected.entries) {

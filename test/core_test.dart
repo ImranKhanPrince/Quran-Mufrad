@@ -27,7 +27,7 @@ void main() {
       expect(repo.surahs[0].bismillahPre, isFalse);
       expect(repo.surahs[8].bismillahPre, isFalse);
       expect(repo.roots.length, greaterThan(1600));
-      expect(repo.lemmas.length, greaterThan(4700));
+      expect(repo.lemmas.length, greaterThan(4600));
     });
 
     test('every surah loads with the right number of ayahs', () async {

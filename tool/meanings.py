@@ -39,7 +39,6 @@ BY_HAND = {
     # The usual gloss is a name, a title or a phrase, or fits only some of the places.
     ("شَيْطان", "شطن"): "devil",
     ("حَرام", "حرم"): "sacred",
-    ("آباء", "أبو"): "fathers",
     ("زَوْج", "زوج"): "a spouse",
     ("كَتَبَ", "كتب"): "have written",
     ("أَوْصا", "وصي"): "instructs you",
@@ -240,7 +239,6 @@ IN_OUR_WORDS = {
     ("بَعْل", "بعل"): "a husband",  # not "her husband"
     # Shown in the singular, while the glosses are plurals with "their" or "your".
     ("دَعِيّ", "دعو"): "an adopted son",  # not "adopted sons"
-    ("بُنَىّ", "بني"): "sons, children",  # not "children"
     ("بُنَيّ", "بني"): "a little son",  # not "my son"
     ("مُسْتَهْزِء", "هزأ"): "a mocker",  # not "mockers"
     ("خُطُوَة", "خطو"): "a footstep",  # not "footsteps"
@@ -445,7 +443,6 @@ IN_OUR_WORDS = {
     ("مَحْيا", "حيي"): "life",  # not "my living"
     ("عَظْم", "عظم"): "a bone",  # not "my bones"
     ("مَعْذِرَة", "عذر"): "an excuse",  # not "to be absolved"
-    ("سُود", "سود"): "black",  # not "and intensely black"
     ("قَمْطَرِير", "قمطر"): "distressful",  # not "and distressful"
     ("مَرْضِيَّة", "رضو"): "pleasing",  # not "and pleasing"
     ("عُسْرَى", "عسر"): "difficulty",  # not "towards difficulty"
@@ -457,6 +454,24 @@ IN_OUR_WORDS = {
     ("عَنَت", "عنت"): "hardship, distress",  # not "committing sin"
     ("عالِي", "علو"): "high, upper; haughty",  # not "arrogant"
     # Words that twins.py makes one, where no one gloss says what the places say together.
+    ("صاحِب", "صحب"): "a companion",  # not "companions"
+    ("ابْن", "بني"): "a son (plural: sons, children)",  # not "son"
+    ("أَب", "أبو"): "a father, a forefather",  # not "a father"
+    ("مَوْلَى", "ولي"): "a protector, an ally; an heir",  # not "protector"; 4:33, 19:5
+    ("فا", "فوه"): "a mouth",  # not "mouths"
+    ("حَمْل", "حمل"): "a burden; a pregnancy",  # not "a burden"; 65:4
+    ("جارِيَة", "جري"): "flowing; a ship",  # not "flowing"
+    ("فاجِر", "فجر"): "wicked",  # not "a wicked"
+    ("مَعِيشَة", "عيش"): "livelihood, a life",  # not "a life"
+    ("خَبَر", "خبر"): "news, information",  # not "some information"
+    ("خازِن", "خزن"): "a keeper, one who stores",  # not "one who stores"
+    ("صافَّة", "صفف"): "lined up; with wings outspread",  # not "lined up"
+    ("ذَلُول", "ذلل"): "tamed; made easy",  # not "trained"; 16:69, 67:15
+    ("راعي", "رعي"): "a shepherd; one who looks after",  # not "one who observes"
+    ("أَلَدّ", "لدد"): "fiercely quarrelsome",  # not "the most quarrelsome"; 19:97
+    ("زارِع", "زرع"): "a sower, a grower",  # not "one who grows"
+    ("رَجِل", "رجل"): "on foot; foot soldiers",  # not "foot"
+    ("ساق", "سوق"): "a shin, a leg; a stem",  # not "the shin"; 48:29
     ("والِد", "ولد"): "a father (dual: parents)",  # not "the parents"
     ("يَتَمَنَّ", "مني"): "he wished",  # not "he wishes"
     ("باد", "بدو"): "a desert dweller; a visitor",  # not "living in desert"
@@ -745,7 +760,6 @@ IN_OUR_WORDS = {
     ("مَثُلَة", "مثل"): "an exemplary punishment",  # not "similar punishments"
     ("حِلْيَة", "حلي"): "an ornament",  # not "ornaments"
     ("فَرْع", "فرع"): "a branch",  # not "branches"
-    ("خازِن", "خزن"): "one who stores",  # not "retainers"
     ("مُسْتَقْدِم", "قدم"): "one who goes before",  # not "the preceding ones"
     ("مُسْتَأْخِر", "أخر"): "one who comes later",  # not "the later ones"
     ("مُتَوَسِّم", "وسم"): "one who discerns",  # not "those who discern"
@@ -764,12 +778,11 @@ IN_OUR_WORDS = {
     ("لَبُوس", "لبس"): "a coat of armor",  # not "coats of armor"
     ("خَصْم", "خصم"): "a litigant",  # not "the litigants"
     ("مُخْبِت", "خبت"): "humble",  # not "the humble ones"
-    ("راعي", "رعي"): "one who observes",  # not "observers"
     ("آكِل", "أكل"): "one who eats",  # not "those who eat"
     ("مُهْلَك", "هلك"): "one who was destroyed",  # not "those who were destroyed"
     ("عادّ", "عدد"): "one who keeps count",  # not "those who keep count"
     ("غافِلَة", "غفل"): "an unaware woman",  # not "the unaware women"
-    ("سُوق", "سوق"): "a market; legs, a stem",  # not "the markets"
+    ("سُوق", "سوق"): "a market",  # not "the markets"
     ("مَسْجُون", "سجن"): "one imprisoned",  # not "those imprisoned"
     ("شافِع", "شفع"): "an intercessor",  # not "intercessors"
     ("مَرْجُوم", "رجم"): "one who is stoned",  # not "those who are stoned"
@@ -811,7 +824,6 @@ IN_OUR_WORDS = {
     ("مُقَسِّمَة", "قسم"): "one that distributes",  # not "those distributing"
     ("خَرّاص", "خرص"): "a liar",  # not "the liars"
     ("ماهِد", "مهد"): "one who spreads",  # not "the spreaders"
-    ("زارِع", "زرع"): "one who grows",  # not "the ones who grow"
     ("مُنشِئ", "نشأ"): "a producer",  # not "the producers"
     ("مُقْوي", "قوي"): "a wayfarer in the desert",  # not "the wayfarers in the desert"
     ("مُسْتَخْلَف", "خلف"): "a trustee",  # not "trustees"
@@ -842,8 +854,6 @@ IN_OUR_WORDS = {
     ("نَفّاثَة", "نفث"): "one who blows",  # not "the blowers"
     # Nouns shown in the plural, with a meaning in the singular.
     ("رِهان", "رهن"): "pledges",  # not "pledge"
-    ("شَمائِل", "شمل"): "left sides",  # not "left"
-    ("أَحْمال", "حمل"): "pregnancies",  # not "pregnant"
     ("مَناكِب", "نكب"): "paths",  # not "paths thereof"
     # Not what the word says.
     ("فَرْث", "فرث"): "the contents of the bowels",  # not "bowels"

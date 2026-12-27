@@ -50,7 +50,7 @@ void main() {
 
     test('is apart from the spelling and the root that are shown', () {
       final changed = others().where((l) => l.text != wordOf(l.key));
-      expect(changed.length, 116);
+      expect(changed.length, 114);
       expect(byKey('عِبادَت|عبد').text, 'عِبادَة');
       expect(byKey('مُغِيرَة|غير').text, 'مُغِيرَة');
       // All other words are shown as the corpus has them.
@@ -156,7 +156,6 @@ void main() {
         'كَفَّي|كفف': 'كَفّ',
         // Whole duals.
         'أَبَوان|أبو': 'أَبَوان',
-        'أُنثَيَيْن|أنث': 'أُنثَيَيْن',
       });
       // The waw of these two is a letter of the word: هُزُوًا, كُفُوًا.
       final cut = RegExp('\u064Fو(ا)?\$');
@@ -189,7 +188,7 @@ void main() {
       expect(tanween, {
         'عَمٍ', 'باغٍ', 'عادٍ', 'مُوصٍ', 'داعٍ', 'تَراضٍ', 'حامٍ', 'عالٍ', 'ناجٍ', 'هادٍ', 'مُتَعالٍ', 'مُسْتَخْفٍ',
         'والٍ', 'واقٍ', 'وادٍ', 'باقٍ', 'مُفْتَرٍ', 'مُهْتَدٍ', 'قاضٍ', 'بادٍ', 'زانٍ', 'جازٍ', 'جَوابٍ',
-        'صالٍ', 'كافٍ', 'تَلاقٍ', 'تَنادٍ', 'جَوارٍ', 'مُعْتَدٍ', 'مُنادٍ', 'فانٍ', 'آنٍ', 'دانٍ', 'مُلاقٍ',
+        'صالٍ', 'كافٍ', 'تَلاقٍ', 'تَنادٍ', 'مُعْتَدٍ', 'مُنادٍ', 'فانٍ', 'آنٍ', 'دانٍ', 'مُلاقٍ',
         'راقٍ', 'مُوَفٍّ', 'مُنَجٍّ',
       }.map(asStored).toSet());
       // "Transgressor" is not the people of Hud; هادٍ holds the places written هادِي too.
@@ -234,7 +233,7 @@ void main() {
     });
 
     test('are two words', () async {
-      expect((desire.text, desire.count, empty.text, empty.count), ('هَوًى', 10, 'هَواء', 1));
+      expect((desire.text, desire.count, empty.text, empty.count), ('هَوًى', 27, 'هَواء', 1));
       expect(empty.gloss, 'empty');
       expect(desire.gloss, contains('desire'));
       expect(oldKeys(), isNot(contains(empty.key)));
@@ -244,9 +243,10 @@ void main() {
       expect(await repo.occurrences(empty), [at]);
       expect((await repo.wordAt(at)).lemmaId, empty.id);
       final places = await repo.occurrences(desire);
-      expect(places, hasLength(10));
+      expect(places, hasLength(27));
       for (final loc in places) {
-        expect(foldArabic((await repo.wordAt(loc)).main.form), startsWith('هوي'));
+        // Or its plural أَهْواء.
+        expect(foldArabic((await repo.wordAt(loc)).main.form), matches('^(هوي|ءهوا)'));
       }
       expect(repo.rootByLetters('هوي')!.lemmaIds, containsAll([desire.id, empty.id]));
     });
@@ -260,15 +260,15 @@ void main() {
           repo: repo, storage: MemoryStorage(store.exportJson()), autosave: false);
       final entry = again.entryOf(desire)!;
       expect(entry.note, 'mine');
-      expect(await again.cardLocation(entry), const WordLoc(4, 135, 25));
+      expect(await again.cardLocation(entry), const WordLoc(2, 120, 18));
       expect((await loadCardPlace(repo, again, desire)).word.lemmaId, desire.id);
       expect(again.entryOf(empty), isNull);
     });
   });
 
-  test('بَنُون, "sons, children", and بُنَيّ, "a little son", are two words', () async {
-    final sons = byKey('بُنَىّ|بني'), son = byKey('بُنَيّ|بني');
-    expect((sons.text, sons.count, sons.gloss), ('بَنُون', 74, 'sons, children'));
+  test('ابْن, with its plural بَنُون, and بُنَيّ, "a little son", are two words', () async {
+    final sons = byKey('ابْن|بني'), son = byKey('بُنَيّ|بني');
+    expect((sons.text, sons.count, sons.gloss), ('ابْن', 137, 'a son (plural: sons, children)'));
     expect((son.text, son.count, son.gloss), (asStored('بُنَيّ'), 6, 'a little son'));
     expect(oldKeys(), isNot(contains(son.key)));
     expect([for (final loc in await repo.occurrences(son)) loc.label],
@@ -276,7 +276,8 @@ void main() {
     for (final lemma in [sons, son]) {
       for (final loc in await repo.occurrences(lemma)) {
         final vowel = (await repo.wordAt(loc)).main.form[1];
-        expect(vowel, lemma == son ? '\u064F' : '\u064E', reason: loc.label);
+        // Only the little son is spoken with u.
+        expect(vowel, lemma == son ? '\u064F' : isNot('\u064F'), reason: loc.label);
       }
     }
   });
