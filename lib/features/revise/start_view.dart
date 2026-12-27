@@ -154,7 +154,7 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
 class _ImportPointer extends StatelessWidget {
   const _ImportPointer();
 
-  static const String _question = 'Used Mufradat before?';
+  static const String _question = 'Used Iqra before?';
   static const String _answer = 'Import your words in Settings.';
 
   @override

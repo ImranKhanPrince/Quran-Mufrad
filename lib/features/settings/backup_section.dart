@@ -341,8 +341,8 @@ class _UsedBefore extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpace.s8),
     child: Text(
       inBrowser
-          ? 'Used Mufradat before? Tap Import and pick the file you exported.'
-          : 'Used Mufradat before? Tap Import and pick the newest mufradat-backup file. It is '
+          ? 'Used Iqra before? Tap Import and pick the file you exported.'
+          : 'Used Iqra before? Tap Import and pick the newest mufradat-backup file. It is '
                 'usually in Documents/Mufradat.',
       style: AppType.meta.on(AppColors.of(context).t3),
     ),

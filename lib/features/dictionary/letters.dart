@@ -224,7 +224,7 @@ class _Letter extends StatelessWidget {
               baselineType: TextBaseline.alphabetic,
               child: ArabicText(letter, size: _size, color: on ? c.t1 : c.t2),
             ),
-            if (on) Positioned(bottom: 2, width: 20, height: 2, child: ColoredBox(color: c.t1)),
+            if (on) Positioned(bottom: 2, width: 20, height: 2, child: ColoredBox(color: c.gold)),
           ],
         ),
       ),

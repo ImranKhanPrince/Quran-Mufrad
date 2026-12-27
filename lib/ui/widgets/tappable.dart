@@ -54,6 +54,7 @@ class Tappable extends StatefulWidget {
     this.mergeSemantics = true,
     this.focusNode,
     this.autofocus = false,
+    this.focusColor,
   }) : builder = null,
        fill = true;
 
@@ -74,6 +75,7 @@ class Tappable extends StatefulWidget {
     this.mergeSemantics = true,
     this.focusNode,
     this.autofocus = false,
+    this.focusColor,
   }) : child = null,
        showSelectedFill = false,
        fill = false;
@@ -120,6 +122,9 @@ class Tappable extends StatefulWidget {
 
   /// Whether this widget paints the pressed, hover and selected fill.
   final bool fill;
+
+  /// The colour of the focus outline, where gold would not show.
+  final Color? focusColor;
   final FocusNode? focusNode;
   final bool autofocus;
 
@@ -180,7 +185,8 @@ class _TappableState extends State<Tappable> {
     child = CustomPaint(
       painter: showFill ? _AreaPainter(c.sunken, widget.radius, widget.outset, fill: true) : null,
       foregroundPainter: _focused
-          ? _AreaPainter(c.t1, widget.radius, widget.outset, offset: widget.focusOffset)
+          ? _AreaPainter(widget.focusColor ?? c.gold, widget.radius, widget.outset,
+              offset: widget.focusOffset)
           : null,
       child: child,
     );

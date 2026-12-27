@@ -207,7 +207,7 @@ class _NavItem extends StatelessWidget {
                 child: SizedBox(
                   width: top ? 28 : 2,
                   height: top ? 2 : 28,
-                  child: ColoredBox(color: c.t1),
+                  child: ColoredBox(color: c.gold),
                 ),
               ),
             ),

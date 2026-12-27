@@ -343,7 +343,7 @@ class _SearchFieldState extends State<SearchField> {
                 color:
                     _focus.hasFocus &&
                         FocusManager.instance.highlightMode == FocusHighlightMode.traditional
-                    ? c.t1
+                    ? c.gold
                     : const Color(0x00000000),
                 width: 2,
               ),
@@ -449,18 +449,18 @@ class _SwitchPainter extends CustomPainter {
     const ring = 1.5;
     final track = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14));
     canvas
-      ..drawRRect(track, Paint()..color = colors.t1.withValues(alpha: t))
+      ..drawRRect(track, Paint()..color = colors.accent.withValues(alpha: t))
       ..drawRRect(
         track.deflate(ring / 2),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = ring
-          ..color = Color.lerp(colors.outline, colors.t1, t)!,
+          ..color = Color.lerp(colors.outline, colors.accent, t)!,
       )
       ..drawCircle(
         Offset(13.5 + 20 * t, 14),
         8 + 2 * t,
-        Paint()..color = Color.lerp(colors.outline, colors.bg, t)!,
+        Paint()..color = Color.lerp(colors.outline, colors.onAccent, t)!,
       );
   }
 
@@ -601,8 +601,8 @@ class _SliderPainter extends CustomPainter {
     final x = size.width * at;
     canvas
       ..drawRect(Rect.fromLTRB(0, y - 1, size.width, y + 1), Paint()..color = colors.border)
-      ..drawRect(Rect.fromLTRB(0, y - 1, x, y + 1), Paint()..color = colors.t1)
-      ..drawCircle(Offset(x, y), 11, Paint()..color = colors.t1);
+      ..drawRect(Rect.fromLTRB(0, y - 1, x, y + 1), Paint()..color = colors.accent)
+      ..drawCircle(Offset(x, y), 11, Paint()..color = colors.accent);
     if (focused) {
       canvas.drawCircle(
         Offset(x, y),
@@ -610,7 +610,7 @@ class _SliderPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = colors.t1,
+          ..color = colors.gold,
       );
     }
   }

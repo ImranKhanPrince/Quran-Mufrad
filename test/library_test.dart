@@ -1361,7 +1361,7 @@ void main() {
 
   testWidgets('the empty Library leads to Settings to bring words back', (tester) async {
     final semantics = tester.ensureSemantics();
-    const line = 'Used Mufradat before? Import your words in Settings.';
+    const line = 'Used Iqra before? Import your words in Settings.';
     final env = await ShotEnv.load(tester, empty: true);
     final nav = RecordingAppNav(tab: AppTab.library);
     await pumpShot(
@@ -1377,7 +1377,7 @@ void main() {
       greaterThan(tester.getRect(find.text('Words you collect while reading appear here.')).bottom),
     );
     // The whole line, the question too.
-    await tester.tap(find.textContaining('Used Mufradat before?'));
+    await tester.tap(find.textContaining('Used Iqra before?'));
     await tester.tap(find.text('Import your words in Settings.'));
     expect(nav.calls, ['go settings', 'go settings']);
 

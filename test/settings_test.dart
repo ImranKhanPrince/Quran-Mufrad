@@ -312,10 +312,10 @@ void main() {
     for (final (web, way) in [
       (
         false,
-        'Used Mufradat before? Tap Import and pick the newest mufradat-backup file. '
+        'Used Iqra before? Tap Import and pick the newest mufradat-backup file. '
             'It is usually in Documents/Mufradat.',
       ),
-      (true, 'Used Mufradat before? Tap Import and pick the file you exported.'),
+      (true, 'Used Iqra before? Tap Import and pick the file you exported.'),
     ]) {
       final picked = await _backup(tester, words: 2);
       final store = await _store(tester, words: 0, storage: _Storage(web: web));
@@ -329,7 +329,7 @@ void main() {
       await _tap(tester, 'Import');
       expect(store.collectedCount, 2);
       expect(find.text('Nothing to save yet'), findsNothing);
-      expect(find.textContaining('Used Mufradat'), findsNothing);
+      expect(find.textContaining('Used Iqra'), findsNothing);
       expect(find.textContaining('Saved'), findsOneWidget);
       await _dismissBar(tester);
     }
@@ -338,7 +338,7 @@ void main() {
   testWidgets('it explains Import until a word is collected, whatever else there is', (
     tester,
   ) async {
-    const way = 'Used Mufradat before? Tap Import and pick';
+    const way = 'Used Iqra before? Tap Import and pick';
     for (final (what, rest) in [
       ('a note', '"words":{},"rootNotes":{"أمن":"safety"}'),
       ('a word this version does not know', '"words":{"لا|ءءء":{}}'),
@@ -377,7 +377,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('Used Mufradat before?'), findsNothing, reason: 'said already');
+        expect(find.textContaining('Used Iqra before?'), findsNothing, reason: 'said already');
         if (import) {
           await _tap(tester, 'Import');
           await _tap(tester, 'Import');
@@ -590,7 +590,7 @@ void main() {
     final store = await _store(tester);
     await _pump(tester, store, pick: () async => throw const FormatException('no'));
     await _tap(tester, 'Import');
-    expect(find.text('This file is not a Mufradat backup.'), findsOneWidget);
+    expect(find.text('This file is not an Iqra backup.'), findsOneWidget);
     await _tap(tester, 'OK');
     expect(store.collectedCount, 1);
   });
@@ -603,7 +603,7 @@ void main() {
     await _tap(tester, 'Import');
     await _tap(tester, 'Replace everything instead');
     await _tap(tester, 'Replace');
-    expect(find.text('This file is not a Mufradat backup.'), findsOneWidget);
+    expect(find.text('This file is not an Iqra backup.'), findsOneWidget);
     await _tap(tester, 'OK');
     expect(store.entries.single.lemma, before);
   });

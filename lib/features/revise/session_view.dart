@@ -241,7 +241,7 @@ class _SessionBar extends StatelessWidget {
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: session.progress,
-              child: ColoredBox(color: c.t1),
+              child: ColoredBox(color: c.gold),
             ),
           ),
           Padding(

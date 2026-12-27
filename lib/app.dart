@@ -73,7 +73,7 @@ class _MufradatAppState extends State<MufradatApp> {
     child: AppNavScope(
       nav: _shell,
       child: MaterialApp(
-        title: 'Mufradat',
+        title: 'Iqra',
         debugShowCheckedModeBanner: false,
         navigatorKey: _shell.rootNavigatorKey,
         theme: AppThemes.light,

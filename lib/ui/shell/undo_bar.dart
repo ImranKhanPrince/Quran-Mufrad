@@ -433,6 +433,7 @@ class _Bar extends StatelessWidget {
               Tappable.builder(
                 onTap: onAction,
                 radius: 4,
+                focusColor: c.onAccent,
                 builder: (context, _) => Underlined(
                   color: c.onAccent,
                   child: Text(content.action, style: style.weight(600)),

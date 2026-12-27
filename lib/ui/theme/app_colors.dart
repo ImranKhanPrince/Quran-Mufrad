@@ -4,6 +4,10 @@ import '../../core/core.dart' show Flag;
 
 /// Every colour of the app (design spec, section 2).
 ///
+/// The brand colours are those of the logo (docs/design/logo-source.png): the
+/// deep green of its tile, its gold and its cream. The green is for controls
+/// and gold for thin lines and rings; neither is ever a word mark.
+///
 /// ```dart
 /// final c = AppColors.of(context);
 /// ColoredBox(color: c.sunken)
@@ -25,6 +29,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.mark,
     required this.accent,
     required this.onAccent,
+    required this.gold,
     required this.root,
     required this.family,
     required this.meaning,
@@ -50,8 +55,9 @@ class AppColors extends ThemeExtension<AppColors> {
     t2: Color(0xFF544E43),
     t3: Color(0xFF6B6558),
     mark: Color(0xFF7A7365),
-    accent: Color(0xFF1F1B15),
-    onAccent: Color(0xFFFAF7F0),
+    accent: Color(0xFF0C3B26),
+    onAccent: Color(0xFFF8E8C3),
+    gold: Color(0xFF92741F),
     root: Color(0xFFBF5B0B),
     family: Color(0xFF5D58C9),
     meaning: Color(0xFF0E8468),
@@ -66,19 +72,20 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const AppColors dark = AppColors._(
     brightness: Brightness.dark,
-    bg: Color(0xFF15130F),
-    surface: Color(0xFF1D1A15),
-    sunken: Color(0xFF29251E),
-    sunken2: Color(0xFF383227),
-    divider: Color(0xFF2D2922),
-    border: Color(0xFF4A4438),
-    outline: Color(0xFF7E776A),
+    bg: Color(0xFF0B1912),
+    surface: Color(0xFF112119),
+    sunken: Color(0xFF1B2D23),
+    sunken2: Color(0xFF283D31),
+    divider: Color(0xFF1E3027),
+    border: Color(0xFF3A5246),
+    outline: Color(0xFF718A7B),
     t1: Color(0xFFF0EADD),
     t2: Color(0xFFBDB5A5),
     t3: Color(0xFF9F9788),
     mark: Color(0xFF969080),
-    accent: Color(0xFFF0EADD),
-    onAccent: Color(0xFF15130F),
+    accent: Color(0xFFF8E8C3),
+    onAccent: Color(0xFF0A2A1B),
+    gold: Color(0xFFEBC97C),
     root: Color(0xFFE59A5B),
     family: Color(0xFFA7A3F2),
     meaning: Color(0xFF4CC2A0),
@@ -87,7 +94,7 @@ class AppColors extends ThemeExtension<AppColors> {
     meaningText: Color(0xFF62CDAE),
     rootTint: Color(0xFF3A2919),
     familyTint: Color(0xFF2B2948),
-    meaningTint: Color(0xFF17372E),
+    meaningTint: Color(0xFF12443C),
     danger: Color(0xFFE5786B),
   );
 
@@ -130,11 +137,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Not-yet dashes and the remembered line only.
   final Color mark;
 
-  /// Primary button, selected chip, switch on, progress.
+  /// Primary button, selected chip, switch on, undo bar: the logo's green in
+  /// the light theme, its cream in the dark one.
   final Color accent;
 
   /// Text on [accent].
   final Color onAccent;
+
+  /// The mark of the chosen tab, the progress line and the focus ring. Lines
+  /// and rings only: never text, never a fill behind text, never a word mark.
+  final Color gold;
 
   /// Bars of the three flags. Never use these for words.
   final Color root;

@@ -14,14 +14,14 @@ Map<String, dynamic> decodeDocument(String text) {
   try {
     decoded = jsonDecode(text);
   } on FormatException {
-    throw const FormatException('This file is not a Mufradat backup.');
+    throw const FormatException('This file is not an Iqra backup.');
   }
   if (decoded is Map<String, dynamic> &&
       decoded['app'] == 'mufradat' &&
       decoded['words'] is Map<String, dynamic>?) {
     return decoded;
   }
-  throw const FormatException('This file is not a Mufradat backup.');
+  throw const FormatException('This file is not an Iqra backup.');
 }
 
 /// When [document] was saved, in milliseconds; 0 if it does not say. Every

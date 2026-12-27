@@ -178,7 +178,7 @@ class _Toggle extends StatelessWidget {
                     softWrap: false,
                     style: AppType.action.on(on || state.active ? c.t1 : c.t3),
                   ),
-                  Container(height: 2, color: on ? c.t1 : null),
+                  Container(height: 2, color: on ? c.gold : null),
                 ],
               ),
             ),

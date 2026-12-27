@@ -399,7 +399,7 @@ void main() {
   }
 
   testWidgets('with no words, a line leads to Import in Settings', (tester) async {
-    final line = find.bySemanticsLabel('Used Mufradat before? Import your words in Settings.');
+    final line = find.bySemanticsLabel('Used Iqra before? Import your words in Settings.');
     final env = await ShotEnv.load(tester, empty: true);
     final nav = RecordingAppNav(tab: AppTab.revise);
     await pumpShot(
@@ -415,7 +415,7 @@ void main() {
       expect(link.top, greaterThan(tester.getRect(find.text('Open the reader')).bottom));
       expect(tester.getSemantics(line).rect.height, greaterThanOrEqualTo(44));
     }
-    await tester.tap(find.text('Used Mufradat before? ')); // the whole line is the link
+    await tester.tap(find.text('Used Iqra before? ')); // the whole line is the link
     expect(nav.calls, ['go settings']);
 
     final lemma = env.repo.lemmas.first;

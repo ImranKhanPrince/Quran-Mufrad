@@ -410,7 +410,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
 class _BringBack extends StatelessWidget {
   const _BringBack();
 
-  static const String _question = 'Used Mufradat before?';
+  static const String _question = 'Used Iqra before?';
   static const String _answer = 'Import your words in Settings.';
 
   @override

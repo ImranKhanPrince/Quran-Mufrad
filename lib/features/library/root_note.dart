@@ -143,7 +143,7 @@ class _RootMeaningNoteState extends State<RootMeaningNote> with WidgetsBindingOb
         // Always present: adding it later would put a new parent above the
         // TextField and give it a new state with no connection to the keyboard.
         foregroundDecoration: BoxDecoration(
-          border: Border.all(color: keyboardUser ? c.t1 : const Color(0x00000000), width: 2),
+          border: Border.all(color: keyboardUser ? c.gold : const Color(0x00000000), width: 2),
           borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: Semantics(

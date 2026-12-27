@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/design/app-icon.png" width="128" alt="The Mufradat logo"></p>
+<p align="center"><img src="docs/design/app-icon.png" width="128" alt="The Iqra logo"></p>
 
-# Mufradat
+# اقرأ · Iqra
 
 A Quran reader for studying vocabulary word by word: tap a word in an ayah to
 see its root, verb family and meaning, collect it, and revise the collected

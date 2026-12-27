@@ -15,7 +15,7 @@ Future<bool> exportBackup(UserStore store, {Rect? shareOrigin}) async {
   final result = await SharePlus.instance.share(ShareParams(
     files: [XFile.fromData(bytes, mimeType: 'application/json', name: name)],
     fileNameOverrides: [name],
-    subject: 'Mufradat backup',
+    subject: 'Iqra backup',
     sharePositionOrigin: shareOrigin,
   ));
   return result.status != ShareResultStatus.dismissed;
@@ -34,15 +34,15 @@ class PickedBackup {
 
 /// Step one of an import: lets the user pick a file and checks it. Nothing
 /// is written. Returns null if the user cancelled. Throws [FormatException]
-/// with a readable message if the file is not a Mufradat backup.
+/// with a readable message if the file is not an Iqra backup.
 Future<PickedBackup?> pickBackup() async {
-  final picked = await FilePicker.pickFiles(dialogTitle: 'Choose a Mufradat backup');
+  final picked = await FilePicker.pickFiles(dialogTitle: 'Choose an Iqra backup');
   if (picked.isEmpty) return null;
   final String text;
   try {
     text = utf8.decode(await picked.first.xFile.readAsBytes());
   } on FormatException {
-    throw const FormatException('This file is not a Mufradat backup.');
+    throw const FormatException('This file is not an Iqra backup.');
   }
   return PickedBackup(text, UserStore.inspectBackup(text));
 }

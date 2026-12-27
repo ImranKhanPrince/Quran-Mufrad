@@ -6,7 +6,7 @@ import '../../ui/widgets/widgets.dart';
 import 'settings_screen.dart';
 
 Future<void> _notABackup(BuildContext context) =>
-    showAppDialog(context, title: 'This file is not a Mufradat backup.', confirm: 'OK');
+    showAppDialog(context, title: 'This file is not an Iqra backup.', confirm: 'OK');
 
 /// Import in two steps (design spec, section 10): the file is chosen and
 /// checked, and nothing is written until the user has said how.
