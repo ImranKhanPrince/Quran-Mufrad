@@ -309,6 +309,64 @@ String segmentLabel(Word word, int index) {
   return kindLabel(tags);
 }
 
+/// The short English meaning of the particles written joined to a word, by tag
+/// and letters without vowels. A pair that is not here has none: no short
+/// English word is certain for it (the hamza of a question, the address suffix,
+/// the lām of distance, ha of attention, preventive mā, supplemental particles,
+/// the nūn of emphasis). The one ما tagged as a negative (38:70) is preventive mā.
+const _particleMeanings = <String, Map<String, String>>{
+  'P|P|PREF': {'ب': 'with, by, in', 'ل': 'for, to', 'ك': 'like, as', 'و': 'by', 'ت': 'by'},
+  'P|P|SUFF': {'ل': 'for, to'},
+  'P|CONJ|PREF': {'و': 'and', 'ف': 'and, then'},
+  'P|REM|PREF': {'و': 'and', 'ف': 'then, so'},
+  'P|CIRC|PREF': {'و': 'while'},
+  'P|COM|PREF': {'و': 'with'},
+  'P|RSLT|PREF': {'ف': 'then'},
+  // Also before a past tense or a command, where "so that" would be wrong.
+  'P|CAUS|PREF': {'ف': 'so'},
+  'P|PRP|PREF': {'ل': 'so that, to'},
+  'P|IMPV|PREF': {'ل': 'let'},
+  'P|EMPH|PREF': {'ل': 'surely'},
+  'P|FUT|PREF': {'س': 'will'},
+  'P|EQ|PREF': {'أ': 'whether', 'ء': 'whether'},
+  'P|DET|PREF': {'ٱل': 'the', 'ال': 'the', 'ل': 'the'},
+  'P|VOC|PREF': {'ي': 'O'},
+  'P|VOC|SUFF': {'م': 'O'},
+  'P|NEG': {'لا': 'not', 'لم': 'not', 'لن': 'will not'},
+  'P|PRO': {'لا': 'do not'},
+  'P|COND': {'لو': 'if'},
+};
+
+/// Where the لا of أَلَّا only adds stress and "not" would turn the sense
+/// round: 7:12 "what kept you from prostrating" and 20:93 "from following me",
+/// as packed [WordLoc]s.
+const _stressingLa = {7012004, 20093001};
+
+/// The meaning of piece [index] of [word] where it is an attached particle,
+/// e.g. "with, by, in"; empty otherwise, and where the meaning is not certain.
+///
+/// Empty for the main piece too: its meaning is the answer the user may still
+/// be guessing.
+String segmentMeaning(Word word, int index) {
+  if (index == word.mainSegment) return '';
+  final seg = word.segments[index];
+  final tags = seg.tags;
+  final letters = stripMarks(seg.form);
+  final meaning = _particleMeanings[tags.toString()]?[letters] ?? '';
+  if (meaning.isEmpty) return '';
+  if (tags.has('NEG') && _stressingLa.contains(word.loc.packed)) return '';
+  final next = index + 1 < word.segments.length ? word.segments[index + 1].tags : null;
+  if (next != null) {
+    final command = next.pos == 'V' && next.has('IMPV');
+    // وَلَوْ and وَإِن are "even if", not "while if"; and a command cannot say
+    // what was going on meanwhile (4:46).
+    if (tags.has('CIRC') && (command || next.has('COND'))) return '';
+    // "With" goes with a noun only (3:142 has a verb).
+    if (tags.has('COM') && next.pos == 'V') return '';
+  }
+  return meaning;
+}
+
 /// Whether the word is definite, in the user's "type" terms.
 GrammarFact _typeFact(Word word) {
   final tags = word.tags;

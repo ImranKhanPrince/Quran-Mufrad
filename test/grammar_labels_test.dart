@@ -361,4 +361,93 @@ void main() {
       expect(kindOf(place, 'ما'), 'supplemental particle', reason: place);
     }
   });
+
+  /// The meaning of every piece of the word at [place].
+  List<String> meanings(String place) {
+    final w = places(place).single;
+    return [for (var i = 0; i < w.segments.length; i++) segmentMeaning(w, i)];
+  }
+
+  test('an attached particle says what it means', () {
+    for (final (place, expected) in [
+      ('1:1:1', ['with, by, in', '']), // بِسْمِ
+      ('1:2:2', ['for, to', '']), // لِلَّهِ
+      ('2:17:2', ['like, as', '']), // كَمَثَلِ
+      ('36:2:1', ['by', 'the', '']), // وَٱلْقُرْءَانِ, an oath
+      ('12:73:2', ['by', '']), // تَٱللَّهِ
+      ('1:5:3', ['and', '']), // وَإِيَّاكَ
+      ('2:22:12', ['and, then', '']), // فَأَخْرَجَ
+      ('2:10:4', ['then, so', '', '']), // فَزَادَهُمُ
+      ('2:8:9', ['while', '']), // وَمَا
+      ('10:71:22', ['with', '', '']), // وَشُرَكَآءَكُمْ
+      ('2:23:9', ['then', '', '']), // فَأْتُوا۟
+      ('2:35:16', ['so', '', '']), // فَتَكُونَا
+      ('2:20:17', ['surely', '']), // لَذَهَبَ
+      ('2:76:18', ['so that, to', '', '', '']), // لِيُحَآجُّوكُم
+      ('2:185:17', ['then', 'let', '', '']), // فَلْيَصُمْهُ
+      ('2:142:1', ['will', '']), // سَيَقُولُ
+      ('2:21:1', ['O', '', '']), // يَـٰٓأَيُّهَا
+      ('3:26:2', ['', 'O']), // ٱللَّهُمَّ
+      ('2:6:6', ['whether', '', '', '']), // ءَأَنذَرْتَهُمْ
+      ('2:4:10', ['and', 'with, by, in', 'the', '']), // وَبِٱلْـَٔاخِرَةِ
+      ('2:2:7', ['for, to', 'the', '']), // لِّلْمُتَّقِينَ
+      ('2:150:15', ['so that, to', '', 'not']), // لِئَلَّا
+      ('2:229:19', ['', 'not']), // أَلَّا
+      ('6:151:8', ['', 'do not']), // أَلَّا
+      ('18:48:13', ['', 'will not']), // أَلَّن
+      ('72:16:1', ['and', '', 'if']), // وَأَلَّوِ
+    ]) {
+      expect(meanings(place), expected, reason: place);
+    }
+  });
+
+  test('a piece with no certain meaning has none', () {
+    for (final (place, expected) in [
+      ('2:2:1', ['', '', '']), // ذَٰلِكَ: distance lām, address suffix
+      ('2:44:9', ['', '', '']), // أَفَلَا: hamza, supplemental fā, لَا itself
+      ('2:11:9', ['', '']), // إِنَّمَا: preventive mā
+      ('38:70:5', ['', '']), // أَنَّمَآ: the corpus says "not", it is preventive mā
+      ('7:12:4', ['', '']), // أَلَّا تَسْجُدَ: the لا only adds stress
+      ('20:93:1', ['', '']), // أَلَّا تَتَّبِعَنِ
+      ('2:221:11', ['', '']), // وَلَوْ: "even if", not "while if"
+      ('4:46:11', ['', '']), // وَٱسْمَعْ: no "while" before a command
+      ('3:142:12', ['', '']), // وَيَعْلَمَ: no "with" before a verb
+      ('28:82:7', ['', '']), // وَيْكَأَنَّ
+      ('4:78:1', ['', '']), // أَيْنَمَا
+    ]) {
+      expect(meanings(place), expected, reason: place);
+    }
+    // The nūn of emphasis and hā of attention, wherever they stand.
+    for (final w in words) {
+      for (final (i, s) in w.segments.indexed) {
+        if (s.tags.has('ATT') || (s.tags.has('EMPH') && s.tags.isSuffix)) {
+          expect(segmentMeaning(w, i), '', reason: at(w));
+        }
+      }
+    }
+  });
+
+  test('the main piece has no meaning of its own, and the others are particles', () {
+    var withMeaning = 0;
+    for (final w in words) {
+      // Its meaning is the answer the user may be guessing.
+      expect(segmentMeaning(w, w.mainSegment), '', reason: at(w));
+      for (final (i, s) in w.segments.indexed) {
+        final meaning = segmentMeaning(w, i);
+        if (meaning.isEmpty) continue;
+        withMeaning++;
+        expect(s.tags.pos, 'P', reason: at(w));
+        expect(meaning.split(', ').length, lessThanOrEqualTo(3));
+        expect(meaning == 'O' || meaning == meaning.toLowerCase(), isTrue, reason: meaning);
+      }
+      // Every attached article, preposition and conjunction says something.
+      for (final (i, s) in w.segments.indexed) {
+        if (i == w.mainSegment) continue;
+        if (const {'P|DET|PREF', 'P|P|PREF', 'P|CONJ|PREF'}.contains('${s.tags}')) {
+          expect(segmentMeaning(w, i), isNotEmpty, reason: at(w));
+        }
+      }
+    }
+    expect(withMeaning, greaterThan(20000));
+  });
 }

@@ -169,7 +169,8 @@ enum BreakdownLayout {
       : stacked;
 }
 
-/// The pieces of the word, right to left, each with what it is.
+/// The pieces of the word, right to left, each with what it is, and for an
+/// attached particle what it means.
 class Breakdown extends StatelessWidget {
   const Breakdown(this.word, {super.key});
 
@@ -191,7 +192,10 @@ class Breakdown extends StatelessWidget {
       for (var i = 0; i < word.segments.length; i++)
         (
           arabic: script.spell(word.segments[i].form),
-          label: segmentLabel(word, i).split(' · '),
+          label: [
+            ...segmentLabel(word, i).split(' · '),
+            if (segmentMeaning(word, i) case final meaning when meaning.isNotEmpty) '($meaning)',
+          ],
         ),
     ];
     final plus = AppType.body.weight(400).copyWith(fontSize: 16, height: 1).on(c.t3);
@@ -201,8 +205,8 @@ class Breakdown extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         double labelWidth(List<String> lines) => [
-          textWidth(context, lines.first, _PieceLabel.first),
-          if (lines.length > 1) textWidth(context, lines[1], _PieceLabel.second),
+          for (final (i, line) in lines.indexed)
+            textWidth(context, line, i == 0 ? _PieceLabel.first : _PieceLabel.second),
         ].reduce(math.max).clamp(0, maxLabel);
 
         var needed = 0.0;
@@ -282,7 +286,8 @@ class Breakdown extends StatelessWidget {
   }
 }
 
-/// What a piece is: "verb", and under it "imperfect".
+/// What a piece is: "verb", and under it "imperfect"; or "preposition", and
+/// under it "(with, by, in)".
 class _PieceLabel extends StatelessWidget {
   const _PieceLabel(this.lines, {required this.maxWidth});
 
@@ -297,13 +302,17 @@ class _PieceLabel extends StatelessWidget {
     final c = AppColors.of(context);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(lines.first, textAlign: TextAlign.right, style: first.on(c.t2)),
-          if (lines.length > 1) Text(lines[1], textAlign: TextAlign.right, style: second.on(c.t3)),
-        ],
+      // Read out as one: what the piece is, and what it means.
+      child: MergeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(lines.first, textAlign: TextAlign.right, style: first.on(c.t2)),
+            for (final line in lines.skip(1))
+              Text(line, textAlign: TextAlign.right, style: second.on(c.t3)),
+          ],
+        ),
       ),
     );
   }

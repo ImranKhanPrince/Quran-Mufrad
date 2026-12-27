@@ -441,6 +441,84 @@ void main() {
       expect(find.textContaining('Family IV'), findsNothing);
     });
 
+    /// The English of the Breakdown, piece by piece from the right.
+    List<String> breakdownOf(WidgetTester tester) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(Breakdown), matching: find.byType(Text)),
+      ))
+        if (RegExp('^[A-Za-z0-9(]').hasMatch(text.data!)) text.data!,
+    ];
+
+    testWidgets('the breakdown says what a particle means, but not the word', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final (:words, nav: _, :env) = await pump(tester);
+      /// Whether the word's own meaning stands in the Breakdown.
+      Finder ownMeaning() => find.descendant(
+        of: find.byType(Breakdown),
+        matching: find.textContaining(
+          RegExp('\\b${RegExp.escape(words.lemma!.gloss)}\\b', caseSensitive: false),
+        ),
+      );
+
+      for (final (loc, expected) in [
+        (const WordLoc(1, 1, 1), ['Breakdown', 'preposition', '(with, by, in)', 'noun']), // بِسْمِ
+        (
+          const WordLoc(2, 4, 10), // وَبِٱلْـَٔاخِرَةِ
+          [
+            'Breakdown', 'resumption particle', '(and)', 'preposition', '(with, by, in)', //
+            'definite article', '(the)', 'noun',
+          ],
+        ),
+        // فِيهِ: فِي is the word itself, so it says nothing here.
+        (const WordLoc(2, 2, 5), ['Breakdown', 'preposition', 'pronoun', '3rd masc. sing.']),
+      ]) {
+        await tester.runAsync(() async => words.open(await env.repo.wordAt(loc)));
+        await settle(tester);
+        expect(words.isHidden(Flag.meaning), isTrue, reason: '"Guess first" is on');
+        expect(breakdownOf(tester), expected, reason: '$loc');
+        expect(ownMeaning(), findsNothing, reason: '$loc');
+      }
+      // Heard with what the piece is.
+      await tester.runAsync(
+        () async => words.open(await env.repo.wordAt(const WordLoc(1, 1, 1))),
+      );
+      await settle(tester);
+      expect(find.bySemanticsLabel('preposition\n(with, by, in)'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('the meanings fit at 360 with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final (:words, nav: _, :env) = await pump(tester, size: ShotSize.phone);
+      tester.view.physicalSize = const Size(360, 1500) * tester.view.devicePixelRatio;
+      for (final loc in const [
+        WordLoc(1, 1, 1), // بِسْمِ
+        WordLoc(2, 4, 10), // وَبِٱلْـَٔاخِرَةِ
+        WordLoc(30, 44, 8), // فَلِأَنفُسِهِمْ
+        WordLoc(2, 44, 9), // أَفَلَا
+        WordLoc(29, 10, 21), // لَيَقُولُنَّ
+        WordLoc(2, 142, 1), // سَيَقُولُ
+        WordLoc(14, 41, 5), // وَلِلْمُؤْمِنِينَ
+        WordLoc(2, 21, 1), // يَـٰٓأَيُّهَا
+        WordLoc(2, 35, 16), // فَتَكُونَا
+      ]) {
+        await tester.runAsync(() async => words.open(await env.repo.wordAt(loc)));
+        await settle(tester);
+        expect(tester.takeException(), isNull, reason: '$loc');
+        final panel = tester.getRect(find.byType(Breakdown));
+        for (final text in find
+            .descendant(of: find.byType(Breakdown), matching: find.byType(RichText))
+            .evaluate()) {
+          final paragraph = text.renderObject! as RenderParagraph;
+          final box = paragraph.localToGlobal(Offset.zero) & paragraph.size;
+          expect(box.left, greaterThanOrEqualTo(panel.left), reason: '$loc');
+          expect(box.right, lessThanOrEqualTo(panel.right), reason: '$loc');
+          expect(paragraph.didExceedMaxLines, isFalse, reason: '$loc');
+        }
+      }
+    });
+
     testWidgets('a long family name is shown whole at 360', (tester) async {
       final (:words, nav: _, :env) = await pump(tester, loc: amana);
       tester.view.physicalSize = const Size(360, 780) * tester.view.devicePixelRatio;
