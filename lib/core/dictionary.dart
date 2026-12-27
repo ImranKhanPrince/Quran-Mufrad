@@ -114,8 +114,13 @@ enum _Rank {
   meaningRare,
   meaningStart;
 
-  /// How much less likely a [word] is without the hamzas it should have.
+  /// How much less likely a root is without the hamzas it should have.
   static const double looseShare = 0.05;
+
+  /// The same for a [word]: one that is written with just the letters typed goes
+  /// before one that is so only without its hamza, unless that is some hundred
+  /// times as likely. بدعا is بِدْعًا before it is بِدُعاء.
+  static const double looseWordShare = 0.002;
 
   /// How much more likely than one of the places of a root another word must be
   /// to go before the root whose letters were typed.
@@ -204,23 +209,37 @@ class _Hits {
   }
 
   /// [lemma] matched. A root found through several words counts them all.
-  void addLemma(Lemma lemma, _Rank rank, num places, [String english = '']) {
+  ///
+  /// With [isWritten] it is the one that is named for its root, before those
+  /// that are only likely to be: it is known to be written as typed. That
+  /// changes nothing in the order of the results.
+  void addLemma(
+    Lemma lemma,
+    _Rank rank,
+    num places, {
+    String english = '',
+    bool isWritten = false,
+  }) {
     final weight = places.toDouble();
+    final named = isWritten ? weight + _written : weight;
     final hits = lemma.hasRoot ? roots : words;
     final id = lemma.hasRoot ? lemma.rootId : lemma.id;
     final hit = hits[id];
     if (hit == null || rank.index < hit.rank.index) {
-      hits[id] = _Hit(rank, weight, lemma, english);
+      hits[id] = _Hit(rank, weight, lemma, english)..best = named;
     } else if (rank == hit.rank && hit.lemma != null) {
       hit.weight += weight;
-      if (weight > hit.best) {
+      if (named > hit.best) {
         hit
-          ..best = weight
+          ..best = named
           ..lemma = lemma
           ..english = english;
       }
     }
   }
+
+  /// More than any estimate, less than a counted spelling typed with its signs.
+  static const double _written = 1e6;
 }
 
 /// Every root of the Quran, ordered and searchable. Build one per
@@ -284,7 +303,14 @@ class RootDictionary {
   /// it when the dictionary is first shown; a second call does nothing.
   Future<void> loadSearch() async {
     if (_full != null) return;
-    _full = await repo.loadSearchIndex();
+    // The first places, by which a row names the word that was typed, are read
+    // at the same time. A search does without them.
+    final places = repo.warmUp().onError(
+          (Object e, _) => debugPrint('Mufradat: the first places could not be read: $e'),
+        );
+    final index = await repo.loadSearchIndex();
+    await places;
+    _full = index;
     _searchReady.value = true;
   }
 
@@ -442,13 +468,27 @@ class RootDictionary {
     return hits;
   }
 
+  /// Whether [written] is known to be [lemma]: by its first place, the first of
+  /// one of its tenses, or the table of [SearchRules.isWrittenSo].
+  bool _isWritten(Lemma lemma, String written) => SearchRules.isWrittenSo(
+        lemma,
+        written,
+        [null, if (lemma.isVerb) ...const ['PERF', 'IMPF', 'IMPV']]
+            .map((tense) => repo.firstWordIfReady(lemma, tense: tense)?.text),
+      );
+
   /// Roots and words spelled [typed], which is folded; [written] is not.
   _Hits _exactArabic(String typed, String written) {
     final hits = _Hits();
     _eachForm(
       ' $typed ',
       loose: false,
-      (l, _) => hits.addLemma(l, _Rank.word, SearchRules.likelihood(l, written)),
+      (l, _) => hits.addLemma(
+        l,
+        _Rank.word,
+        SearchRules.likelihood(l, written),
+        isWritten: _isWritten(l, written),
+      ),
     );
     // What can only be a word shows that word, and not its root alone.
     final isWord = SearchRules.isWord(written);
@@ -468,7 +508,7 @@ class RootDictionary {
     final text = withoutHamza(typed);
     final rank = typed.contains('ء') ? _Rank.wordLoose : _Rank.word;
     // Who writes the vowels writes the hamza as well.
-    final share = SearchRules.isWord(written) ? _Rank.looseShare / 100 : _Rank.looseShare;
+    final share = SearchRules.isWord(written) ? _Rank.looseShare / 100 : _Rank.looseWordShare;
     for (final r in repo.roots) {
       if (_looseRoots[r.id] == text && !SearchRules.isWord(written)) hits.addLooseRoot(r);
     }
@@ -554,7 +594,7 @@ class RootDictionary {
       if (index.names.contains(english)) {
         english = '${english[0].toUpperCase()}${english.substring(1)}';
       }
-      hits.addLemma(l, rank, plain ? places * _Rank.plainShare : places, english);
+      hits.addLemma(l, rank, plain ? places * _Rank.plainShare : places, english: english);
     }
   }
 }

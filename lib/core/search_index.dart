@@ -342,6 +342,7 @@ abstract final class SearchRules {
   /// as many as possible find their own word first. With [loose] hamza and alif
   /// are one letter, as in [withoutHamza].
   static double likelihood(Lemma lemma, String typed, {bool loose = false}) {
+    if (_writtenSo[typed.trim()] == lemma.key) return _certain;
     final letters = _letters(typed, loose: loose);
     final marked = _mark.hasMatch(typed);
     // What is not found is an irregular form: a broken plural, most often.
@@ -386,6 +387,75 @@ abstract final class SearchRules {
     }
     return marked && _isAgainst(lemma, letters) ? likely * 0.01 : likely;
   }
+
+  /// Spellings that stand for one word, whatever [likelihood] would estimate,
+  /// with the [Lemma.key] of that word: of the words the mushaf writes with these
+  /// letters it has the most places. Only for what no rule gets right, and only
+  /// typed exactly so.
+  static const _writtenSo = <String, String>{
+    // "Those of", the plural of ذُو, 12 places with وَأُولِى; أَوْلَى "nearer" 11.
+    'أولى': 'ذُو|',
+    // The mushaf writes this hamza on a waw and leaves the long a unwritten.
+    'جزؤا': 'جَزاء|جزي',
+    // عَمَّ "about what", once; the paternal uncle is never written so.
+    'عم': 'عَن|',
+    // صَفًّا, with the alif of its tanween; the hill has its article.
+    'صفا': 'صَفّ|صفف',
+    // غِلًّا; the verb of this root is only تَغْلُوا۟.
+    'غلا': 'غِلّ|غلل',
+    // ما and the لِ of the next word, written as one (18:49, 25:7).
+    'مَالِ': 'ما|',
+  };
+
+  /// More than any estimate of [likelihood].
+  static const double _certain = 1e9;
+
+  /// Spellings with their signs, pause signs left out, that the data files under
+  /// another word of the root than the estimate names. Each with the [Lemma.key]
+  /// it is filed under; the places stand after it. This changes which word a row
+  /// names and nothing in the order.
+  static const _namedSo = <String, String>{
+    'يُورَثُ': 'وَرِثَ|ورث', // 4:12
+    'لَـَٔاتِيَنَّهُم': 'أَتَى|أتي', // 7:17
+    'وَلِـِّۧىَ': 'وَلِيّ|ولي', // 7:196
+    'يُرْضُوهُ': 'يُرْضُ|رضو', // 9:62
+    'أَحَقٌّ': 'حَقّ|حقق', // 10:53
+    'سُوَرٍۢ': 'سُورَة|سور', // 11:13
+    'ءَاتِيهِمْ': 'آتِي|أتي', // 11:76
+    'بِعِبَادَةِ': 'عِبادَت|عبد', // 18:110
+    'ءَاتِى': 'آتِي|أتي', // 19:93
+    'ءَاتِيهِ': 'آتِي|أتي', // 19:95
+    'ءَاتِيكُم': 'أَتَى|أتي', // 20:10, 27:7 …
+    'ءَاتِيكَ': 'أَتَى|أتي', // 27:39, 27:40
+    'تَمَنَّوْا۟': 'تَمَنَّى|مني', // 28:82
+    'ظِلَـٰلٍ': 'ظِلّ|ظلل', // 36:56
+    'يُعْرَضُ': 'عَرَضَ|عرض', // 46:20, 46:34
+    'تَمَنَّىٰ': 'تَمَنَّى|مني', // 53:24
+    'تَدَٰرَكَهُۥ': 'ادّارَكَ|درك', // 68:49
+    'يُدْخَلَ': 'أُدْخِلَ|دخل', // 70:38
+    'ظِلَـٰلٍۢ': 'ظِلّ|ظلل', // 77:41
+  };
+
+  static final _pause = RegExp('[\\s\u06D6-\u06DC]');
+  static final _sign = RegExp('[\u064B-\u0652]');
+
+  /// Whether Arabic [typed], with vowel signs, is letter for letter a word of the
+  /// Quran that is known to be [lemma]: by [_namedSo], or else by [words], some
+  /// words of the Quran that are [lemma].
+  static bool isWrittenSo(Lemma lemma, String typed, Iterable<String?> words) {
+    if (!_sign.hasMatch(typed)) return false;
+    final written = typed.replaceAll(_pause, '');
+    final named = _namedSo[written];
+    return named != null
+        ? named == lemma.key
+        : words.any((word) => word?.replaceAll(_pause, '') == written);
+  }
+
+  @visibleForTesting
+  static Map<String, String> get spellingsNamedSo => _namedSo;
+
+  @visibleForTesting
+  static Map<String, String> get spellingsWrittenSo => _writtenSo;
 
   static final Expando<List<_Stem>> _stems = Expando();
   static final Expando<List<_Stem>> _looseStems = Expando();

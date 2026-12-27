@@ -180,8 +180,7 @@ void main() {
             for (final MapEntry(key: text, value: own) in typed.entries)
               if (!own.contains(idOf(first(text)))) text,
           ];
-      // ما with the لِ of the next word (18:49, 25:7) reads as "wealth".
-      expect(wrong(signed), ['مَالِ']);
+      expect(wrong(signed), isEmpty);
       // Without signs it is a root (نقص) or a more frequent word (هاد).
       expect(wrong(bare).length, lessThan(45), reason: '${wrong(bare)}');
     }, timeout: const Timeout(Duration(minutes: 2)));
@@ -722,6 +721,107 @@ void main() {
     await early.loadSearch();
     expect(ready, 1);
     expect(early.search('المتقين').first.root!.letters, 'وقي');
+  });
+
+  group('spellings that could be more than one word', () {
+    /// Every spelling of the mushaf without its signs, with the dictionary words
+    /// written so and the number of their places. Counts taken on the data.
+    late final Map<String, Map<Lemma, int>> placesWrittenSo;
+    setUpAll(() async {
+      final out = <String, Map<Lemma, int>>{};
+      for (final meta in repo.surahs) {
+        for (final ayah in (await repo.surah(meta.number)).ayahs) {
+          for (final word in ayah.words) {
+            final l = repo.lemmaOf(word);
+            if (l == null) continue;
+            final bare = stripMarks(word.text).replaceAll('ٱ', 'ا').replaceAll(' ', '');
+            final own = out.putIfAbsent(bare, () => {});
+            own[l] = (own[l] ?? 0) + 1;
+          }
+        }
+      }
+      placesWrittenSo = out;
+    });
+
+    void expectTheMostWrittenFirst(String query) {
+      final own = placesWrittenSo[query]!;
+      final most = own.keys.reduce((a, b) => own[b]! > own[a]! ? b : a);
+      expect(isOf(first(query), most), isTrue, reason: '$query is ${most.key}');
+    }
+
+    test('without signs the word with the most places written so is first', () {
+      // أولى "those of", not أَوَّل or أَوْلَى; عم "about what", not "uncle";
+      // صفا "in rows", not the hill; غلا "rancour", not a verb.
+      for (final query in ['أولى', 'جزؤا', 'عم', 'صفا', 'غلا']) {
+        expectTheMostWrittenFirst(query);
+      }
+      expect(first('أولى').via, lemma('ذُو|'));
+    });
+
+    test('as the letters stand before as they are with a hamza', () {
+      // انا is أَنَّا, بدعا is بِدْعًا, فان is فَانٍ, وانه is وَٱنْهَ.
+      for (final query in ['انا', 'بدعا', 'فان', 'وانه']) {
+        expectTheMostWrittenFirst(query);
+      }
+      // A hamza left out still finds the word, where the letters are no other.
+      expect(first('الي').via, lemma('إِلَى|'));
+      expect(first('اني').root, isNot(repo.rootByLetters('فني')));
+      // And a far more frequent word stays first.
+      expect(first('ان').via, lemma('إِنّ|'));
+      expect(first('ام').via, lemma('أَم|'));
+    });
+
+    test('the written spellings of the table are as the data has them', () {
+      // Take these again if dictionary words are merged.
+      for (final MapEntry(key: spelling, value: key) in SearchRules.spellingsWrittenSo.entries) {
+        if (placesWrittenSo.containsKey(spelling)) {
+          expectTheMostWrittenFirst(spelling);
+          final own = placesWrittenSo[spelling]!;
+          final most = own.keys.reduce((a, b) => own[b]! > own[a]! ? b : a);
+          expect(lemma(key), most, reason: spelling);
+        }
+      }
+    });
+
+    Future<Word> wordAt(String place) {
+      final [surah, ayah, word] = place.split(':').map(int.parse).toList();
+      return repo.wordAt(WordLoc(surah, ayah, word));
+    }
+
+    Future<void> expectNamedAt(List<String> places) async {
+      for (final place in places) {
+        final word = await wordAt(place);
+        expect(first(word.text).via, repo.lemmaOf(word), reason: '$place ${word.text}');
+      }
+    }
+
+    test('مَالِ with its signs is ما, written as one with the word after it', () async {
+      expect((await wordAt('18:49:10')).text, 'مَالِ');
+      await expectNamedAt(['18:49:10', '25:7:2']);
+      // Without the signs it is wealth, as before.
+      expect(first('مال').root, repo.rootByLetters('مول'));
+    });
+
+    test('a row names the word that was typed: the first place of one', () async {
+      await expectNamedAt([
+        '4:65:8', '4:94:19', '7:123:7', '9:114:8', '20:81:17', '37:152:1', '75:11:3', //
+      ]);
+    });
+
+    test('a row names the word that was typed: by the table', () async {
+      const places = [
+        '4:12:53', '7:17:2', '7:196:2', '9:62:9', '10:53:2', '11:13:7', '11:76:11', //
+        '18:110:22', '19:93:8', '19:95:2', '20:10:11', '27:39:6', '28:82:3', '36:56:4',
+        '46:20:2', '53:24:4', '68:49:3', '70:38:6', '77:41:4',
+      ];
+      await expectNamedAt(places);
+      // The table has these and no others, each with the word of its place.
+      final pause = RegExp('[\\s\u06D6-\u06DC]');
+      expect({
+        for (final place in places)
+          (await wordAt(place)).text.replaceAll(pause, ''): repo.lemmaOf(await wordAt(place))!.key,
+      }, SearchRules.spellingsNamedSo);
+    });
   });
 
   group('folding', () {
