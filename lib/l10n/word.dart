@@ -278,5 +278,5 @@ final class WordBn implements WordText {
   @override
   String get remove => 'বাদ দিন';
   @override
-  String get removed => 'শব্দটি বাদ দেওয়া হলো';
+  String get removed => 'সংগ্রহ থেকে বাদ দেওয়া হলো';
 }

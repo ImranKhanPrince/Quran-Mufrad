@@ -425,9 +425,10 @@ class _NoteLine extends StatelessWidget {
       bottom: _termSize * 0.2,
       child: ArabicText(term, size: _termSize, color: c.t2),
     );
-    return Semantics(
-      liveRegion: true,
-      child: MergeSemantics(
+    // One node that is told when it opens or changes.
+    return MergeSemantics(
+      child: Semantics(
+        liveRegion: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
           child: term.isEmpty
