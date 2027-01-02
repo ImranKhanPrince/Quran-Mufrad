@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../shell/app_scope.dart';
 import '../theme/theme.dart';
 import '../widgets/mark_painter.dart';
@@ -254,10 +255,11 @@ class _AyahLineViewState extends State<AyahLineView> with TickerProviderStateMix
     final word = cell.word;
     if (_line.metrics.isFlashcard) return word.translit;
     final mark = _marks[word.lemmaId]?.to;
-    final spoken = glossHidden || cell.gloss.isEmpty
-        ? word.translit
-        : '${word.translit}, ${cell.gloss}';
-    return mark == null ? '$spoken.' : '$spoken. ${describeMark(mark)}';
+    return l10n.reader.word(
+      word.translit,
+      gloss: glossHidden || cell.gloss.isEmpty ? null : cell.gloss,
+      mark: mark == null ? null : describeMark(mark),
+    );
   }
 
   bool _canCollect(WordCell cell) => _marks[cell.word.lemmaId]?.to.collected == false;
@@ -569,7 +571,7 @@ class _WordNode {
     required this.onCollect,
   });
 
-  static const CustomSemanticsAction _collect = CustomSemanticsAction(label: 'Collect');
+  static CustomSemanticsAction get _collect => CustomSemanticsAction(label: l10n.reader.collect);
 
   final Rect rect;
   final String label;

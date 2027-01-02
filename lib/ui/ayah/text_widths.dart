@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 
 import '../../core/core.dart' show ArabicFont, QuranText;
-import '../theme/theme.dart';
+import '../../l10n/l10n.dart' show AppLanguage;
 import '../widgets/balanced_text.dart';
 import 'ayah_metrics.dart';
 
@@ -9,11 +11,12 @@ import 'ayah_metrics.dart';
 /// all over the Quran, so most words of a new ayah are already here.
 ///
 /// Sizes are few (the steps of the size slider); only the last [_sizesKept]
-/// are remembered. Each font has widths of its own.
+/// are remembered. Each font has widths of its own, and the glosses of each
+/// language.
 const int _sizesKept = 4;
 
 final Map<(ArabicFont, double), Map<String, double>> _words = {};
-final Map<double, Map<String, GlossSize>> _glosses = {};
+final Map<(AppLanguage, double), Map<String, GlossSize>> _glosses = {};
 
 final TextPainter _arabic = TextPainter(
   textDirection: TextDirection.rtl,
@@ -46,30 +49,36 @@ class GlossSize {
   /// at a space.
   final String text;
 
-  /// At most [AyahMetrics.glossMaxWidth].
+  /// At most [AyahMetrics.glossMaxWidth], unless a single word of a Bangla gloss
+  /// is wider.
   final double width;
 
-  /// 1 or 2.
+  /// 1 to [AyahMetrics.glossMaxLines].
   final int lines;
 
-  /// The width to set the text in so that two lines come out about equally
+  /// The width to set the text in so that its lines come out about equally
   /// long. Worked out when first painted.
   double? _balanced;
 }
 
 /// The size of [gloss], which must be trimmed.
 GlossSize measureGloss(String gloss, AyahMetrics metrics) =>
-    _tableOf(_glosses, metrics.glossScale)[gloss] ??= _measureGloss(gloss, metrics);
+    _tableOf(_glosses, (metrics.language, metrics.glossScale))[gloss] ??= _measureGloss(
+      gloss,
+      metrics,
+    );
 
 GlossSize _measureGloss(String gloss, AyahMetrics metrics) {
-  final max = metrics.glossMaxWidth;
+  var max = metrics.glossMaxWidth;
   var text = gloss.replaceAll('-', '-\u2060');
   var painter = _glossPainter(text, metrics, null)..layout();
   if (painter.minIntrinsicWidth > max) {
     // One long word, such as "All-Encompassing": it has to break somewhere.
+    // A Bangla word, which cannot be broken at a hyphen, makes the gloss wider.
     painter.dispose();
     text = gloss;
     painter = _glossPainter(text, metrics, null)..layout();
+    if (!metrics.breaksGlossWords) max = math.max(max, painter.minIntrinsicWidth.ceilToDouble());
   }
   var size = GlossSize(text, painter.width, 1);
   if (painter.width > max) {
@@ -83,22 +92,20 @@ GlossSize _measureGloss(String gloss, AyahMetrics metrics) {
 TextPainter _glossPainter(String text, AyahMetrics metrics, Color? color) => TextPainter(
   text: TextSpan(
     text: text,
-    style: AppType.gloss.copyWith(color: color),
+    style: metrics.glossStyle.copyWith(color: color),
   ),
   textAlign: TextAlign.center,
   textDirection: TextDirection.ltr,
   textScaler: TextScaler.linear(metrics.glossScale),
-  maxLines: 2,
+  maxLines: metrics.glossMaxLines,
   ellipsis: '…',
 );
 
-/// [gloss], laid out centred in one or two balanced lines, ready to paint.
+/// [gloss], laid out centred in balanced lines, ready to paint.
 TextPainter layoutGloss(String gloss, AyahMetrics metrics, Color color) {
   final size = measureGloss(gloss, metrics);
   final painter = _glossPainter(size.text, metrics, color);
-  final max = metrics.glossMaxWidth;
-  painter.layout(maxWidth: max);
-  if (size.lines == 1) return painter;
-  final width = size._balanced ??= balancePainter(painter, max);
+  if (size.lines == 1) return painter..layout();
+  final width = size._balanced ??= balancePainter(painter, size.width);
   return painter..layout(minWidth: width, maxWidth: width);
 }

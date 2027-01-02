@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -29,7 +30,7 @@ class ReaderScreen extends StatefulWidget {
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends State<ReaderScreen> with WhileVisible {
+class _ReaderScreenState extends State<ReaderScreen> with WhileVisible, FollowsDataLanguage {
   late final QuranRepo _repo;
   late final UserStore _store;
   late final AppNav _nav;
@@ -184,6 +185,26 @@ class _ReaderScreenState extends State<ReaderScreen> with WhileVisible {
     }
   }
 
+  /// The surah on the page again, in the other language. It is the same place:
+  /// nothing is scrolled, opened or closed. One that is still being read comes
+  /// in the right language by itself.
+  @override
+  void onDataLanguage() {
+    final number = _place?.surah.meta.number;
+    if (number == null) return;
+    void show(Surah surah) {
+      if (!mounted || _place!.surah.meta.number != number) return;
+      setState(() => _place = _place!.inSurah(surah));
+    }
+
+    final loaded = _repo.surahIfLoaded(number);
+    if (loaded != null) {
+      show(loaded);
+    } else {
+      _repo.surah(number).then(show).ignore(); // the old one stays
+    }
+  }
+
   void _onRest(int top, int current) {
     _ayah.value = current;
     _top = top;
@@ -224,9 +245,9 @@ class _ReaderScreenState extends State<ReaderScreen> with WhileVisible {
     final lemma = _repo.lemmaOf(word)!;
     final before = _store.entryOf(lemma);
     _store.collect(lemma, at: word.loc);
-    UndoBar.show(
+    UndoBar.tell(
       context,
-      'Collected',
+      () => l10n.common.collectedNow,
       word: AppScope.of(context).script.plainTextOf(word),
       onUndo: () => _store.restore(lemma, before),
     );

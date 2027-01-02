@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -55,7 +56,7 @@ RootColumns rootColumns(
 }
 
 /// "879×"
-String _countOf(Lemma lemma) => '${grouped(lemma.count)}×';
+String _countOf(Lemma lemma) => l10n.common.times(lemma.count);
 
 /// "verb · also under family IV"
 String _kindOf(QuranRepo repo, Lemma lemma) {
@@ -201,7 +202,7 @@ class _Heading extends StatelessWidget {
             children: [
               Expanded(child: _Title(group, wide: false)),
               const SizedBox(width: 12),
-              Text(counted(group.uses, 'use'), style: AppType.meta.on(c.t3)),
+              Text(l10n.common.uses(group.uses).text, style: AppType.meta.on(c.t3)),
             ],
           ),
           Text(group.explanation, style: AppType.sys.on(c.t2)),
@@ -227,7 +228,7 @@ class _WideHeading extends StatelessWidget {
           _Title(group, wide: true),
           Text(group.explanation, style: AppType.sys.on(c.t2)),
           const SizedBox(height: 2),
-          Text(counted(group.uses, 'use'), style: AppType.meta.on(c.t3)),
+          Text(l10n.common.uses(group.uses).text, style: AppType.meta.on(c.t3)),
         ],
       ),
     );
@@ -268,9 +269,9 @@ class _RootWordRow extends StatelessWidget {
     final AppScope(:store, :script) = AppScope.of(context);
     final before = store.entryOf(lemma);
     store.collect(lemma);
-    UndoBar.show(
+    UndoBar.tell(
       context,
-      'Collected',
+      () => l10n.common.collectedNow,
       word: script.spell(lemma.text),
       onUndo: () => store.restore(lemma, before),
     );
@@ -307,7 +308,7 @@ class _RootWordRow extends StatelessWidget {
                   gloss.isEmpty ? kind : gloss,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  semanticsLabel: hideGloss ? 'Meaning hidden' : null,
+                  semanticsLabel: hideGloss ? l10n.reader.meaningHidden : null,
                   style: AppType.rowTitle.on(color),
                 ),
                 if (gloss.isNotEmpty)
@@ -390,7 +391,7 @@ class _RootWordRow extends StatelessWidget {
                     child: Tappable.builder(
                       onTap: () => _collect(context),
                       focusOffset: -2,
-                      semanticLabel: 'Collect ${lemma.text}',
+                      semanticLabel: l10n.reader.collectWord(lemma.text),
                       builder: (context, state) => SizedBox.square(
                         dimension: AppSpace.minTarget,
                         child: Center(

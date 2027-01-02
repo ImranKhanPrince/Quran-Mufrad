@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/ayah/ayah.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
@@ -18,7 +19,16 @@ import 'row_sliver.dart';
 /// Where the reader should be. A new object is a jump, even to the same
 /// place.
 class ReaderPlace {
-  ReaderPlace(this.surah, {required this.ayah, this.word});
+  ReaderPlace(this.surah, {required this.ayah, this.word}) : _jump = Object();
+
+  ReaderPlace._(this.surah, this.ayah, this.word, this._jump);
+
+  /// The same place, and no jump, in [surah] as it is in another language.
+  ReaderPlace inSurah(Surah surah) => ReaderPlace._(surah, ayah, word, _jump);
+
+  bool isSameJump(ReaderPlace other) => other._jump == _jump;
+
+  final Object _jump;
 
   final Surah surah;
   final int ayah;
@@ -30,8 +40,8 @@ class ReaderPlace {
 /// The text of one surah: the scrolling list, the words' gestures and the
 /// keyboard (design spec 7.1).
 ///
-/// It keeps its place when the width, the text size, the settings or the
-/// Arabic font change.
+/// It keeps its place when the width, the text size, the settings, the Arabic
+/// font or the language change.
 class ReaderText extends StatefulWidget {
   const ReaderText({
     super.key,
@@ -184,9 +194,10 @@ class ReaderTextState extends State<ReaderText> {
   void _prepare(ReaderMetrics metrics, Size size) {
     final old = _rows;
     final script = AppScope.of(context).script;
-    final jump = old == null || _shown != widget.place;
+    final jump = old == null || !_shown.isSameJump(widget.place);
     final sameLayout =
         !jump &&
+        old.blocks.surah == widget.place.surah &&
         old.blocks.metrics == metrics &&
         old.blocks.width == size.width &&
         old.blocks.script == script;
@@ -353,6 +364,11 @@ class ReaderTextState extends State<ReaderText> {
     }
   }
 
+  Future<void> _openTafsir(int ayah) async {
+    final opened = await openLink(tafsirOf(_surah, ayah, appLanguage.value));
+    if (!opened && mounted) UndoBar.tell(context, () => l10n.links.noBrowser);
+  }
+
   void _jumpTo(double offset) {
     final position = _scroll!.position;
     position.jumpTo(offset.clamp(position.minScrollExtent, position.maxScrollExtent));
@@ -427,6 +443,8 @@ class ReaderTextState extends State<ReaderText> {
       case LogicalKeyboardKey.keyC:
         final loc = _start;
         if (event is KeyDownEvent && loc != null) widget.onCollect(_wordAt(loc));
+      case LogicalKeyboardKey.keyT:
+        if (event is KeyDownEvent) _openTafsir(_start?.ayah ?? _rows!.topAyah(_offset));
       case LogicalKeyboardKey.escape when widget.words.word != null:
         widget.words.close();
       default:
@@ -443,7 +461,8 @@ class ReaderTextState extends State<ReaderText> {
       focusNode: _focus,
       onFocusChange: _onFocus,
       onKeyEvent: _onKey,
-      // One tab stop. What a veil does, the word panel offers as well.
+      // One tab stop. What a veil does, the word panel offers as well, and the
+      // key T is the link to the tafsir.
       descendantsAreFocusable: false,
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
@@ -494,6 +513,7 @@ class ReaderTextState extends State<ReaderText> {
         hidden: widget.words.hidesTranslationOf(widget.place.surah.ayah(row.ayah)),
         hasDivider: row.hasDivider && row.ayah != _undivided.value,
         onShow: widget.words.showTranslations,
+        onTafsir: () => _openTafsir(row.ayah),
       ),
     ),
   };
@@ -541,7 +561,7 @@ class _Number extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    '$surah:$ayah',
+    l10n.common.place(surah, ayah),
     softWrap: false,
     style: AppType.gloss.weight(500).on(AppColors.of(context).t3),
   );

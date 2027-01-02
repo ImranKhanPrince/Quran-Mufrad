@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
+import '../word/know_rows.dart' show textWidth;
 
 /// The bar above the text: which surah this is, and the switches for
 /// translations and glosses (design spec 7.2).
@@ -42,6 +46,22 @@ class ReaderBar extends StatelessWidget {
   /// Inside each toggle, on both sides of its word.
   static const double _togglePadding = 10;
 
+  /// Whether the way back of a visit can have its whole word in a bar [width]
+  /// wide and leave the surah's number and some of its name in view. The short
+  /// word is the same in English.
+  bool _backFits(BuildContext context, double width) {
+    double text(String text, TextStyle style) => textWidth(context, text, style);
+    final toggles = [
+      l10n.common.translation,
+      l10n.reader.gloss,
+    ].fold(0.0, (sum, label) => sum + text(label, AppType.action) + 2 * _togglePadding);
+    // Chevrons, gaps and the air inside the way back.
+    const fixed = 22 + 6 + 6 + 2 + 7 + 7 + 22.0;
+    final back = text(l10n.common.back, AppType.barAction);
+    final number = text(l10n.common.number(surah.number), AppType.bar.weight(400));
+    return width - toggles - fixed - back - number >= math.min(56, text(surah.name, AppType.bar));
+  }
+
   @override
   Widget build(BuildContext context) {
     final window = WindowClass.of(context);
@@ -50,22 +70,33 @@ class ReaderBar extends StatelessWidget {
         Container(
           height: scaled(context, window.isCompact ? 52 : 56).roundToDouble(),
           padding: EdgeInsets.only(left: gutter, right: gutter - _togglePadding),
-          child: Row(
-            children: [
-              if (isVisit) ...[
-                // The chevron has 6 of air inside its box.
-                Transform.translate(offset: const Offset(-6, 0), child: const BackLink.plain()),
-                SizedBox(width: window.isCompact ? AppSpace.s2 : AppSpace.s10),
-              ],
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _SurahName(surah: surah, onTap: onSurahs),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                if (isVisit) ...[
+                  // The chevron has 6 of air inside its box.
+                  Transform.translate(
+                    offset: const Offset(-6, 0),
+                    child: BackLink.plain(
+                      shown: _backFits(context, box.maxWidth) ? null : l10n.reader.backShort,
+                    ),
+                  ),
+                  SizedBox(width: window.isCompact ? AppSpace.s2 : AppSpace.s10),
+                ],
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _SurahName(surah: surah, onTap: onSurahs),
+                  ),
                 ),
-              ),
-              _Toggle('Translation', on: settings.showTranslation, onTap: onTranslation),
-              _Toggle('Gloss', on: settings.showGloss, onTap: onGloss),
-            ],
+                _Toggle(
+                  l10n.common.translation,
+                  on: settings.showTranslation,
+                  onTap: onTranslation,
+                ),
+                _Toggle(l10n.reader.gloss, on: settings.showGloss, onTap: onGloss),
+              ],
+            ),
           ),
         ),
         Positioned(
@@ -98,7 +129,7 @@ class _SurahName extends StatelessWidget {
     final name = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('${surah.number}', style: AppType.bar.weight(400).on(c.t3)),
+        Text(l10n.common.number(surah.number), style: AppType.bar.weight(400).on(c.t3)),
         const SizedBox(width: 7),
         Flexible(
           child: Text(
@@ -107,7 +138,7 @@ class _SurahName extends StatelessWidget {
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             // Room for descenders, which the line height of 1 cuts at the "…".
-            style: AppType.bar.copyWith(height: 1.3),
+            style: AppType.bar.copyWith(height: math.max(1.3, AppType.bar.height!)),
           ),
         ),
         if (button) ...[
@@ -123,7 +154,7 @@ class _SurahName extends StatelessWidget {
       return Tappable.builder(
         onTap: onTap,
         radius: AppRadius.row,
-        semanticLabel: 'Surah ${surah.number}, ${surah.name}. Choose a surah',
+        semanticLabel: l10n.reader.chooseSurah(surah.number, surah.name),
         builder: (context, _) => SizedBox(height: AppSpace.minTarget, child: name),
       );
     }
@@ -133,7 +164,7 @@ class _SurahName extends StatelessWidget {
         const SizedBox(width: 14),
         Flexible(
           child: Text(
-            '${surah.meaning} · ${surah.ayahCount} ayahs',
+            l10n.reader.surahFacts(surah.meaning, surah.ayahCount),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.meta.on(c.t3),
