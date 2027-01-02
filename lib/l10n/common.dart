@@ -5,6 +5,7 @@
 library;
 
 import '../core/user_store.dart' show Flag;
+import '../core/word_stage.dart' show WordStage;
 
 /// A number with what it counts: "9" and " words", "৯টি" and " শব্দ".
 ///
@@ -63,6 +64,9 @@ abstract interface class CommonText {
   Counted days(int n);
   Counted months(int n);
 
+  /// Graded cards: "74 reviews".
+  Counted reviews(int n);
+
   // ------------------------------------------------------- lists and sentences
 
   /// "root, family and meaning".
@@ -83,6 +87,9 @@ abstract interface class CommonText {
   /// "2 Jan", for charts.
   String dateShort(DateTime day);
 
+  /// "30 December", for a day of the last weeks.
+  String dayMonth(DateTime day);
+
   /// "Sat", for charts.
   String weekdayShort(DateTime day);
   String get today;
@@ -96,6 +103,10 @@ abstract interface class CommonText {
 
   /// The same inside a sentence: "root".
   String flagInSentence(Flag flag);
+
+  /// The name of a stage of revision, as a label: "Settling". In the word
+  /// panel and on Statistics.
+  String stage(WordStage stage);
 
   // ------------------------------------------------------------------ screens
 
@@ -202,6 +213,8 @@ final class CommonEn implements CommonText {
   Counted days(int n) => _counted(n, 'day');
   @override
   Counted months(int n) => _counted(n, 'month');
+  @override
+  Counted reviews(int n) => _counted(n, 'review');
 
   @override
   String and(List<String> items) => items.length < 2
@@ -217,6 +230,8 @@ final class CommonEn implements CommonText {
   String date(DateTime day) => '${day.day} ${_months[day.month - 1]} ${day.year}';
   @override
   String dateShort(DateTime day) => '${day.day} ${_months[day.month - 1].substring(0, 3)}';
+  @override
+  String dayMonth(DateTime day) => '${day.day} ${_months[day.month - 1]}';
   @override
   String weekdayShort(DateTime day) => _weekdays[day.weekday - 1];
   @override
@@ -237,6 +252,14 @@ final class CommonEn implements CommonText {
     Flag.root => 'root',
     Flag.family => 'family',
     Flag.meaning => 'meaning',
+  };
+  @override
+  String stage(WordStage stage) => switch (stage) {
+    WordStage.starting => 'Starting',
+    WordStage.fresh => 'Fresh',
+    WordStage.settling => 'Settling',
+    WordStage.firm => 'Firm',
+    WordStage.remembered => remembered,
   };
 
   @override
@@ -375,6 +398,8 @@ final class CommonBn implements CommonText {
   Counted days(int n) => _units(n, 'দিন');
   @override
   Counted months(int n) => _units(n, 'মাস');
+  @override
+  Counted reviews(int n) => _things(n, 'উত্তর');
 
   @override
   String and(List<String> items) => items.length < 2
@@ -389,6 +414,8 @@ final class CommonBn implements CommonText {
   String date(DateTime day) => digits('${day.day} ${_months[day.month - 1]} ${day.year}');
   @override
   String dateShort(DateTime day) => digits('${day.day} ${_monthsShort[day.month - 1]}');
+  @override
+  String dayMonth(DateTime day) => digits('${day.day} ${_months[day.month - 1]}');
   @override
   String weekdayShort(DateTime day) => _weekdays[day.weekday - 1];
   @override
@@ -406,6 +433,14 @@ final class CommonBn implements CommonText {
   };
   @override
   String flagInSentence(Flag flag) => this.flag(flag);
+  @override
+  String stage(WordStage stage) => switch (stage) {
+    WordStage.starting => 'শুরু',
+    WordStage.fresh => 'কাঁচা',
+    WordStage.settling => 'পাকছে',
+    WordStage.firm => 'পাকা',
+    WordStage.remembered => remembered,
+  };
 
   @override
   String get read => 'পড়ুন';

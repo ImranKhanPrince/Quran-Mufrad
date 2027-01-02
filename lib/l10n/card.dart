@@ -6,6 +6,7 @@
 library;
 
 import '../core/user_store.dart' show Flag;
+import '../core/word_stage.dart' show CardReason, CardWhy;
 import 'common.dart';
 
 abstract interface class CardText {
@@ -13,6 +14,30 @@ abstract interface class CardText {
 
   /// The link under a long ayah of which only three lines show.
   String get wholeAyah;
+
+  /// Why the word is on the card, after its place: one of the five below.
+  String why(CardWhy why);
+
+  /// A word asked for the first time. Also before the marks as graded now, in
+  /// place of [lastTime] and its marks, as such a word has none.
+  String get whyFirst;
+
+  /// A word put back by "Back to learning".
+  String get whyAgain;
+
+  /// A word that is not due yet.
+  String get whyPractice;
+
+  /// A word of which something was not known the last time.
+  String get whyRetry;
+
+  /// How long ago the word was last seen, in calendar days: today, yesterday,
+  /// days, and months from 30 days on.
+  String whySeen(int days);
+
+  /// Under the ayah in the first sessions: think of the answer before
+  /// "Reveal".
+  String get prompt;
 
   // ----------------------------------------------------------------- actions
 
@@ -59,6 +84,26 @@ final class CardEn implements CardText {
   String get wholeAyah => 'Show the whole ayah';
 
   @override
+  String why(CardWhy why) => _why(this, why);
+  @override
+  String get whyFirst => 'First time';
+  @override
+  String get whyAgain => 'Starting again';
+  @override
+  String get whyPractice => 'Extra practice';
+  @override
+  String get whyRetry => 'Trying again';
+  @override
+  String whySeen(int days) => switch (days) {
+    <= 0 => 'Last seen today',
+    1 => 'Last seen yesterday',
+    < 30 => 'Last seen ${_common.days(days).text} ago',
+    _ => 'Last seen ${_common.months((days / 30).round()).text} ago',
+  };
+  @override
+  String get prompt => 'Say the answer to yourself first.';
+
+  @override
   String get reveal => 'Reveal';
   @override
   String get nextWord => 'Next word';
@@ -98,6 +143,26 @@ final class CardBn implements CardText {
   String get wholeAyah => 'পুরো আয়াত দেখুন';
 
   @override
+  String why(CardWhy why) => _why(this, why);
+  @override
+  String get whyFirst => 'প্রথমবার';
+  @override
+  String get whyAgain => 'নতুন করে শুরু';
+  @override
+  String get whyPractice => 'বাড়তি অনুশীলন';
+  @override
+  String get whyRetry => 'আবার চেষ্টা';
+  @override
+  String whySeen(int days) => switch (days) {
+    <= 0 => 'শেষবার দেখেছেন আজ',
+    1 => 'শেষবার দেখেছেন গতকাল',
+    < 30 => 'শেষবার দেখেছেন ${_common.days(days).text} আগে',
+    _ => 'শেষবার দেখেছেন ${_common.months((days / 30).round()).text} আগে',
+  };
+  @override
+  String get prompt => 'আগে মনে মনে উত্তরটি বলুন।';
+
+  @override
   String get reveal => 'দেখুন';
   @override
   String get nextWord => 'পরের শব্দ';
@@ -128,3 +193,11 @@ final class CardBn implements CardText {
   String wordOfSession(int n, int total) =>
       '${_common.number(total)}টির মধ্যে ${_common.number(n)} নম্বর শব্দ';
 }
+
+String _why(CardText text, CardWhy why) => switch (why.reason) {
+  CardReason.first => text.whyFirst,
+  CardReason.again => text.whyAgain,
+  CardReason.practice => text.whyPractice,
+  CardReason.retry => text.whyRetry,
+  CardReason.seen => text.whySeen(why.days),
+};

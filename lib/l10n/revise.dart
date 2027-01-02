@@ -5,6 +5,7 @@ library;
 
 import '../core/scheduler.dart' show Wait, WaitKind;
 import '../core/user_store.dart' show Flag;
+import '../core/word_stage.dart' show topStep;
 import 'common.dart';
 
 abstract interface class ReviseText {
@@ -34,6 +35,9 @@ abstract interface class ReviseText {
   /// The same, when it is known how long the next word still waits.
   String nextComesBack(Wait wait);
 
+  /// The first sentence of [nextComesBack], alone: under the summary.
+  String nextWordComesBack(Wait wait);
+
   // ------------------------------------------------------------- how long
 
   /// How long a word still waits, as a part of a sentence: "in 3 days". A
@@ -42,6 +46,10 @@ abstract interface class ReviseText {
 
   /// On the card: when the word returns if it is graded like this.
   String comesBack(Wait wait);
+
+  /// For screen readers, in place of [comesBack]: the same and the step the
+  /// word is on then, 0 to 8.
+  String stepSpoken(Wait wait, int step);
 
   // ------------------------------- the link that switches every grade button
 
@@ -71,6 +79,10 @@ abstract interface class ReviseText {
 
   /// For screen readers, where "3 of 20" is what is seen.
   String knownOfSpoken(int known, int of);
+
+  /// Under the gains: how many words went one step up the ladder. Not said
+  /// for none.
+  String movedUp(int words);
   String get anotherRound;
   String get done;
 }
@@ -106,7 +118,9 @@ final class ReviseEn implements ReviseText {
   @override
   String get canPractise => 'You can still practise a few words.';
   @override
-  String nextComesBack(Wait wait) => 'The next word comes back ${waitPhrase(wait)}. $canPractise';
+  String nextComesBack(Wait wait) => '${nextWordComesBack(wait)} $canPractise';
+  @override
+  String nextWordComesBack(Wait wait) => 'The next word comes back ${waitPhrase(wait)}.';
 
   @override
   String waitPhrase(Wait wait) => switch (wait.kind) {
@@ -117,6 +131,9 @@ final class ReviseEn implements ReviseText {
   };
   @override
   String comesBack(Wait wait) => 'Comes back ${waitPhrase(wait)}';
+  @override
+  String stepSpoken(Wait wait, int step) =>
+      '${comesBack(wait)}. Step ${_common.number(step)} of ${_common.number(topStep)}.';
 
   @override
   String get clearAll => 'Clear';
@@ -138,6 +155,8 @@ final class ReviseEn implements ReviseText {
       '${_common.and([for (final flag in flags) _common.flagInSentence(flag)])}, new today';
   @override
   String knownOfSpoken(int known, int of) => _common.ofTotal(known, of).text;
+  @override
+  String movedUp(int words) => '${_common.words(words).text} moved up a step.';
   @override
   String get anotherRound => 'Another round';
   @override
@@ -169,7 +188,9 @@ final class ReviseBn implements ReviseText {
   @override
   String get canPractise => 'চাইলে এখনই কয়েকটি অনুশীলন করতে পারেন।';
   @override
-  String nextComesBack(Wait wait) => 'পরের শব্দ ${waitPhrase(wait)} আসবে। $canPractise';
+  String nextComesBack(Wait wait) => '${nextWordComesBack(wait)} $canPractise';
+  @override
+  String nextWordComesBack(Wait wait) => 'পরের শব্দ ${waitPhrase(wait)} আসবে।';
 
   @override
   String waitPhrase(Wait wait) => switch (wait.kind) {
@@ -182,6 +203,9 @@ final class ReviseBn implements ReviseText {
   };
   @override
   String comesBack(Wait wait) => '${waitPhrase(wait)} আবার আসবে';
+  @override
+  String stepSpoken(Wait wait, int step) =>
+      '${comesBack(wait)}। ${_common.number(topStep)}টির মধ্যে ${_common.number(step)} নম্বর ধাপ।';
 
   @override
   String get clearAll => 'তুলে দিন';
@@ -217,6 +241,8 @@ final class ReviseBn implements ReviseText {
   @override
   String knownOfSpoken(int known, int of) =>
       '${_common.number(of)}টির মধ্যে ${_common.number(known)}টি';
+  @override
+  String movedUp(int words) => '${_common.words(words).text} এক ধাপ এগিয়েছে।';
   @override
   String get anotherRound => 'আরেকবার';
   @override

@@ -4,8 +4,11 @@
 library;
 
 import '../core/grammar.dart' show SarfForm;
+import '../core/scheduler.dart' show Wait;
 import '../core/user_store.dart' show Flag;
+import '../core/word_stage.dart' show WordStage, topStep;
 import 'common.dart';
+import 'revise.dart';
 
 abstract interface class WordText {
   // ---------------------------------------------- the panel and its heading
@@ -93,6 +96,39 @@ abstract interface class WordText {
   String get keep;
   String get remove;
   String get removed;
+
+  // ---------------------------------------------------- "Your revision"
+
+  /// The label of the section.
+  String get yourRevision;
+
+  /// For screen readers: the stage with its step, 0 to 8.
+  String stageSpoken(WordStage stage, int step);
+
+  /// In the head of the panel, for a word that is due now. For one that is
+  /// not, `revise.comesBack`.
+  String get ready;
+
+  /// The return line of a word that is due now, with the [days] it waits
+  /// after it is known; only the first sentence when [days] is null, on the
+  /// top step.
+  String readyWaits(int? days);
+
+  /// The same for a word that waits; [days] as in [readyWaits].
+  String backWaits(Wait wait, int? days);
+
+  /// In place of the stage and the return line, for a remembered word.
+  String get notAsked;
+
+  /// How often all of the word was known, of all its reviews.
+  String allKnown(int known, int of);
+
+  /// After the marks of the last answers.
+  String get lastAnswers;
+
+  /// For screen readers: one of the last answers, [mark] as `describeMark`
+  /// says it.
+  String answerSpoken(DateTime day, String mark);
 }
 
 final class WordEn implements WordText {
@@ -184,6 +220,33 @@ final class WordEn implements WordText {
   String get remove => 'Remove';
   @override
   String get removed => 'Removed from your words';
+
+  static const _revise = ReviseEn();
+
+  @override
+  String get yourRevision => 'Your revision';
+  @override
+  String stageSpoken(WordStage stage, int step) =>
+      '${_common.stage(stage)}, step ${_common.number(step)} of ${_common.number(topStep)}';
+  @override
+  String get ready => 'Ready to revise';
+  @override
+  String readyWaits(int? days) =>
+      days == null ? '$ready.' : '$ready. Know all of it, and it waits ${_common.days(days).text}.';
+  @override
+  String backWaits(Wait wait, int? days) => days == null
+      ? '${_revise.comesBack(wait)}.'
+      : '${_revise.comesBack(wait)}. Know all of it then, and it waits '
+            '${_common.days(days).text}.';
+  @override
+  String get notAsked => 'You marked it remembered, so it is not asked.';
+  @override
+  String allKnown(int known, int of) =>
+      'All known ${_common.number(known)} of ${_common.number(of)} ${of == 1 ? 'time' : 'times'}.';
+  @override
+  String get lastAnswers => 'Last answers';
+  @override
+  String answerSpoken(DateTime day, String mark) => '${_common.dayMonth(day)}: $mark';
 }
 
 final class WordBn implements WordText {
@@ -279,4 +342,31 @@ final class WordBn implements WordText {
   String get remove => 'বাদ দিন';
   @override
   String get removed => 'সংগ্রহ থেকে বাদ দেওয়া হলো';
+
+  static const _revise = ReviseBn();
+
+  @override
+  String get yourRevision => 'আপনার রিভিশন';
+  @override
+  String stageSpoken(WordStage stage, int step) =>
+      '${_common.stage(stage)}, ${_common.number(topStep)}টির মধ্যে ${_common.number(step)} নম্বর ধাপ';
+  @override
+  String get ready => 'রিভিশনের জন্য তৈরি';
+  @override
+  String readyWaits(int? days) =>
+      days == null ? '$ready।' : '$ready। সবটা পারলে এরপর ${_common.days(days).text} পরে আসবে।';
+  @override
+  String backWaits(Wait wait, int? days) => days == null
+      ? '${_revise.comesBack(wait)}।'
+      : '${_revise.comesBack(wait)}। তখন সবটা পারলে এরপর ${_common.days(days).text} পরে আসবে।';
+  @override
+  String get notAsked => 'মুখস্থ বলে রেখেছেন, তাই শব্দটি রিভিশনে আর আসে না।';
+  @override
+  String allKnown(int known, int of) => known == 0
+      ? 'এখনো কোনোবার সবটা জানা হয়নি।'
+      : '${_common.number(of)} বারের মধ্যে ${_common.number(known)} বার সবটা পেরেছেন।';
+  @override
+  String get lastAnswers => 'শেষ উত্তরগুলো';
+  @override
+  String answerSpoken(DateTime day, String mark) => '${_common.dayMonth(day)}: $mark';
 }

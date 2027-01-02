@@ -24,7 +24,7 @@ import 'pieces.dart';
 import 'reader.dart';
 import 'revise.dart';
 import 'settings.dart';
-import 'stats.dart';
+import 'statistics.dart';
 import 'word.dart';
 
 export '../core/app_language.dart';
@@ -45,7 +45,7 @@ final class L10n {
     required this.library,
     required this.reader,
     required this.dictionary,
-    required this.stats,
+    required this.statistics,
     required this.pieces,
     required this.links,
   });
@@ -61,7 +61,7 @@ final class L10n {
     library: LibraryEn(),
     reader: ReaderEn(),
     dictionary: DictionaryEn(),
-    stats: StatsEn(),
+    statistics: StatisticsEn(),
     pieces: PiecesEn(),
     links: LinksEn(),
   );
@@ -77,7 +77,7 @@ final class L10n {
     library: LibraryBn(),
     reader: ReaderBn(),
     dictionary: DictionaryBn(),
-    stats: StatsBn(),
+    statistics: StatisticsBn(),
     pieces: PiecesBn(),
     links: LinksBn(),
   );
@@ -118,7 +118,7 @@ final class L10n {
   final DictionaryText dictionary;
 
   /// The statistics page.
-  final StatsText stats;
+  final StatisticsText statistics;
 
   /// Meanings of harf and pronouns in the breakdown of a word.
   final PiecesText pieces;
