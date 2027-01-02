@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../l10n/l10n.dart';
 import 'user_store.dart';
 
 /// Hands the user's data to the system share sheet as a JSON file (in a
@@ -15,7 +16,7 @@ Future<bool> exportBackup(UserStore store, {Rect? shareOrigin}) async {
   final result = await SharePlus.instance.share(ShareParams(
     files: [XFile.fromData(bytes, mimeType: 'application/json', name: name)],
     fileNameOverrides: [name],
-    subject: 'Iqra backup',
+    subject: l10n.backup.shareSubject,
     sharePositionOrigin: shareOrigin,
   ));
   return result.status != ShareResultStatus.dismissed;
@@ -36,7 +37,7 @@ class PickedBackup {
 /// is written. Returns null if the user cancelled. Throws [FormatException]
 /// with a readable message if the file is not an Iqra backup.
 Future<PickedBackup?> pickBackup() async {
-  final picked = await FilePicker.pickFiles(dialogTitle: 'Choose an Iqra backup');
+  final picked = await FilePicker.pickFiles(dialogTitle: l10n.backup.pickerTitle);
   if (picked.isEmpty) return null;
   final String text;
   try {

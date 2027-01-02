@@ -48,7 +48,10 @@ class IoStorage implements Storage {
   /// The file the last backup went to. Null at the start, and again when it
   /// can no longer be written.
   File? _backup;
-  String? _backupError;
+
+  /// Whether [_backup] is in the app's own folder, because the shared one was
+  /// off limits.
+  bool _inAppFolder = false;
 
   /// The backup file that was read or written last, the only one a backup may
   /// replace.
@@ -332,10 +335,7 @@ class IoStorage implements Storage {
           }
           await _replace(file, data);
           _hidden = refused;
-          _backupError = i > 0 && _external != null
-              ? 'The shared Documents folder could not be written, so the backup is kept in '
-                  'the app folder. It will not survive uninstalling the app; use Export too.'
-              : null;
+          _inAppFolder = i > 0 && _external != null;
           return _result(_backup = file);
         } on FileSystemException catch (e) {
           // There is no room for another name either, but perhaps in the next
@@ -356,7 +356,7 @@ class IoStorage implements Storage {
 
   BackupResult _result(File file) {
     _backupRead = file.path;
-    return BackupResult(path: file.path, savedAt: DateTime.now(), error: _backupError);
+    return BackupResult(path: file.path, savedAt: DateTime.now(), inAppFolder: _inAppFolder);
   }
 
   /// Puts [data] in place of [file] in one step, so that a crash or a full

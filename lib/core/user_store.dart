@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart' show l10n;
 import 'app_language.dart';
 import 'models.dart';
 import 'quran_repo.dart';
@@ -526,6 +527,19 @@ class SessionStats {
         );
 }
 
+/// What is wrong with the autosaved backup, for Settings to tell.
+enum BackupProblem {
+  /// The shared folder could not be written: the backup is in the app's own
+  /// folder, which does not outlive the app.
+  inAppFolder,
+
+  /// Something in the backup folder takes too long.
+  folderSlow,
+
+  /// The backup file could not be written.
+  notWritten,
+}
+
 /// State of the autosaved backup, for Settings.
 @immutable
 class BackupStatus {
@@ -534,7 +548,7 @@ class BackupStatus {
     this.path,
     this.written = false,
     this.savedAt,
-    this.error,
+    this.problem,
   });
 
   /// False on the web, where there is no file to autosave to.
@@ -551,15 +565,24 @@ class BackupStatus {
   final DateTime? savedAt;
 
   /// A problem the user should know about, or null.
-  final String? error;
+  final BackupProblem? problem;
 
-  BackupStatus _with({String? path, required bool written, required String? error}) =>
+  /// What [problem] tells the user, in the language the app is in. Made anew
+  /// on every call, so that it follows a change of language.
+  String? get error => switch (problem) {
+        null => null,
+        BackupProblem.inAppFolder => l10n.backup.backupInAppFolder,
+        BackupProblem.folderSlow => l10n.backup.backupFolderSlow,
+        BackupProblem.notWritten => l10n.backup.backupNotWritten,
+      };
+
+  BackupStatus _with({String? path, required bool written, required BackupProblem? problem}) =>
       BackupStatus(
         supported: supported,
         path: path ?? this.path,
         written: written,
         savedAt: savedAt,
-        error: error,
+        problem: problem,
       );
 }
 
@@ -601,8 +624,6 @@ class UserStore {
   /// When something in the shared folder takes too long: Settings says so, and
   /// what the backup does not depend on is given up.
   static const Duration _slowAfter = Duration(seconds: 10);
-  static const String _slowError =
-      'The backup folder does not answer. Use Export to save a copy.';
 
   /// The longest that [flush] waits for the backup.
   static const Duration _flushTimeout = Duration(seconds: 3);
@@ -780,7 +801,7 @@ class UserStore {
       _backup.value = status;
     } else if (now.supported && now.path == null) {
       // What was found out about the backup in the meantime is newer.
-      _backup.value = now._with(path: status.path, written: now.written, error: now.error);
+      _backup.value = now._with(path: status.path, written: now.written, problem: now.problem);
     }
   }
 
@@ -1396,15 +1417,15 @@ class UserStore {
   Future<void> _watched(Future<void> Function() step) async {
     final slow = Timer(_slowAfter, () {
       final status = _backup.value;
-      _backup.value = status._with(written: status.written, error: _slowError);
+      _backup.value = status._with(written: status.written, problem: BackupProblem.folderSlow);
     });
     try {
       await step();
     } finally {
       slow.cancel();
       final status = _backup.value;
-      if (status.error == _slowError) {
-        _backup.value = status._with(written: status.written, error: null);
+      if (status.problem == BackupProblem.folderSlow) {
+        _backup.value = status._with(written: status.written, problem: null);
       }
     }
   }
@@ -1494,15 +1515,19 @@ class UserStore {
         // The first one of a run may come across files that were not to be seen.
         if (_backup.value.savedAt == null) _earlierDue = true;
         _backupThere = true;
-        _backup.value =
-            BackupStatus(path: r.path, written: true, savedAt: r.savedAt, error: r.error);
+        _backup.value = BackupStatus(
+          path: r.path,
+          written: true,
+          savedAt: r.savedAt,
+          problem: r.inAppFolder ? BackupProblem.inAppFolder : null,
+        );
       }
     } catch (e) {
       debugPrint('Mufradat: backup failed: $e');
       _backupDirty = true;
       _backup.value = _backup.value._with(
         written: false, // or older than the words
-        error: 'The backup file could not be written. Use Export to save a copy.',
+        problem: BackupProblem.notWritten,
       );
     }
   }
@@ -1520,7 +1545,7 @@ class UserStore {
     if (status.path == null) {
       if (status.supported) unawaited(_locateBackup());
     } else if (_backupThere) {
-      _backup.value = status._with(written: true, error: status.error);
+      _backup.value = status._with(written: true, problem: status.problem);
     }
     if (!_backupThere && status.supported) _scheduleBackup();
     await _finishMove();
