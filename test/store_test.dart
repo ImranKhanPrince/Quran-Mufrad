@@ -2442,7 +2442,10 @@ void main() {
           for (final key in ['words', 'rootNotes', 'familyNotes', 'lastSession']) {
             expect(now[key], had[key], reason: key);
           }
-          expect(now['settings'], {'arabicFont': 'madinah', ...had['settings'] as Map});
+          expect(now['settings'], {
+            'language': 'bn', 'arabicFont': 'madinah', 'pieceMeanings': false,
+            ...had['settings'] as Map,
+          });
           expect(store.notice.value, isNull);
         }
 
@@ -2622,6 +2625,60 @@ void main() {
       await pumpEventQueue();
       expect(decode(a.exportJson())['words'], decode(b.exportJson())['words']);
       expect(a.familyNote(4), 'to cause');
+    });
+
+    test('reviews of both are counted, once each', () async {
+      final a = await open(_Tab(browser));
+      final b = await open(_Tab(browser));
+      final asleep = await open(_Tab(browser, deaf: true));
+      void grade(UserStore tab, Lemma lemma) {
+        now = now.add(const Duration(seconds: 30));
+        tab.grade(lemma, root: true, family: true, meaning: true);
+      }
+
+      int count(UserStore tab) => tab.reviewDays().fold(0, (sum, day) => sum + day.reviews);
+      for (var n = 0; n < 3; n++) {
+        grade(a, amana);
+        grade(b, kitab);
+        grade(asleep, amana);
+        await a.flush();
+        await pumpEventQueue();
+        await b.flush();
+        await asleep.flush();
+        await pumpEventQueue();
+      }
+      expect([a, b, asleep].map(count), [9, 9, 9]);
+      expect(a.lastAnswers(amana), hasLength(5));
+      expect(b.lastAnswers(amana), a.lastAnswers(amana));
+    });
+
+    test('what an older build in another tab leaves out is put back, in one write', () async {
+      final a = await open(_Tab(browser));
+      a.grade(amana, root: true, family: true, meaning: true);
+      a.updateSettings((s) => s.copyWith(language: AppLanguage.en, pieceMeanings: true));
+      await a.flush();
+      await pumpEventQueue();
+      // It saves a word, and its settings, as it knows them.
+      final document = decode(browser.words!)..remove('reviewLog');
+      document['savedAt'] += 1000;
+      (document['words'] as Map)[kitab.key] = {'s': 'l', 'src': <int>[], 'a': 1, 'u': 1};
+      browser.words = jsonEncode(document);
+      browser.settings = '{"settings":{"theme":"dark"}}';
+      final old = _Tab(browser);
+      browser.written
+        ..add((old, ChangedElsewhere.words))
+        ..add((old, ChangedElsewhere.settings));
+      var writes = 0;
+      final heard = browser.written.stream.listen((_) => writes++);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(wordsIn(browser.words), {amana.key, kitab.key});
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      expect(writes, 1);
+      expect(a.reviewDays().single.reviews, 1);
+      final now = a.settings.value;
+      expect((now.theme, now.language, now.pieceMeanings), (AppTheme.dark, AppLanguage.en, true));
+      await heard.cancel();
     });
 
     test('a notice dismissed in one tab stays away from the other', () async {
