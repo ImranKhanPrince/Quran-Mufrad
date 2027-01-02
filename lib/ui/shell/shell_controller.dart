@@ -137,8 +137,9 @@ class ShellController extends ChangeNotifier implements AppNav {
   @override
   void openRoot(RootInfo root, {Lemma? from, String Function()? back}) {
     if (_top.root?.id == root.id) return; // already on this page
-    // Above another page it is the plain way back.
-    final overPage = isPageOpen;
+    // Above another page it is the plain way back; also above a page the tab
+    // pushed itself, such as Statistics over Revise.
+    final overPage = isPageOpen || (_navigators[tab.value]!.currentState?.canPop() ?? false);
     _open(_ShellPage(root: root), (_) => rootPage(root, from, back?.call(), overPage: overPage));
   }
 
