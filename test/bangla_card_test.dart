@@ -219,21 +219,32 @@ void main() {
     }
 
     testWidgets('are off unless asked for, and follow the setting at once', (tester) async {
-      _fakeNotes();
+      // A label that is not the plain one, to tell which is shown.
+      debugPieceNotes = (word, index) =>
+          const PieceNote(label: 'নমুনা হারফ', kind: '', meaning: 'থেকে');
+      addTearDown(() => debugPieceNotes = null);
       final env = await _env(tester, [_harf]);
       await _open(tester, env, _windows[2]);
       await _tap(tester, 'দেখুন');
-      expect(find.text('হারফে জার'), findsNothing);
-      expect(find.text('(থেকে)'), findsNothing);
+      final word = env.repo.surahIfLoaded(2)!.ayah(4).words[7];
+      final plain = segmentLabelParts(word, 0).first;
 
+      void expectPlain() {
+        expect(find.text(plain), findsOneWidget);
+        expect(find.text('নমুনা হারফ'), findsNothing);
+        expect(find.text('(থেকে)'), findsNothing);
+      }
+
+      expectPlain();
       env.store.updateSettings((s) => s.copyWith(pieceMeanings: true));
       await tester.pump();
-      expect(find.text('হারফে জার'), findsOneWidget);
+      expect(find.text('নমুনা হারফ'), findsOneWidget);
       expect(find.text('(থেকে)'), findsOneWidget);
+      expect(find.text(plain), findsNothing);
 
       env.store.updateSettings((s) => s.copyWith(pieceMeanings: false));
       await tester.pump();
-      expect(find.text('(থেকে)'), findsNothing);
+      expectPlain();
     });
 
     testWidgets('say nothing of the word before the card is revealed', (tester) async {
@@ -525,30 +536,19 @@ void _expectWhole(WidgetTester tester, {required Finder within}) {
 }
 
 /// Nothing of the card is cut, and what is still in Latin letters is the
-/// transliteration, a key, or a text that is not the card's own: what
-/// `lib/core/grammar.dart` and the session say.
+/// transliteration, a key, or a text that is not the card's own: what the
+/// session says.
 void _expectBangla(WidgetTester tester, ReviseSession session) {
   _expectWhole(tester, within: find.byType(SessionView));
   final repo = AppScope.of(tester.element(find.byType(SessionView))).repo;
   final card = session.card;
   final locs = tester.widget<AyahBlock>(find.byType(AyahBlock)).selected;
   final word = repo.surahIfLoaded(locs!.surah)!.ayah(locs.ayah).words[locs.word - 1];
-  final family = familyInfo(card.lemma.formAt(word.loc));
   expect(
     latinTexts(
       tester,
       within: find.byType(SessionView),
-      except: {
-        'Space',
-        'R',
-        'Enter',
-        word.translit,
-        for (var i = 0; i < word.segments.length; i++) segmentLabelParts(word, i).first,
-        noFamily,
-        if (family != null) ...[family.title, family.short],
-        card.comesBack,
-        ?card.allLabel,
-      },
+      except: {'Space', 'R', 'Enter', word.translit, card.comesBack, ?card.allLabel},
     ),
     isEmpty,
   );
