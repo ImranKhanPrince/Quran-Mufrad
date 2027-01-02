@@ -16,5 +16,6 @@ export 'saved_data.dart' show RecoveryNotice, SavedData;
 export 'review_log.dart' show PastAnswer, ReviewDay, studyDayOf;
 export 'scheduler.dart';
 export 'search_index.dart';
-export 'storage.dart' show BackupResult, ChangedElsewhere, DataCopy, MemoryStorage, Storage;
+export 'storage.dart'
+    show BackupProblem, BackupResult, ChangedElsewhere, DataCopy, MemoryStorage, Storage;
 export 'user_store.dart';

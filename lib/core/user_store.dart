@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart' show l10n;
 import 'app_language.dart';
 import 'models.dart';
 import 'quran_repo.dart';
@@ -534,7 +535,7 @@ class BackupStatus {
     this.path,
     this.written = false,
     this.savedAt,
-    this.error,
+    this.problem,
   });
 
   /// False on the web, where there is no file to autosave to.
@@ -551,15 +552,18 @@ class BackupStatus {
   final DateTime? savedAt;
 
   /// A problem the user should know about, or null.
-  final String? error;
+  final BackupProblem? problem;
 
-  BackupStatus _with({String? path, required bool written, required String? error}) =>
+  /// [problem] in words, in the language that is on.
+  String? get error => problem == null ? null : l10n.backup.problem(problem!);
+
+  BackupStatus _with({String? path, required bool written, required BackupProblem? problem}) =>
       BackupStatus(
         supported: supported,
         path: path ?? this.path,
         written: written,
         savedAt: savedAt,
-        error: error,
+        problem: problem,
       );
 }
 
@@ -601,8 +605,6 @@ class UserStore {
   /// When something in the shared folder takes too long: Settings says so, and
   /// what the backup does not depend on is given up.
   static const Duration _slowAfter = Duration(seconds: 10);
-  static const String _slowError =
-      'The backup folder does not answer. Use Export to save a copy.';
 
   /// The longest that [flush] waits for the backup.
   static const Duration _flushTimeout = Duration(seconds: 3);
@@ -780,7 +782,7 @@ class UserStore {
       _backup.value = status;
     } else if (now.supported && now.path == null) {
       // What was found out about the backup in the meantime is newer.
-      _backup.value = now._with(path: status.path, written: now.written, error: now.error);
+      _backup.value = now._with(path: status.path, written: now.written, problem: now.problem);
     }
   }
 
@@ -1396,15 +1398,15 @@ class UserStore {
   Future<void> _watched(Future<void> Function() step) async {
     final slow = Timer(_slowAfter, () {
       final status = _backup.value;
-      _backup.value = status._with(written: status.written, error: _slowError);
+      _backup.value = status._with(written: status.written, problem: BackupProblem.noAnswer);
     });
     try {
       await step();
     } finally {
       slow.cancel();
       final status = _backup.value;
-      if (status.error == _slowError) {
-        _backup.value = status._with(written: status.written, error: null);
+      if (status.problem == BackupProblem.noAnswer) {
+        _backup.value = status._with(written: status.written, problem: null);
       }
     }
   }
@@ -1495,14 +1497,14 @@ class UserStore {
         if (_backup.value.savedAt == null) _earlierDue = true;
         _backupThere = true;
         _backup.value =
-            BackupStatus(path: r.path, written: true, savedAt: r.savedAt, error: r.error);
+            BackupStatus(path: r.path, written: true, savedAt: r.savedAt, problem: r.problem);
       }
     } catch (e) {
       debugPrint('Mufradat: backup failed: $e');
       _backupDirty = true;
       _backup.value = _backup.value._with(
         written: false, // or older than the words
-        error: 'The backup file could not be written. Use Export to save a copy.',
+        problem: BackupProblem.notWritten,
       );
     }
   }
@@ -1520,7 +1522,7 @@ class UserStore {
     if (status.path == null) {
       if (status.supported) unawaited(_locateBackup());
     } else if (_backupThere) {
-      _backup.value = status._with(written: true, error: status.error);
+      _backup.value = status._with(written: true, problem: status.problem);
     }
     if (!_backupThere && status.supported) _scheduleBackup();
     await _finishMove();

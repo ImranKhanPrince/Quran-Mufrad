@@ -2,16 +2,30 @@ import 'storage_stub.dart'
     if (dart.library.io) 'storage_io.dart'
     if (dart.library.js_interop) 'storage_web.dart' as impl;
 
+/// What is wrong with the backup, for Settings to tell; the words are in
+/// `l10n.backup.problem`.
+enum BackupProblem {
+  /// The shared Documents folder could not be written, so the backup is in the
+  /// app's own folder.
+  inAppFolder,
+
+  /// The backup file could not be written.
+  notWritten,
+
+  /// The backup folder does not answer.
+  noAnswer,
+}
+
 /// Where the autosaved backup copy went.
 class BackupResult {
-  const BackupResult({required this.path, required this.savedAt, this.error});
+  const BackupResult({required this.path, required this.savedAt, this.problem});
 
   /// Full path of the backup file (or a description on the web).
   final String path;
   final DateTime savedAt;
 
   /// Why the public location could not be used, when a fallback was taken.
-  final String? error;
+  final BackupProblem? problem;
 }
 
 /// "2026-12-26", for file names.
