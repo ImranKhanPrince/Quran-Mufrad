@@ -8,7 +8,6 @@ import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'panel_metrics.dart';
-import 'pictures_on_hold.dart';
 import 'swap.dart';
 import 'tuck.dart';
 import 'word_controller.dart';

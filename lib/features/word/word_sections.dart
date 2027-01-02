@@ -9,7 +9,6 @@ import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'know_rows.dart' show textWidth;
 import 'panel_metrics.dart';
-import 'pictures_on_hold.dart';
 import 'swap.dart';
 import 'tuck.dart';
 import 'word_forms.dart';

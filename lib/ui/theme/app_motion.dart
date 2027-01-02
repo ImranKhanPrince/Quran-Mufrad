@@ -48,7 +48,30 @@ abstract final class AppMotion {
   static const Motion cardReveal = Motion(200, Curves.easeOutCubic);
   static const double cardRise = 8;
 
-  static const Motion nextCard = Motion(160, Curves.easeOut);
+  /// From one flashcard to the next: the new one fades in and comes
+  /// [cardShift] from the right, the old one goes as far to the left.
+  static const Motion nextCard = Motion(200, Curves.easeOutCubic);
+  static const double cardShift = 24;
+
+  /// Root, family and meaning settle in, in that order, after "Reveal".
+  static const Motion answers = Motion(300, Curves.easeOut);
+
+  /// One step of the step line fills.
+  static const Motion stepUp = Motion(240, Curves.easeOutCubic);
+
+  /// The progress line of a session glides to its new width.
+  static const Motion progress = Motion(240, Curves.easeOutCubic);
+
+  /// A grade button under the finger.
+  static const Motion press = Motion(100, Curves.easeOut);
+
+  /// Lines and squares of the summary and of Statistics grow in.
+  static const Motion grow = Motion(450, Curves.easeOutCubic);
+
+  /// Milliseconds from one growing line to the next. At most five lines, so
+  /// that no chain is longer than 690 ms.
+  static const int growStagger = 60;
+
   static const Motion undoBar = Motion(160, Curves.easeOut);
 
   /// How long the undo bar stays.

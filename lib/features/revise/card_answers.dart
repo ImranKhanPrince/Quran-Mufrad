@@ -1,10 +1,5 @@
-import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Tooltip, TooltipTriggerMode;
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
@@ -467,7 +462,7 @@ class _FamilyAnswer extends StatelessWidget {
 /// The meaning in this ayah, the largest text on the card after the Arabic,
 /// and how the word came to mean it. Once it is revealed, holding the meaning
 /// opens pictures of it; a tap does what it did before.
-class _MeaningAnswer extends StatefulWidget {
+class _MeaningAnswer extends StatelessWidget {
   const _MeaningAnswer({
     required this.words,
     required this.word,
@@ -483,91 +478,18 @@ class _MeaningAnswer extends StatefulWidget {
   final GlobalKey? textKey;
 
   @override
-  State<_MeaningAnswer> createState() => _MeaningAnswerState();
-}
-
-class _MeaningAnswerState extends State<_MeaningAnswer> {
-  final GlobalKey _area = GlobalKey();
-
-  /// Whether [position] is on the meaning. The target of the note under it
-  /// reaches up over its lower part, so this cannot be asked of the meaning's
-  /// own hit test.
-  bool _onMeaning(Offset position) {
-    final box = _area.currentContext?.findRenderObject();
-    return box is RenderBox && (Offset.zero & box.size).contains(box.globalToLocal(position));
-  }
-
-  Future<void> _pictures() async {
-    unawaited(HapticFeedback.lightImpact());
-    final opened = await openLink(pictureSearch(widget.lemma.glossEn));
-    if (!opened && mounted) UndoBar.tell(context, () => l10n.links.noBrowser);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final _MeaningAnswer(:words, :word, :lemma) = widget;
-    final held = widget.revealed && lemma.glossEn.trim().isNotEmpty;
-    final c = AppColors.of(context);
-    // Only Android has a name for the long press itself; elsewhere a hint says
-    // the same as a sentence.
-    final named = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return RawGestureDetector(
-      excludeFromSemantics: true, // the meaning says it
-      gestures: {
-        if (held)
-          _HoldOn: GestureRecognizerFactoryWithHandlers<_HoldOn>(
-            () => _HoldOn(debugOwner: this),
-            (hold) => hold
-              ..accepts = _onMeaning
-              ..onLongPress = _pictures,
-          ),
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MergeSemantics(
-            key: _area,
-            child: Semantics(
-              hint: held && !named ? l10n.links.picturesHint : null,
-              onLongPressHint: held && named ? l10n.links.picturesAction : null,
-              onLongPress: held ? _pictures : null,
-              // For the mouse only.
-              child: Tooltip(
-                message: held ? l10n.links.pictures : '',
-                triggerMode: TooltipTriggerMode.manual,
-                excludeFromSemantics: true,
-                waitDuration: const Duration(milliseconds: 500),
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  borderRadius: BorderRadius.circular(AppRadius.row),
-                ),
-                textStyle: AppType.meta.on(c.onAccent),
-                child: Text(word.gloss.trim(), key: widget.textKey, style: AppType.answer),
-              ),
-            ),
-          ),
-          WordNote(
-            controller: words,
-            text: words.store.entryOf(lemma)?.note ?? '',
-            hint: lemma.hasRoot ? l10n.common.addMorphNote : l10n.common.addNote,
-            name: l10n.common.morphNote,
-            // 20 high at least, 44 to touch; the meaning is not tappable.
-            reach: 24,
-            onSave: (text) => words.store.setNote(lemma, text),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A long press that only a pointer [accepts] takes part in.
-class _HoldOn extends LongPressGestureRecognizer {
-  _HoldOn({super.debugOwner});
-
-  late bool Function(Offset position) accepts;
-
-  @override
-  bool isPointerAllowed(PointerDownEvent event) =>
-      accepts(event.position) && super.isPointerAllowed(event);
+  Widget build(BuildContext context) => PicturesOnHold(
+    search: lemma.glossEn,
+    enabled: revealed,
+    meaning: Text(word.gloss.trim(), key: textKey, style: AppType.answer),
+    below: WordNote(
+      controller: words,
+      text: words.store.entryOf(lemma)?.note ?? '',
+      hint: lemma.hasRoot ? l10n.common.addMorphNote : l10n.common.addNote,
+      name: l10n.common.morphNote,
+      // 20 high at least, 44 to touch; the meaning is not tappable.
+      reach: 24,
+      onSave: (text) => words.store.setNote(lemma, text),
+    ),
+  );
 }
