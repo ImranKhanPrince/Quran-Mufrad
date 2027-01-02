@@ -242,8 +242,8 @@ void main() {
       await _open(tester, screen);
       await _tap(tester, find.byType(WordRow).first);
       expect(find.byType(WordPanel), findsOneWidget);
-      // The panel's own texts are not the Library's: only the picture.
-      tester.takeException();
+      // The panel's own texts are not the Library's: only the picture. An
+      // overflow of the panel fails the test by itself.
       await snap(tester, 'bn-library-word-$at');
     });
 
@@ -409,7 +409,6 @@ void main() {
         expect(scroll.offset, offset);
         expect(open()?.loc, word, reason: 'the word stays open');
         expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'a');
-        tester.takeException(); // the word panel has its own layout to mind
       }
 
       await speaks(AppLanguage.bn);
@@ -443,7 +442,6 @@ void main() {
       await dataIn(tester, env.repo, language);
       await settle(tester);
       expect(find.widgetWithText(BackLink, name).hitTestable(), findsOneWidget);
-      tester.takeException(); // the root page has its own layout to mind
     }
   });
 }
