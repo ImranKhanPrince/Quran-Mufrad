@@ -12,6 +12,7 @@ import 'swap.dart';
 import 'tuck.dart';
 import 'word_controller.dart';
 import 'word_note.dart';
+import 'word_revision.dart';
 
 /// "Guess, then reveal": root, family and meaning with their answers and
 /// toggles (design spec 7.4, part 2).
@@ -28,24 +29,48 @@ class KnowRows extends StatelessWidget {
     final metrics = PanelMetrics.of(context);
     final mark = controller.store.markOf(lemma);
     final guessing = controller.isGuessing;
+    final store = controller.store;
+    final header = guessing ? l10n.word.guessThenReveal : l10n.word.whatYouKnow;
+    final headerStyle = AppType.label.on(c.t3);
+    // Once nothing is hidden, the right side says when the word comes back.
+    final back = guessing
+        ? null
+        : returnHead(store.entryOf(lemma), store.now.millisecondsSinceEpoch);
+    final backStyle = AppType.meta.on(c.t3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Hairline(),
         SizedBox(
           height: scaled(context, metrics.headerHeight),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  guessing ? l10n.word.guessThenReveal : l10n.word.whatYouKnow,
-                  style: AppType.label.on(c.t3),
-                ),
-              ),
-              if (guessing) TextLink(l10n.word.revealAll, onTap: controller.revealAll),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final fits =
+                  back != null &&
+                  textWidth(context, header, headerStyle) +
+                          12 +
+                          textWidth(context, back, backStyle) <=
+                      constraints.maxWidth;
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Semantics(header: true, child: Text(header, style: headerStyle)),
+                  if (guessing)
+                    TextLink(l10n.word.revealAll, onTap: controller.revealAll)
+                  else if (fits) ...[
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        back,
+                        softWrap: false,
+                        textAlign: TextAlign.end,
+                        style: backStyle,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
         for (final flag in Flag.values)

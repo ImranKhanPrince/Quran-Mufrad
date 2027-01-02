@@ -13,6 +13,7 @@ import 'panel_metrics.dart';
 import 'swap.dart';
 import 'word_controller.dart';
 import 'word_forms.dart';
+import 'word_revision.dart';
 import 'word_sections.dart';
 
 /// Everything about the selected word, with its actions pinned to the bottom
@@ -499,6 +500,7 @@ class _WordContentState extends State<_WordContent> {
               onTap: _openForm,
             ),
           ),
+        if (mark.collected) WordRevision(store: store, lemma: lemma),
         if (!mark.collected) AlreadyKnown(onRemember: () => _markRemembered(context, controller)),
         if (store.collectedCount < _WordContent._marksUntil) const MarksSection(),
       ],

@@ -17,7 +17,8 @@ enum WordOrigin {
   form,
 
   /// A row of "Worth another look" on Statistics. The row gives no answer, so
-  /// the word opens hidden, as from the reader. Filled by package E.
+  /// the word opens hidden, as from the reader; unlike there, its heading
+  /// leads to the ayah.
   statistics,
 }
 
@@ -102,7 +103,8 @@ class WordController extends ChangeNotifier {
 
   /// Selects [word] and decides what starts hidden: everything that applies,
   /// except for a remembered word or one opened from a list that already
-  /// shows the answers. A note being edited is saved first. Opening the word
+  /// shows the answers (the Library, the root page; not Statistics, whose rows
+  /// show none). A note being edited is saved first. Opening the word
   /// that is already open changes nothing.
   void open(Word word, {WordOrigin origin = WordOrigin.reader}) {
     if (_word?.loc == word.loc && _origin == origin) return;
