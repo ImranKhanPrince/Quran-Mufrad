@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -118,9 +119,11 @@ class _WordPanelState extends State<WordPanel> {
       _scrollBeforeEditing ??= _scroll.offset;
     }
     final next = _controller.word;
-    if (next == null && _isSheet || next?.loc == _word?.loc) return;
+    if (next == null && _isSheet) return;
+    // The same word again is the same place, in another language.
+    final moved = next?.loc != _word?.loc;
     _word = next;
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (moved && _scroll.hasClients) _scroll.jumpTo(0);
   }
 
   /// Keeps a note that is being edited 16 above the keyboard, or under the
@@ -274,8 +277,6 @@ class _PinnedAround extends MultiChildLayoutDelegate {
 class _CloseStrip extends StatelessWidget {
   const _CloseStrip({required this.onClose, required this.side});
 
-  static const String _label = 'Close word';
-
   /// From the edge of the target to the strokes of the cross.
   static const double _air = 18;
 
@@ -295,7 +296,7 @@ class _CloseStrip extends StatelessWidget {
           alignment: Alignment.centerRight,
           // For the mouse only. The label below is for screen readers.
           child: Tooltip(
-            message: _label,
+            message: l10n.word.close,
             triggerMode: TooltipTriggerMode.manual,
             excludeFromSemantics: true,
             waitDuration: const Duration(milliseconds: 500),
@@ -308,7 +309,7 @@ class _CloseStrip extends StatelessWidget {
               onTap: onClose,
               radius: AppRadius.control,
               focusOffset: -2,
-              semanticLabel: _label,
+              semanticLabel: l10n.word.close,
               child: SizedBox.square(
                 dimension: AppSpace.minTarget,
                 child: Center(child: AppIcon(AppIcons.cross, color: c.t2)),
@@ -341,7 +342,7 @@ class _Grabber extends SliverPersistentHeaderDelegate {
     return Semantics(
       container: true,
       button: true,
-      label: 'Close word',
+      label: l10n.word.close,
       onTap: onClose,
       child: ColoredBox(
         color: c.surface,
@@ -381,9 +382,7 @@ class _NoWord extends StatelessWidget {
                 ValueListenableBuilder(
                   valueListenable: controller.store.settings,
                   builder: (context, settings, _) => BalancedText(
-                    settings.collectOnTap
-                        ? 'Tap a word to look at it and collect it.'
-                        : 'Tap a word to look at it. Hold it to collect it.',
+                    settings.collectOnTap ? l10n.word.tapCollects : l10n.word.holdCollects,
                     style: AppType.rowTitle.on(AppColors.of(context).t2),
                   ),
                 ),
@@ -454,7 +453,7 @@ class _WordContentState extends State<_WordContent> {
         children: [
           _Heading(word: word, mark: WordMark.empty),
           PlainGloss(word.gloss),
-          Breakdown(word),
+          Breakdown(word, notes: controller.showsPieceNotes),
         ],
       );
     }
@@ -470,7 +469,11 @@ class _WordContentState extends State<_WordContent> {
       children: [
         _Heading(word: word, mark: mark, onOpen: toReader),
         KnowRows(controller: controller, word: word, lemma: lemma),
-        Breakdown(word),
+        Breakdown(
+          word,
+          notes: controller.showsPieceNotes,
+          hideMain: controller.isHidden(Flag.meaning),
+        ),
         RevealSwitch(
           shown: controller.showsGrammar,
           hidden: ClosedGrammar(onShow: controller.showGrammar),
@@ -478,7 +481,7 @@ class _WordContentState extends State<_WordContent> {
         ),
         RevealSwitch(
           shown: controller.showsForms,
-          hidden: const LockedSection('Dictionary word'),
+          hidden: LockedSection(l10n.word.dictionaryWord),
           child: DictionaryWord(
             lemma,
             linked: !controller.isHidden(Flag.meaning),
@@ -488,7 +491,7 @@ class _WordContentState extends State<_WordContent> {
         if (forms.isNotEmpty)
           RevealSwitch(
             shown: controller.showsForms,
-            hidden: const LockedSection('Forms in the Quran'),
+            hidden: LockedSection(l10n.common.formsInQuran),
             child: Forms(
               forms,
               current: currentForm(controller.repo, forms, word),
@@ -506,7 +509,7 @@ class _WordContentState extends State<_WordContent> {
 /// Retires the word and offers the way back.
 void _markRemembered(BuildContext context, WordController controller) {
   final undo = controller.markRemembered();
-  UndoBar.show(context, 'Marked remembered', onUndo: undo);
+  UndoBar.tell(context, () => l10n.common.markedRemembered, onUndo: undo);
 }
 
 /// Transliteration and place on the left, the word with its mark on the
@@ -519,14 +522,14 @@ class _Heading extends StatelessWidget {
   final VoidCallback? onOpen;
 
   String get _kind => word.tags.has('INL')
-      ? 'Disconnected letters'
+      ? l10n.word.disconnectedLetters
       : switch (word.tags.pos) {
-          'V' => 'Verb',
-          'N' => 'Noun',
-          _ => 'Particle',
+          'V' => l10n.word.verb,
+          'N' => l10n.word.noun,
+          _ => l10n.word.particle,
         };
 
-  String get _place => '${word.loc.ayahLabel}, word ${word.loc.word}';
+  String get _place => l10n.word.placeOfWord(word.loc.surah, word.loc.ayah, word.loc.word);
 
   /// The two lines on the left. As a link, the place is underlined.
   Widget _facts(AppColors c, TapState state) => Column(
@@ -582,8 +585,7 @@ class _Heading extends StatelessWidget {
                         child: Tappable.builder(
                           onTap: onOpen,
                           radius: 4,
-                          semanticLabel:
-                              '${word.translit}. $_kind. Open $_place in the reader',
+                          semanticLabel: l10n.word.openPlace(word.translit, _kind, _place),
                           builder: (context, state) => _facts(c, state),
                         ),
                       ),
@@ -624,22 +626,22 @@ class _Actions extends StatelessWidget {
   void _collect(BuildContext context) {
     final undo = controller.collect();
     final text = AppScope.of(context).script.plainTextOf(word);
-    UndoBar.show(context, 'Collected', word: text, onUndo: undo);
+    UndoBar.tell(context, () => l10n.common.collectedNow, word: text, onUndo: undo);
   }
 
   Future<void> _askToRemove(BuildContext context) async {
     final answer = await showAppDialog(
       context,
-      title: 'Remove this word?',
-      text: 'Its flags and your note on how it morphed will be deleted. The root note stays.',
-      cancel: 'Keep',
-      confirm: 'Remove',
+      title: l10n.word.askToRemove,
+      text: l10n.word.removeLoses,
+      cancel: l10n.word.keep,
+      confirm: l10n.word.remove,
       danger: true,
     );
     if (answer != DialogAnswer.confirmed || !context.mounted) return;
     if (controller.word?.loc != word.loc) return;
     final undo = controller.remove();
-    UndoBar.show(context, 'Removed from your words', onUndo: undo);
+    UndoBar.tell(context, () => l10n.word.removed, onUndo: undo);
   }
 
   @override
@@ -664,20 +666,20 @@ class _Actions extends StatelessWidget {
         spacing: 10,
         children: [
           if (!mark.collected)
-            Expanded(child: AppButton.primary('Collect word', onTap: () => _collect(context)))
+            Expanded(child: AppButton.primary(l10n.word.collect, onTap: () => _collect(context)))
           else ...[
             Expanded(
               child: AppButton.quiet(
-                mark.remembered ? 'Remembered' : 'Collected',
+                mark.remembered ? l10n.common.remembered : l10n.common.collected,
                 icon: AppIcons.check,
                 onTap: () => _askToRemove(context),
               ),
             ),
             Expanded(
               child: mark.remembered
-                  ? AppButton.outlined('Back to learning', onTap: controller.backToLearning)
+                  ? AppButton.outlined(l10n.common.backToLearning, onTap: controller.backToLearning)
                   : AppButton.outlined(
-                      'Mark remembered',
+                      l10n.common.markRemembered,
                       onTap: () => _markRemembered(context, controller),
                     ),
             ),

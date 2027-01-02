@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'tuck.dart';
@@ -54,7 +55,7 @@ class WordNote extends StatefulWidget {
   final Widget Function(BuildContext context, Widget child, {required bool editing})? frame;
 
   /// How a hint is set, 14 / 20.
-  static final TextStyle hintStyle = AppType.sys.copyWith(height: 20 / 14);
+  static TextStyle get hintStyle => AppType.sys.copyWith(height: 20 / 14);
 
   /// From the middle of a one-line hint down to its baseline.
   static double hintBaseline(BuildContext context) => scaled(context, 20) * 0.28;
@@ -153,7 +154,7 @@ class _WordNoteState extends State<WordNote> with WidgetsBindingObserver {
       child: Tappable.builder(
         onTap: _edit,
         radius: AppRadius.row,
-        semanticLabel: empty ? widget.hint : '${widget.name}: ${widget.text}. Edit',
+        semanticLabel: empty ? widget.hint : l10n.word.editNote(widget.name, widget.text),
         builder: (context, state) => Padding(
           padding: EdgeInsets.only(top: widget.reach),
           child: Stack(
