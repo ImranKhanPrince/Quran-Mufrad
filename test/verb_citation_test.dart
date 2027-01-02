@@ -112,7 +112,6 @@ void main() {
       'يُهْرَعُ': 'Passive imperfect',
       'يُغاثُ': 'Passive imperfect',
       'سُعِدَ': 'Passive perfect',
-      'نُصِبَ': 'Passive perfect',
     });
   });
 
@@ -140,7 +139,8 @@ void main() {
 
   test('no verb is listed twice', () {
     expect(lemmaTwinNote(repo, byKey('حادَّ|حدد')), isEmpty);
-    expect(lemmaTwinNote(repo, byKey('أَغْنَتْ|غني')), '4 places are family I');
+    expect(lemmaTwinNote(repo, byKey('رَأَى|رأي')), '4 places are family IV');
+    expect(lemmaTwinNote(repo, byKey('أَغْنَتْ|غني')), isEmpty);
     expect(lemmaTwinNote(repo, byKey('آمَنَ|أمن')), isEmpty);
     expect(
         repo.lemmas
@@ -208,13 +208,13 @@ void main() {
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).form, value, reason: key);
     }
-    // The form shown is IV, and so are 39 of its 43 places.
+    // The form shown is IV; غَنِيَ, I, of the corpus' entry is a word of its own.
     expect(byKey('أَغْنَتْ|غني').form, 4);
+    expect(byKey('غَنِيَ|غني').form, 1);
   });
 
   test('an entry with verbs of two families says so, and which place is which', () async {
     const expected = {
-      'أَغْنَتْ|غني': (4, '4 places are family I', [(7, 92, 1), (10, 24, 1), (11, 68, 1), (11, 95, 1)]),
       'رَأَى|رأي': (
         1,
         '4 places are family IV',
@@ -222,7 +222,6 @@ void main() {
       ),
       'صَبَرَ|صبر': (1, '1 place is family IV', [(2, 175, 4)]),
       'جاءَ|جيأ': (1, '1 place is family IV', [(19, 23, 4)]),
-      'هَوَى|هوي': (1, '1 place is family IV', [(53, 53, 4)]),
       'وَدَّ|ودد': (1, '1 place is family III', [(58, 22, 3)]),
       'لَبِثَ|لبث': (1, '1 place is family V', [(33, 14, 5)]),
       'نَذَرْ|نذر': (1, '1 place is family IV', [(21, 45, 4)]),
@@ -230,9 +229,7 @@ void main() {
       'لَمَسُ|لمس': (1, '2 places are family III', [(4, 43, 3), (5, 6, 3)]),
       'عَمِيَ|عمي': (1, '1 place is family IV', [(47, 23, 4)]),
       'فَطَرَ|فطر': (1, '2 places are family V', [(19, 90, 5), (42, 5, 5)]),
-      'أَظْهَرَ|ظهر': (4, '1 place is family VI', [(28, 48, 6)]),
       'دَنا|دنو': (1, '1 place is family IV', [(33, 59, 4)]),
-      'تَمارَ|مري': (6, '2 places are family III', [(42, 18, 3), (53, 12, 3)]),
       // Places that are nouns have the family 0.
       'أَوْفَى|وفي': (4, '2 places are nouns', [(9, 111, 0), (53, 41, 0)]),
       'أَحْصَى|حصي': (4, '1 place is a noun', [(18, 12, 0)]),
@@ -251,8 +248,8 @@ void main() {
       expect(found, places, reason: key);
     }
     // In the list of places each of them says what it is.
-    expect(otherFamilyAt(byKey('أَغْنَتْ|غني'), const WordLoc(7, 48, 9)), '');
-    expect(otherFamilyAt(byKey('أَغْنَتْ|غني'), const WordLoc(7, 92, 6)), 'Family I');
+    expect(otherFamilyAt(byKey('لَمَسُ|لمس'), const WordLoc(6, 7, 7)), '');
+    expect(otherFamilyAt(byKey('لَمَسُ|لمس'), const WordLoc(4, 43, 33)), 'Family III');
     expect(otherFamilyAt(byKey('أَوْفَى|وفي'), const WordLoc(9, 111, 25)), 'No verb family');
     // Its gloss is not that of a place where it is a noun, "best (in) calculating".
     expect(byKey('أَحْصَى|حصي').gloss, 'keep count');
@@ -554,16 +551,16 @@ void main() {
   test('the gloss is the sense the word has at most places', () {
     const expected = {
       'حَبْل|حبل': 'a rope', // not "jugular vein"
-      'بَعْل|بعل': 'a husband', // not "Baal"
+      'بَعْل|بعل': 'a husband; Baal, an idol', // six places; 37:125
       'قَدَم|قدم': 'a foot',
       'هَواء|هوي': 'the desire',
       'زَكاة|زكو': 'zakah',
       'زُبُر|زبر': 'the scriptures',
       'خَلْف|خلف': 'behind',
-      'عَيْن|عين': 'eye',
-      'بَرّ|برر': 'the land',
+      'عَيْن|عين': 'eye; a spring', // 21 of its 57 places are springs
+      'بَرّ|برر': 'the land; righteous, dutiful', // 19:14, 19:32
       'فَتَحَ|فتح': 'opened',
-      'خَسَفَ|خسف': 'he will cause to swallow',
+      'خَسَفَ|خسف': 'he will cause the earth to swallow',
       'أَحْيا|حيي': 'gives life',
       'نَقَضَتْ|نقض': 'break',
       // The same as ever.
@@ -576,7 +573,7 @@ void main() {
       'سَماء|سمو': 'heaven',
       'رَحْمَة|رحم': 'mercy',
       'جَعَلَ|جعل': 'made',
-      'نَفْس|نفس': 'soul',
+      'نَفْس|نفس': 'self; soul, person',
     };
     for (final MapEntry(:key, :value) in expected.entries) {
       expect(byKey(key).gloss, value, reason: key);

@@ -65,8 +65,8 @@ void main() {
           await show(tester, env, shot, RootPage(root: root(letters)));
         }
         for (final (shot, key) in [
-          ('places-aghna', 'أَغْنَتْ|غني'),
-          ('places-tamara', 'تَمارَ|مري'),
+          ('places-raa', 'رَأَى|رأي'),
+          ('places-lamasa', 'لَمَسُ|لمس'),
           ('places-waswasa', 'وَسْوَسَ|وسوس'),
           ('places-ahsa', 'أَحْصَى|حصي'),
         ]) {
@@ -84,8 +84,8 @@ void main() {
         for (final (shot, loc) in [
           ('word-waswasa', const WordLoc(7, 20, 1)),
           ('word-ishmaazza', const WordLoc(39, 45, 5)),
-          ('word-aghna-iv', const WordLoc(7, 48, 9)),
-          ('word-aghna-i', const WordLoc(7, 92, 6)),
+          ('word-lamasa-i', const WordLoc(6, 7, 7)),
+          ('word-lamasa-iii', const WordLoc(4, 43, 33)),
           ('word-awfa-noun', const WordLoc(9, 111, 25)),
         ]) {
           final words = WordController(repo: env.repo, store: env.store);

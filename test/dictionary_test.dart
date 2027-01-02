@@ -591,7 +591,7 @@ void main() {
 
     testWidgets('a place of another family says so, and so does the header', (tester) async {
       final env = await ShotEnv.load(tester);
-      final lemma = env.repo.lemmaByKey('تَمارَ|مري')!;
+      final lemma = env.repo.lemmaByKey('لَمَسُ|لمس')!;
       for (final size in [ShotSize.phone, ShotSize.tablet]) {
         await pumpShot(
           tester,
@@ -603,12 +603,12 @@ void main() {
           size,
         );
         await settle(tester, frames: 40);
-        expect(find.text('Verb · Family VI'), findsOneWidget);
+        expect(find.text('Verb · Family I'), findsOneWidget);
         expect(find.text('2 places are family III'), findsOneWidget);
-        // 42:18 and 53:12, but not 53:55 and 54:36.
+        // 4:43 and 5:6, but not 6:7 and 72:8.
         final marked = find.textContaining('Family III', findRichText: true);
         expect(marked, findsNWidgets(2));
-        expect(find.textContaining('42:18', findRichText: true).evaluate().single.widget,
+        expect(find.textContaining('4:43', findRichText: true).evaluate().single.widget,
             marked.evaluate().first.widget);
       }
     });

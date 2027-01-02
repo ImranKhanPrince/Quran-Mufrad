@@ -35,9 +35,12 @@ jobs:
       - run: flutter analyze --no-pub lib test tool
       - run: python3 -B tool/check_l10n.py
       - name: The Quran font and the lemma keys are unchanged
+        # The keys of builds +2 to +8 are the first 4789 lines; new ones are only
+        # added after them, and none twice.
         run: |
           echo "aa68bffce289b4c0ebac68e90502eb69e42356abcd1603cb2b8e99c2c723f145  assets/fonts/UthmanicHafs_V22.ttf" | sha256sum -c -
-          test "$(wc -l < test/support/lemma_keys.txt)" -eq 4789
+          test "$(head -n 4789 test/support/lemma_keys.txt | sha256sum | cut -d' ' -f1)" = be5ccb16cbb865e1bc9c29eb3fc4552c8344f4e6e639280219d8347806acd851
+          test -z "$(LC_ALL=C sort test/support/lemma_keys.txt | LC_ALL=C uniq -d)"
 
   tests:
     name: Tests ${{ matrix.shard }} of 8

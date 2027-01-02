@@ -431,12 +431,12 @@ void main() {
 
   testWidgets('the family is that of the word on the card', (tester) async {
     const size = Size(390, 844);
-    await reveal(tester, const WordLoc(7, 48, 9), size); // أَغْنَىٰ
-    expect(find.textContaining('Family IV'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await reveal(tester, const WordLoc(7, 92, 6), size); // يَغْنَوْا۟, in the same entry
+    await reveal(tester, const WordLoc(6, 7, 7), size); // فَلَمَسُوهُ
     expect(find.text('Family I'), findsOneWidget);
-    expect(find.textContaining('Family IV'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await reveal(tester, const WordLoc(4, 43, 33), size); // لَـٰمَسْتُمُ, in the same entry
+    expect(find.textContaining('Family III'), findsOneWidget);
+    expect(find.text('Family I'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await reveal(tester, const WordLoc(9, 111, 25), size); // أَوْفَىٰ, a noun
     expect(find.text('No verb family'), findsOneWidget);

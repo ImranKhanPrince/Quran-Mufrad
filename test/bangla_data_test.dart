@@ -61,7 +61,7 @@ void main() {
 
     test('every dictionary word has a meaning, every surah a name', () async {
       final repo = await QuranRepo.load(language: AppLanguage.bn);
-      expect(repo.lemmas, hasLength(4697));
+      expect(repo.lemmas, hasLength(4721));
       for (final lemma in repo.lemmas) {
         expectBangla(lemma.gloss, lemma.key);
       }
