@@ -49,13 +49,19 @@ void main() {
     ('تَقِيّ|وقي', 'تُقاة|وقي', '3:102:7'),
     ('حَفِيظ|حفظ', 'حافِظ|حفظ', '6:61:7'),
     ('تَمارَ|مري', 'تُمارِ|مري', '42:18:17 53:12:1'),
+    ('كَبُرَ|كبر', 'كَبِرَ|كبر', '4:6:19'),
+    ('لَبَسْ|لبس', 'لَبِسَ|لبس', '16:14:12 18:31:15 35:12:19 44:53:1'),
+    ('بَلَوْ|بلو', 'بَلِيَ|بلو', '20:120:13'),
+    ('حَرام|حرم', 'حَرَم|حرم', '28:57:12 29:67:5'),
+    ('سُجُود|سجد', 'ساجِد|سجد', '2:125:22 22:26:16'),
+    ('لَيْل|ليل', 'لَيْلَة|ليل', '19:10:12 34:18:15 69:7:4 89:2:1'),
   ];
   List<WordLoc> places(String text) => [
     for (final place in text.split(' '))
       if (place.split(':').map(int.parse).toList() case [final s, final a, final w]) WordLoc(s, a, w),
   ];
 
-  test('the twenty new words come last, each with its text, kind, family, count and meaning', () {
+  test('the 24 new words come last, each with its text, kind, family, count and meaning', () {
     const expected = {
       'أَرْبَعِين|ربع': ('أَرْبَعِين', 'N', 0, 4, 'forty'),
       'هَوِيَ|هوي': ('هَوِيَ', 'V', 1, 3, 'desire'),
@@ -77,6 +83,10 @@ void main() {
       'أَهْوَى|هوي': ('أَهْوَى', 'V', 4, 1, 'he overthrew'),
       'إِناء|أني': ('إِناء', 'N', 0, 1, 'a vessel'),
       'نَصِبَ|نصب': ('نَصِبَ', 'V', 1, 1, 'toil, strive'),
+      'كَبِرَ|كبر': ('كَبِرَ', 'V', 1, 1, 'grow up'),
+      'لَبِسَ|لبس': ('لَبِسَ', 'V', 1, 4, 'wear'),
+      'بَلِيَ|بلو': ('بَلِيَ', 'V', 1, 1, 'decay, wear out'),
+      'حَرَم|حرم': ('حَرَم', 'N', 0, 2, 'a sanctuary'),
     };
     expect(repo.lemmas.skip(4697).map((l) => l.key), expected.keys.map(asStored));
     for (final MapEntry(:key, value: (text, kind, form, count, gloss)) in expected.entries) {
@@ -106,6 +116,28 @@ void main() {
     }
   });
 
+  test('the new verbs show their imperfect', () {
+    // غَنِيَ stands only in the jussive (لَمْ يَغْنَوْا۟); its imperfect is given by hand.
+    for (final (key, imperfect) in const [
+      ('غَنِيَ|غني', 'يَغْنَى'),
+      ('كَبِرَ|كبر', 'يَكْبَرُ'),
+      ('لَبِسَ|لبس', 'يَلْبَسُ'),
+      ('بَلِيَ|بلو', 'يَبْلَىٰ'),
+    ]) {
+      expect(byKey(key).imperfect, asStored(imperfect), reason: key);
+    }
+  });
+
+  test('the plurals that went to their singular have its kind and gender', () async {
+    for (final at in ['2:125:22', '22:26:16']) {
+      final tags = (await repo.wordAt(places(at).single)).tags;
+      expect((tags.has('ACT_PCPL'), tags.has('MP')), (true, true), reason: at);
+    }
+    for (final at in places('19:10:12 34:18:15 69:7:4 89:2:1')) {
+      expect((await repo.wordAt(at)).tags.has('FP'), isTrue, reason: at.label);
+    }
+  });
+
   test('the word that stays means what its own places say', () {
     const expected = {
       'أَرْبَع|ربع': 'four',
@@ -132,6 +164,12 @@ void main() {
       'تَقِيّ|وقي': 'righteous',
       'حَفِيظ|حفظ': 'a guardian',
       'تَمارَ|مري': 'doubt',
+      'كَبُرَ|كبر': 'is great, is hard to bear',
+      'لَبَسْ|لبس': 'mix',
+      'بَلَوْ|بلو': 'tests',
+      'حَرام|حرم': 'sacred',
+      'سُجُود|سجد': 'the prostration',
+      'لَيْل|ليل': 'night',
     };
     expect(expected.keys.toSet(), {for (final (old, _, _) in parted) old});
     for (final MapEntry(:key, :value) in expected.entries) {

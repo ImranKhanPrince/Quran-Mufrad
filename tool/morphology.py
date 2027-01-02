@@ -622,7 +622,7 @@ _MOVES = [
 # corpus, the word it is; the tags that change with it, as they are and as they are right, by
 # what stands before the root in the corpus and by what stands after the word; the places.
 # A word that no earlier build had gets an entry after all others (build_assets.py), in the
-# order of the Quran. MOVED, below, says the same of the places moved before.
+# order of PARTED_ENTRIES. MOVED, above, says the same of the places moved before.
 PARTED_NOUNS = [
     # ---- the tens. عِشْرُون, خَمْسِين, سِتِّين and ثَمانِين are words of their own in the corpus too.
     ("ربع", "أَرْبَع", "أَرْبَعِين", "", "", "2:51:4 5:26:5 7:142:10 46:15:19"),
@@ -650,6 +650,16 @@ PARTED_NOUNS = [
     ("خصم", "خَصِيم", "خِصام", "| MP", "VN VF:3 | M", "43:18:7"),  # فِى ٱلْخِصَامِ, "in dispute"
     ("وقي", "تَقِيّ", "تُقاة", "| FP", "VN VF:1 | FS", "3:102:7"),  # like 3:28
     ("ثني", "ثانِي", "ثانٍ", "", "ACT_PCPL VF:1 |", "22:9:1"),  # ثَانِىَ عِطْفِهِۦ
+
+    # ---- plurals under a word of their root that is not their singular, the second look
+    # وَٱلرُّكَّعِ ٱلسُّجُودِ, "and those who bow and prostrate": سُجُود here is the plural of
+    # ساجِد, as رُكَّع is of راكِع; at its other four places it is "prostration".
+    ("سجد", "سُجُود", "ساجِد", "", "ACT_PCPL VF:1 |", "2:125:22 22:26:16"),
+    # لَيَالٍ, "nights", is the plural of لَيْلَة (ثَلَـٰثَ لَيَالٍ, وَلَيَالٍ عَشْرٍ: a feminine), not of لَيْل.
+    ("ليل", "لَيْل", "لَيْلَة", "| P", "| FP", "19:10:12 34:18:15 69:7:4"),
+    ("ليل", "لَيْل", "لَيْلَة", "| MP", "| FP", "89:2:1"),
+    # حَرَمًا ءَامِنًا, "a safe sanctuary": the noun حَرَم, not the adjective حَرام, "sacred".
+    ("حرم", "حَرام", "حَرَم", "", "", "28:57:12 29:67:5"),
 ]
 PARTED_VERBS = [
     # ---- of family I, with another middle vowel
@@ -658,6 +668,12 @@ PARTED_VERBS = [
     ("نصب", "نُصِبَتْ", "نَصِبَ", "", "", "94:7:3"),
     ("حصر", "حَصِرَتْ", "حَصَرَ", "", "", "9:5:10"),
     ("بعد", "بَعُدَتْ", "بَعِدَ", "", "", "11:95:9"),
+    # يَلْبَسُونَ, "they wear": لَبِسَ يَلْبَسُ; تَلْبِسُوا۟ ٱلْحَقَّ بِٱلْبَـٰطِلِ, "mix", is لَبَسَ يَلْبِسُ.
+    ("لبس", "لَبَسْ", "لَبِسَ", "", "", "16:14:12 18:31:15 35:12:19 44:53:1"),
+    # وَمُلْكٍ لَّا يَبْلَىٰ, "a kingdom that does not decay": بَلِيَ يَبْلَى, not بَلا يَبْلُو, "test".
+    ("بلو", "بَلَوْ", "بَلِيَ", "", "", "20:120:13"),
+    # وَبِدَارًا أَن يَكْبَرُوا۟, "before they grow up": كَبِرَ يَكْبَرُ, not كَبُرَ يَكْبُرُ, "be great".
+    ("كبر", "كَبُرَ", "كَبِرَ", "", "", "4:6:19"),
     # ---- and of another family
     ("غني", "أَغْنَى", "غَنِيَ", "", "", "7:92:6 10:24:37 11:68:3 11:95:3"),
     ("هوي", "هَوَى", "أَهْوَى", "VF:1 |", "VF:4 |", "53:53:2"),
@@ -669,6 +685,16 @@ PARTED_VERBS = [
 PARTED = {
     tuple(map(int, place.split(":"))): (was, root)
     for root, was, _, _, _, places in PARTED_NOUNS + PARTED_VERBS for place in places.split()}
+# The words of both that had no entry before, as (word, root), in the order they were added.
+# Their entries are numbered in this order, after all others: a new one goes at the end,
+# so that no entry before it gets another number, wherever its places are.
+PARTED_ENTRIES = [
+    ("أَرْبَعِين", "ربع"), ("هَوِيَ", "هوي"), ("هائِد", "هود"), ("قِيام", "قوم"), ("غَنِيَ", "غني"),
+    ("ثَلاثِين", "ثلث"), ("سَبْعِين", "سبع"), ("غُلّ", "غلل"), ("حَصَرَ", "حصر"), ("فَرِقَ", "فرق"),
+    ("بَعِدَ", "بعد"), ("شَعْر", "شعر"), ("ثانٍ", "ثني"), ("شَحِيح", "شحح"), ("تِسْعُون", "تسع"),
+    ("خِصام", "خصم"), ("حِلْم", "حلم"), ("أَهْوَى", "هوي"), ("إِناء", "أني"), ("نَصِبَ", "نصب"),
+    ("كَبِرَ", "كبر"), ("لَبِسَ", "لبس"), ("بَلِيَ", "بلو"), ("حَرَم", "حرم"),
+]
 
 _KINDS = {"ACT_PCPL", "PASS_PCPL", "VN"}
 

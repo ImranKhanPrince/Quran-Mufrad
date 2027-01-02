@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds tool/bn/meanings.tsv, the Bangla meaning of every dictionary word.
 
-  python3 tool/bn/assemble_meanings.py BATCH_DIR [--decided FILE]
+  python3 tool/bn/assemble_meanings.py BATCH_DIR [--decided FILE]...
 
 BATCH_DIR holds the files of the translators, one line per word, tab separated:
 the key of the word first, and its Bangla meaning
@@ -13,14 +13,20 @@ meaning. Those are left out of the table, and tool/build_bn.py then needs
 --allow-missing.
 
 FILE holds what was decided afterwards about single words: a table with a
-heading, of which the columns "key" and "bangla_final" are read. They win over
-the batches.
+heading, of which the columns "key" and "bangla_final" (or "bangla") are read,
+and the English it was written for, "english_final" (or "english"), if it has
+one. They win over the batches, and a later FILE over an earlier one.
+
+A meaning made for another English meaning than the word has now is left out
+too, and named: that of a batch, whose in-NN.jsonl says the English it was
+asked for, or of a FILE.
 
 The table has one line per word, sorted by root like the batches: key, Arabic,
 English, Bangla. The first three are only there to read it by, and for
 build_bn.py to notice an English meaning that was changed afterwards.
 """
 import argparse
+import collections
 import json
 import pathlib
 import re
@@ -56,17 +62,18 @@ def read_batch(folder, number):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("batches", type=pathlib.Path)
-    ap.add_argument("--decided", type=pathlib.Path)
+    ap.add_argument("--decided", type=pathlib.Path, action="append", default=[])
     args = ap.parse_args()
 
     lexicon = load(DATA / "lexicon.json")
     rows = dict(zip(keys(lexicon), lexicon["lemmas"]))
     meanings, unchecked, missing = {}, [], []
+    asked_for = {}  # the English each meaning was made for
     numbers = sorted(p.stem[3:] for p in args.batches.glob("in-*.jsonl"))
     assert numbers, f"no in-NN.jsonl in {args.batches}"
     for number in numbers:
-        asked = [json.loads(line)["key"] for line in
-                 (args.batches / f"in-{number}.jsonl").read_text(encoding="utf-8").splitlines()]
+        asked = {row["key"]: row["en"] for row in map(json.loads, (
+            args.batches / f"in-{number}.jsonl").read_text(encoding="utf-8").splitlines())}
         batch = read_batch(args.batches, number)
         if batch is None:
             missing.append(number)
@@ -77,17 +84,26 @@ def main():
         assert set(found) <= set(asked), f"batch {number}: not asked for {set(found) - set(asked)}"
         assert not meanings.keys() & found.keys()
         meanings.update(found)
-    changed = 0
-    if args.decided:
-        head, *lines = args.decided.read_text(encoding="utf-8").splitlines()
+        asked_for.update((key, asked[key]) for key in found)
+    changed = collections.Counter()
+    for path in args.decided:
+        head, *lines = path.read_text(encoding="utf-8").splitlines()
+        head = head.split("\t")
+        column = "bangla_final" if "bangla_final" in head else "bangla"
+        english = next((c for c in ("english_final", "english") if c in head), None)
         for line in lines:
-            row = dict(zip(head.split("\t"), line.split("\t")))
-            meaning = " ".join(unicodedata.normalize("NFC", row["bangla_final"]).split())
-            assert meaning, f"{args.decided.name}: no meaning for {row['key']}"
-            changed += meanings.get(row["key"]) != meaning
+            row = dict(zip(head, line.split("\t")))
+            meaning = " ".join(unicodedata.normalize("NFC", row[column]).split())
+            assert meaning, f"{path.name}: no meaning for {row['key']}"
+            changed[path.name] += meanings.get(row["key"]) != meaning
             meanings[row["key"]] = meaning
+            asked_for[row["key"]] = row[english] if english else None
     unknown = meanings.keys() - rows.keys()
     assert not unknown, f"not in the dictionary: {sorted(unknown)}"
+    stale = sorted(k for k, m in meanings.items()
+                   if asked_for.get(k) is not None and asked_for[k] != rows[k][6])
+    for key in stale:
+        del meanings[key]
 
     empty = [k for k, m in meanings.items() if not m]
     odd = [(k, m) for k, m in meanings.items() if m and not _MEANING.fullmatch(m)]
@@ -105,8 +121,12 @@ def main():
     print(f"{len(meanings)} of {len(rows)} words have a meaning, from {len(numbers)} batches")
     print("batches not checked yet:", " ".join(unchecked) or "none")
     print("batches missing:", " ".join(missing) or "none")
-    if args.decided:
-        print(changed, "changed by", args.decided.name)
+    for path in args.decided:
+        print(changed[path.name], "changed by", path.name)
+    if stale:
+        print(len(stale), "made for another English meaning, left out:")
+        for key in stale:
+            print(f"  {key}: {asked_for[key]!r}, now {rows[key][6]!r}")
     if empty:
         print(len(empty), "empty:", " ".join(empty[:20]))
     for key, meaning in odd:

@@ -29,11 +29,11 @@ void main() {
       typed.replaceAllMapped(RegExp('([\u064B-\u0650])\u0651'), (m) => '\u0651${m[1]}');
 
   test('the keys are those there were, in their order, without the ones that went', () {
-    expect(keys, hasLength(4809));
+    expect(keys, hasLength(4813));
     expect(moved, hasLength(92));
     expect(moved.values.toSet(), hasLength(84));
     expect(repo.lemmas.map((l) => l.key), keys.where((key) => !moved.containsKey(key)));
-    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4717));
+    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4721));
   });
 
   test('the data names the keys that went as the file does', () {

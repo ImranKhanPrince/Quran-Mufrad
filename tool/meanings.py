@@ -867,6 +867,7 @@ IN_OUR_WORDS = {
     ("حَصِرَتْ", "حصر"): "be constricted, be reluctant",  # not "restraining"
     ("بَعِدَ", "بعد"): "perish",  # not "was taken away"
     ("بَعُدَتْ", "بعد"): "was far",  # not "was long"
+    ("بَلِيَ", "بلو"): "decay, wear out",  # not "deteriorate"
     # Decided when every meaning was held against all places of its word, two readers and
     # a third agreeing. What the gloss chosen says is wrong, too narrow, or only one of the
     # senses that a good part of the places have; they stand side by side, the commoner
@@ -910,6 +911,7 @@ IN_OUR_WORDS = {
     ("يُثْبِتُ", "ثبت"): "confirms; restrains",  # not "confirms"
     ("أَثْخَن", "ثخن"): "he has subdued thoroughly",  # not "he has battled strenuously"
     ("ثُلاث", "ثلث"): "three each",  # not "three"
+    ("رُباع", "ربع"): "four each",  # not "four"
     ("مَثْنَى", "ثني"): "two each, in pairs",  # not "two"
     ("أَثارُ", "ثور"): "raise; plough",  # not "raise"
     ("جُدَد", "جدد"): "colored streaks, tracks",  # not "tracts"

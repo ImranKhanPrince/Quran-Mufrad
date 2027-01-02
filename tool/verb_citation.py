@@ -88,6 +88,7 @@ REVIEWED = {
     ("نُصِبَتْ", "نصب"): "نَصَبَ",  # to set up (نَصِبَ, "to toil", of 94:7 is another word)
     ("حَصَرَ", "حصر"): "حَصَرَ",  # to besiege, a command only (حَصِرَ, "to be constricted", is another word)
     # Only Qutrub has the verb with this imperfect.
+    ("كَبِرَ", "كبر"): "كَبِرَ",  # to grow up, grow old (كَبُرَ: to be great), of 4:6 يَكْبَرُوا۟
     ("تَعْضُلُ", "عضل"): "عَضَلَ",
     ("يَبْخَسْ", "بخس"): "بَخَسَ",
     ("يَزِرُ", "وزر"): "وَزَرَ",
@@ -213,6 +214,8 @@ IMPERFECTS = {
     ("نَسْفَعًۢ", "سفع"): ("يَسْفَعُ", (96, 15, 5)),  # لَنَسْفَعًۢا
     ("يُنازِعُ", "نزع"): ("يُنَٰزِعُ", (22, 67, 8)),  # يُنَـٰزِعُنَّكَ
     ("تَرْقَى", "رقي"): ("يَرْقَىٰ", (17, 93, 8)),  # أَوْ تَرْقَىٰ
+    # Only in the jussive, after لَمْ: كَأَن لَّمْ تَغْنَ بِٱلْأَمْسِ (morphology.PARTED_VERBS).
+    ("غَنِيَ", "غني"): ("يَغْنَى", (10, 24, 37)),
 }
 
 
@@ -728,7 +731,10 @@ def imperfect_by_hand(c: Citation, lemma: str, verbs: list) -> str:
     there, tags = next((f, t) for p, f, t in verbs if tuple(p) == at)
 
     def stem(f):
-        return plain(f)[1:].rstrip(VOWELS).removesuffix("ي" if root_type(c.root) == "defective" else "")
+        f = plain(f)[1:].rstrip(VOWELS)
+        if root_type(c.root) == "defective":  # يُنسِى, يَغْنَى; تَغْنَ
+            f = f.removesuffix("ي").removesuffix("ى").rstrip(VOWELS)
+        return f
 
     assert "IMPF" in tags and "PASS" not in tags, f"{at} is no active imperfect"
     assert form[0] == "ي" and form.endswith((U, "ى", "ىٰ")), form

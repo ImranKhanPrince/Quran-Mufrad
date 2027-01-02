@@ -318,10 +318,21 @@ def main() -> None:
             ch["verses_count"], ch["revelation_place"], 1 if ch["bismillah_pre"] else 0,
         ])
 
-    # Those of build 1.0.0+9 after those of the builds before it.
-    late.sort(key=lambda item: item[1][0] in morphology.PARTED)
+    # Those of build 1.0.0+9 after those of the builds before it, and the words that get an
+    # entry there in the order they were added (morphology.PARTED_ENTRIES), each with its places
+    # in the order of the Quran.
+    added_in = {word: n for n, word in enumerate(morphology.PARTED_ENTRIES)}
+    late.sort(key=lambda item: (item[1][0] in morphology.PARTED,
+                                added_in.get((item[1][1], item[1][2]), -1)))
+    before = len(lem_info)
     for word, added in late:
         word[3] = add_place(*added)
+    root_names = list(roots)
+    parted_entries = [(info["text"], root_names[info["root"]]) for info in lem_info[before:]
+                      if info["calls"][0][0] in morphology.PARTED]
+    assert parted_entries == [(unicodedata.normalize("NFC", word), root)
+                              for word, root in morphology.PARTED_ENTRIES], (
+        f"PARTED_ENTRIES is not the list of the new words: {parted_entries}")
     renumbered = fold_twins()
     for surah in surahs:
         for ayah in surah["ayahs"]:
@@ -378,8 +389,6 @@ def main() -> None:
         found = [item for item in info["places"].items() if tense in item[0][1]]
         return min(found, key=rank)[1] if found else None
 
-    root_names = list(roots)
-
     def key_of(info) -> tuple[str, str]:
         """The word as the hand-made tables of the tools name it."""
         root = root_names[info["root"]] if info["root"] >= 0 else ""
@@ -435,7 +444,7 @@ def main() -> None:
             # Only for verbs: the corpus' own lemma, if it differs, which stays
             # part of the word's identity; what the text is when it is not a
             # dictionary form, as corpus tags; whether an active perfect occurs;
-            # its places of another family: أَغْنَى, IV, also holds some of غَنِيَ, I,
+            # its places of another family: رَأَى, I, also holds some of أَرَى, IV,
             # and أَوْفَى two of a noun, which have no family: 0.
             row += [
                 info["text"] if info["text"] != cited.text else "",
