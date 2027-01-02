@@ -337,7 +337,7 @@ final class BackupBn implements BackupText {
   @override
   String get section => 'ব্যাকআপ';
   @override
-  String get exportCopy => 'কপি এক্সপোর্ট করুন';
+  String get exportCopy => 'এক্সপোর্ট করুন';
   @override
   String get import => 'ইমপোর্ট করুন';
   @override
@@ -368,9 +368,9 @@ final class BackupBn implements BackupText {
   String get saveFailedTitle => 'শেষ পরিবর্তনগুলো সেভ করা যায়নি';
   @override
   String saveFailedText({required bool inBrowser}) => inBrowser
-      ? 'ব্রাউজার সেভ করতে দিচ্ছে না, কিংবা ব্রাউজারের স্টোরেজ ভরে গেছে। ‘কপি এক্সপোর্ট করুন’ '
+      ? 'ব্রাউজার সেভ করতে দিচ্ছে না, কিংবা ব্রাউজারের স্টোরেজ ভরে গেছে। ‘এক্সপোর্ট করুন’ '
             'চাপুন, নইলে অ্যাপ বন্ধ হলে পরিবর্তনগুলো আর থাকবে না।'
-      : 'এই ফোনের স্টোরেজ হয়তো ভরে গেছে। ‘কপি এক্সপোর্ট করুন’ চাপুন, নইলে অ্যাপ বন্ধ হলে '
+      : 'এই ফোনের স্টোরেজ হয়তো ভরে গেছে। ‘এক্সপোর্ট করুন’ চাপুন, নইলে অ্যাপ বন্ধ হলে '
             'পরিবর্তনগুলো আর থাকবে না।';
 
   @override
@@ -378,13 +378,13 @@ final class BackupBn implements BackupText {
   @override
   String get backupInAppFolder =>
       'ফোনের Documents ফোল্ডারে লেখা যায়নি, তাই ব্যাকআপটি অ্যাপের নিজের ফোল্ডারে রাখা হয়েছে। ' // l10n-ok: a folder name
-      'অ্যাপ আনইনস্টল করলে এই ব্যাকআপ থাকবে না; ‘কপি এক্সপোর্ট করুন’ চেপে আলাদা কপিও রাখুন।';
+      'অ্যাপ আনইনস্টল করলে এই ব্যাকআপ থাকবে না; ‘এক্সপোর্ট করুন’ চেপে আলাদা কপিও রাখুন।';
   @override
   String get backupFolderSlow =>
-      'ব্যাকআপের ফোল্ডার থেকে সাড়া মিলছে না। একটি কপি রাখতে ‘কপি এক্সপোর্ট করুন’ চাপুন।';
+      'ব্যাকআপের ফোল্ডার থেকে সাড়া মিলছে না। একটি কপি রাখতে ‘এক্সপোর্ট করুন’ চাপুন।';
   @override
   String get backupNotWritten =>
-      'ব্যাকআপ ফাইলটি লেখা যায়নি। একটি কপি রাখতে ‘কপি এক্সপোর্ট করুন’ চাপুন।';
+      'ব্যাকআপ ফাইলটি লেখা যায়নি। একটি কপি রাখতে ‘এক্সপোর্ট করুন’ চাপুন।';
 
   @override
   String usedBefore({required bool inBrowser}) => inBrowser

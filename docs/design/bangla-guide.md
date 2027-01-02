@@ -82,6 +82,7 @@ What the English copy rules (spec 10) become: "sentence case" falls away (Bangla
 | Start / Practise / Another round / Done | শুরু করুন / অনুশীলন করুন / আরেকবার / হয়ে গেছে | |
 | Comes back (a word) | আবার আসবে | 6.3 |
 | backup; import; export; file | ব্যাকআপ; ইমপোর্ট; এক্সপোর্ট; ফাইল | verbs with করুন |
+| Export a copy (the button, and where a text names it) | এক্সপোর্ট করুন | no কপি: beside ইমপোর্ট করুন at 320 wide it would be shrunk |
 | save, saved | সেভ করা, সেভ হয়েছে | Second: সংরক্ষণ |
 | copy, folder, storage | কপি, ফোল্ডার, স্টোরেজ | |
 | browser, phone, app, internet | ব্রাউজার, ফোন, অ্যাপ, ইন্টারনেট | |

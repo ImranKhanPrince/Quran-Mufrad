@@ -415,6 +415,12 @@ void _backup() {
       await sweep.look('import-$at');
       expect(find.text(backup.nothingToSave), findsOneWidget);
       expectNothingCut(tester, within: find.byType(SettingsScreen));
+      // The two buttons side by side: Export is not shrunk to look smaller
+      // than Import (at 320 and 1.3 its box makes it 7% smaller, no more).
+      expect(
+        tester.getRect(find.text(backup.exportCopy)).height,
+        greaterThan(tester.getRect(find.text(backup.import)).height * 0.9),
+      );
 
       await sweep.tap(find.text(backup.import));
       expect(find.text(backup.importTitle(count)), findsOneWidget);
