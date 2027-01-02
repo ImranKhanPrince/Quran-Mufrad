@@ -892,7 +892,7 @@ Future<ShellController> _pumpShell(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   final shell = ShellController(
-    rootPage: (root, _, _) => Text('root ${root.letters}'),
+    rootPage: (root, _, _, {required overPage}) => Text('root ${root.letters}'),
     occurrencesPage: (lemma) => Text('places of ${lemma.text}'),
   );
   addTearDown(shell.dispose);

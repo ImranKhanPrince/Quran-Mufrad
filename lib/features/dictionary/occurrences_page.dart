@@ -71,7 +71,7 @@ class _OccurrencesPageState extends State<OccurrencesPage> {
                   padding: EdgeInsets.symmetric(horizontal: side - 6),
                   child: SizedBox(
                     height: scaled(context, 48),
-                    child: const Align(alignment: Alignment.centerLeft, child: BackLink('Back')),
+                    child: const Align(alignment: Alignment.centerLeft, child: BackLink.plain()),
                   ),
                 ),
                 Expanded(

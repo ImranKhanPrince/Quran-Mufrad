@@ -9,13 +9,18 @@ import 'app_nav.dart';
 /// simply read `l10n` in a build method. No state is lost: what is open, how
 /// far a list is scrolled, and a running session stay as they are.
 ///
+/// The same when [data] tells of a change: the language of the Quran data
+/// (`QuranRepo.language`), which follows a moment later, and with it the
+/// meanings of the dictionary words and the names of the surahs.
+///
 /// Every element is marked, not only this one, because most of them would not
 /// be reached otherwise: `const` widgets, the pages of a navigator, tabs that
 /// are not showing. A `late final` field or a list in a `State` is not made
 /// again by this; keep no finished text in one.
 class LanguageScope extends StatefulWidget {
-  const LanguageScope({super.key, required this.builder});
+  const LanguageScope({super.key, this.data, required this.builder});
 
+  final Listenable? data;
   final WidgetBuilder builder;
 
   @override
@@ -27,11 +32,21 @@ class _LanguageScopeState extends State<LanguageScope> {
   void initState() {
     super.initState();
     appLanguage.addListener(_onLanguage);
+    widget.data?.addListener(_onLanguage);
+  }
+
+  @override
+  void didUpdateWidget(LanguageScope old) {
+    super.didUpdateWidget(old);
+    if (old.data == widget.data) return;
+    old.data?.removeListener(_onLanguage);
+    widget.data?.addListener(_onLanguage);
   }
 
   @override
   void dispose() {
     appLanguage.removeListener(_onLanguage);
+    widget.data?.removeListener(_onLanguage);
     super.dispose();
   }
 

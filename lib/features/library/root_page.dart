@@ -20,13 +20,17 @@ import 'word_host.dart';
 /// [from] is the word it was opened from while its meaning is still being
 /// guessed. Its gloss stays hidden until the user opens that word here.
 class RootPage extends StatefulWidget {
-  const RootPage({super.key, required this.root, this.from, this.back});
+  const RootPage({super.key, required this.root, this.from, this.back, this.overPage = false});
 
   final RootInfo root;
   final Lemma? from;
 
   /// Where back leads. Without it: the name of the tab.
   final String? back;
+
+  /// The page stands above another page of its tab: the way back is the plain
+  /// one, whatever [back] names.
+  final bool overPage;
 
   @override
   State<RootPage> createState() => _RootPageState();
@@ -115,7 +119,7 @@ class _RootPageState extends State<RootPage> with WordHost {
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: EdgeInsets.only(left: backLeft),
-                child: BackLink(widget.back ?? _tabName),
+                child: widget.overPage ? const BackLink.plain() : BackLink(widget.back ?? _tabName),
               ),
             ),
           ),

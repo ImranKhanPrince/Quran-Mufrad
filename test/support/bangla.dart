@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mufradat/core/core.dart';
 
 /// Every text inside [within] that is on screen has the room it needs: none is
 /// cut by an ellipsis or a line limit, and none is wider than its box. An
@@ -37,4 +38,14 @@ List<String> latinTexts(
           when latin.hasMatch(text) && !except.contains(text))
         text,
   ];
+}
+
+/// Waits until the Quran data of [repo] is in [language], and builds the
+/// screens that show it again. The app's own text follows the setting in the
+/// next frame; the meanings, the translation and the surah names are read from
+/// files first, which a test has to wait for here, after it has changed the
+/// setting.
+Future<void> dataIn(WidgetTester tester, QuranRepo repo, AppLanguage language) async {
+  await tester.runAsync(() => repo.setLanguage(language));
+  await tester.pump();
 }

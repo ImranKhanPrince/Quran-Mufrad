@@ -54,7 +54,7 @@ class ReaderBar extends StatelessWidget {
             children: [
               if (isVisit) ...[
                 // The chevron has 6 of air inside its box.
-                Transform.translate(offset: const Offset(-6, 0), child: const BackLink('Back')),
+                Transform.translate(offset: const Offset(-6, 0), child: const BackLink.plain()),
                 SizedBox(width: window.isCompact ? AppSpace.s2 : AppSpace.s10),
               ],
               Expanded(
