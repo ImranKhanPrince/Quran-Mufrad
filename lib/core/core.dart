@@ -18,3 +18,4 @@ export 'scheduler.dart';
 export 'search_index.dart';
 export 'storage.dart' show BackupResult, ChangedElsewhere, DataCopy, MemoryStorage, Storage;
 export 'user_store.dart';
+export 'word_stage.dart';
