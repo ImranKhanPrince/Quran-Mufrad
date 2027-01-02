@@ -193,7 +193,7 @@ class Breakdown extends StatelessWidget {
         (
           arabic: script.spell(word.segments[i].form),
           label: [
-            ...segmentLabel(word, i).split(' · '),
+            ...segmentLabelParts(word, i),
             if (segmentMeaning(word, i) case final meaning when meaning.isNotEmpty) '($meaning)',
           ],
         ),
@@ -369,24 +369,27 @@ class Grammar extends StatelessWidget {
   /// The value of [fact], and the remark that follows it in smaller type:
   /// the Arabic term in Latin letters, or what stands in brackets.
   static (String, String) split(GrammarFact fact) {
-    final value = fact.value;
-    final dot = value.indexOf(' · ');
-    if (dot >= 0) return (value.substring(0, dot), value.substring(dot + 3));
-    final bracket = value.indexOf(' (');
-    if (bracket < 0) return (value, '');
-    final inside = value.substring(bracket + 2, value.length - 1);
-    return (value.substring(0, bracket), inside == 'ال' ? 'with al-' : inside);
+    final aside = fact.bracketIsArticle ? 'with al-' : fact.bracket;
+    return (fact.main, [...fact.further, if (aside.isNotEmpty) aside].join(' · '));
   }
 
   /// The facts to show: those the corpus knows, with the person in its short
   /// form.
-  static List<({String label, String value, String remark})> factsOf(Word word) => [
-    for (final fact in grammarFacts(word))
+  static List<({String label, String value, String remark})> factsOf(Word word) =>
+      layOut(grammarFacts(word), Pgn.of(word.tags));
+
+  /// [factsOf] for [facts] of a word whose person tag is [pgn], which is there
+  /// whenever the person is known.
+  static List<({String label, String value, String remark})> layOut(
+    List<GrammarFact> facts,
+    Pgn? pgn,
+  ) => [
+    for (final fact in facts)
       if (fact.isKnown)
         if (split(fact) case (final value, final remark))
           (
             label: fact.label,
-            value: fact.label == 'Person' ? Pgn.of(word.tags)!.compact : value,
+            value: fact.key == GrammarKey.person ? pgn!.compact : value,
             remark: remark,
           ),
   ];
@@ -617,7 +620,7 @@ class Forms extends StatelessWidget {
             child: _FormCell(
               form,
               labelHeight: labelHeight,
-              selected: form.label == (opening ?? current)?.label,
+              selected: form.kind == (opening ?? current)?.kind,
               onTap: () => onTap(form),
             ),
           ),

@@ -3,9 +3,18 @@ import '../../core/core.dart';
 /// One cell of "Forms in the Quran": a form of the word's verb, or a noun
 /// made from it, that occurs in the Quran.
 class WordForm {
-  const WordForm({required this.label, required this.text, required this.lemma, this.tense});
+  const WordForm({
+    required this.kind,
+    required this.label,
+    required this.text,
+    required this.lemma,
+    this.tense,
+  });
 
-  /// "imperfect", "active participle", …
+  /// Which form it is. At most one of each is in a row.
+  final SarfForm kind;
+
+  /// "imperfect", "active participle", …; to show only.
   final String label;
   final String text;
 
@@ -28,21 +37,22 @@ List<WordForm> attestedForms(QuranRepo repo, Lemma lemma) {
 
   final forms = <WordForm>[];
   for (final cell in cells) {
-    final (label, tense, kind) = switch (cell.label) {
-      'Perfect' => ('perfect', 'PERF', null),
-      'Imperfect' => ('imperfect', 'IMPF', null),
-      'Command' => ('command', 'IMPV', null),
-      'Verbal noun' => ('verbal noun', null, 'VN'),
-      'Active participle' => ('active participle', null, 'ACT_PCPL'),
-      _ => ('passive participle', null, 'PASS_PCPL'),
+    // `nounKind` is the [Lemma.kind] of a form that is a noun.
+    final (label, tense, nounKind) = switch (cell.kind) {
+      SarfForm.perfect => ('perfect', 'PERF', null),
+      SarfForm.imperfect => ('imperfect', 'IMPF', null),
+      SarfForm.command => ('command', 'IMPV', null),
+      SarfForm.verbalNoun => ('verbal noun', null, 'VN'),
+      SarfForm.activeParticiple => ('active participle', null, 'ACT_PCPL'),
+      SarfForm.passiveParticiple => ('passive participle', null, 'PASS_PCPL'),
     };
     final text = cell.text;
     if (text == null) continue;
     final owner = tense != null
         ? verb
-        : family.where((l) => l.kind == kind && l.text == text).firstOrNull;
+        : family.where((l) => l.kind == nounKind && l.text == text).firstOrNull;
     if (owner == null) continue;
-    forms.add(WordForm(label: label, text: text, lemma: owner, tense: tense));
+    forms.add(WordForm(kind: cell.kind, label: label, text: text, lemma: owner, tense: tense));
   }
   return forms;
 }

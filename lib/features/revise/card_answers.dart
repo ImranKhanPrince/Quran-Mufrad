@@ -99,7 +99,7 @@ class _Pieces extends StatelessWidget {
       for (var i = 0; i < word.segments.length; i++)
         (
           arabic: script.spell(word.segments[i].form),
-          label: segmentLabel(word, i).split(' · ').first,
+          label: segmentLabelParts(word, i).first,
         ),
     ];
     Widget pieceView(({QuranText arabic, String label}) piece) => Row(
