@@ -33,6 +33,10 @@ abstract interface class StatisticsText {
   /// After the large [percentOf] of the words whose meaning is known.
   String get share;
 
+  /// For screen readers: [share] with its number, [percent] a text of
+  /// [percentOf].
+  String shareSpoken(String percent);
+
   /// The share with the meaning of all collected words; [percent] is a text
   /// of [percentOf].
   String shareAll(String percent);
@@ -120,6 +124,9 @@ final class StatisticsEn implements StatisticsText {
   @override
   String get share => 'of the words of the Quran are words whose meaning you know.';
   @override
+  String shareSpoken(String percent) =>
+      '$percent of the words of the Quran are words whose meaning you know.';
+  @override
   String shareAll(String percent) =>
       'With the meaning of all your words it would be $percent. Counted by dictionary word.';
 
@@ -194,6 +201,8 @@ final class StatisticsBn implements StatisticsText {
   };
   @override
   String get share => 'কুরআনের শব্দের এই অংশের অর্থ জানেন।';
+  @override
+  String shareSpoken(String percent) => 'কুরআনের শব্দের যে অংশের অর্থ জানেন: $percent।';
   @override
   String shareAll(String percent) =>
       'আপনার সব শব্দের অর্থ জানলে হতো: $percent। গোনা হয়েছে অভিধানের শব্দ ধরে।';
