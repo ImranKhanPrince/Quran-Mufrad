@@ -29,11 +29,11 @@ void main() {
       typed.replaceAllMapped(RegExp('([\u064B-\u0650])\u0651'), (m) => '\u0651${m[1]}');
 
   test('the keys are those there were, in their order, without the ones that went', () {
-    expect(keys, hasLength(4789));
+    expect(keys, hasLength(4809));
     expect(moved, hasLength(92));
     expect(moved.values.toSet(), hasLength(84));
     expect(repo.lemmas.map((l) => l.key), keys.where((key) => !moved.containsKey(key)));
-    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4697));
+    expect(repo.lemmas.map((l) => l.id), Iterable<int>.generate(4717));
   });
 
   test('the data names the keys that went as the file does', () {
@@ -173,7 +173,7 @@ void main() {
     const expected = {
       'كِتاب|كتب': ('كِتاب', 'a book', 261),
       'مُهْتَدي|هدي': ('مُهْتَدٍ', 'a guided one', 21),
-      'سَوَّى|سوي': ('سَوَّى', 'proportioned', 14),
+      'سَوَّى|سوي': ('سَوَّى', 'proportioned; leveled', 14),
       'ظالِم|ظلم': ('ظالِم', 'the wrongdoer', 131),
       'مُلاقُوا|لقي': ('مُلاقٍ', 'one who will meet', 7),
       'والِد|ولد': ('والِد', 'a father (dual: parents)', 23),
@@ -185,7 +185,7 @@ void main() {
       'فِئَة|فأي': ('فِئَة', 'a group', 11),
       'رِبا|ربو': ('رِبا', 'usury', 8),
       'أَطاعَ|طوع': ('أَطاعَ', 'he obeyed', 74),
-      'أَغْنَتْ|غني': ('أَغْنَى', 'avail; enrich', 43),
+      'أَغْنَتْ|غني': ('أَغْنَى', 'avail; enrich', 39),
       'شَهَوَة|شهو': ('شَهْوَة', 'desire, lust', 5),
       'افْتَرَى|فري': ('افْتَرَى', 'invents', 51),
       'صَدَّ|صدد': ('صَدَّ', 'hinder', 38),
@@ -210,7 +210,7 @@ void main() {
       'باقي|بقي': ('باقٍ', 'remaining', 3),
       'صالُوا|صلي': ('صالٍ', 'one who will burn', 3),
       // With their plurals and duals.
-      'صاحِب|صحب': ('صاحِب', 'a companion', 90),
+      'صاحِب|صحب': ('صاحِب', 'a companion; an inhabitant', 90),
       'رَجُل|رجل': ('رَجُل', 'a man', 55),
       'أَب|أبو': ('أَب', 'a father, a forefather', 110),
       'سَنَة|سنو': ('سَنَة', 'year', 19),
@@ -229,7 +229,7 @@ void main() {
       'دائِرَة|دور': ('دائِرَة', 'the turn', 4),
       'خَبَر|خبر': ('خَبَر', 'news, information', 5),
       'أُنثَى|أنث': ('أُنثَى', 'female', 30),
-      'أَوْلَى|ولي': ('أَوْلَى', 'nearer', 12),
+      'أَوْلَى|ولي': ('أَوْلَى', 'nearer, more entitled; woe', 12),
       'خازِن|خزن': ('خازِن', 'a keeper, one who stores', 5),
       'راعي|رعي': ('راعي', 'a shepherd; one who looks after', 3),
       'مِحْراب|حرب': ('مِحْراب', 'the prayer chamber', 5),

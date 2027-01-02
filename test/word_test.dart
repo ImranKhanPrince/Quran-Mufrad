@@ -300,7 +300,7 @@ void main() {
       }
 
       expect((await formAt(7, 48, 9))!.label, 'perfect'); // أَغْنَىٰ, IV
-      expect(await formAt(7, 92, 6), isNull, reason: 'يَغْنَوْا۟, I, in the entry of أَغْنَى');
+      expect(await formAt(4, 43, 33), isNull, reason: 'لَـٰمَسْتُمُ, III, in the entry of لَمَسَ');
       final araa = (await repo.surah(3)).ayah(152).words.firstWhere(
         (w) => w.lemmaId == repo.lemmaByKey('رَأَى|رأي')!.id,
       );
@@ -429,12 +429,12 @@ void main() {
         await settle(tester);
       }
 
-      await open(const WordLoc(7, 48, 9)); // أَغْنَىٰ
-      expect(find.text('Family IV'), findsOneWidget);
-      await open(const WordLoc(7, 92, 6)); // يَغْنَوْا۟, in the same entry
-      expect(words.lemma!.form, 4);
+      await open(const WordLoc(6, 7, 7)); // فَلَمَسُوهُ
       expect(find.text('Family I'), findsOneWidget);
-      expect(find.text('Family IV'), findsNothing);
+      await open(const WordLoc(4, 43, 33)); // لَـٰمَسْتُمُ, in the same entry
+      expect(words.lemma!.form, 1);
+      expect(find.text('Family III'), findsOneWidget);
+      expect(find.text('Family I'), findsNothing);
       await open(const WordLoc(9, 111, 25)); // أَوْفَىٰ, a noun in the entry of a verb
       expect(words.lemma!.form, 4);
       expect(find.text('No verb family'), findsOneWidget);

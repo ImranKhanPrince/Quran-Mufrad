@@ -614,6 +614,62 @@ _MOVES = [
     ("LEM:ب\u064eق\u0650ي\u064e VF:1", "LEM:ت\u064fب\u0652ق\u0650ي VF:4", "53:51:3"),
 ]
 
+# Places that are another word than the one the corpus files them under (LEM), found when
+# every meaning of the dictionary was held against all places of its word. The corpus has the
+# tens under the units (أَرْبَعِين under أَرْبَع), plurals under a word of the root that is not
+# their singular (أَغْلال, of غُلّ, under غِلّ), and verbs that differ in the middle vowel or in
+# the family as one (تَهْوَىٰ, "desire", with تَهْوِى, "fall"). Each row: the root, the word of the
+# corpus, the word it is; the tags that change with it, as they are and as they are right, by
+# what stands before the root in the corpus and by what stands after the word; the places.
+# A word that no earlier build had gets an entry after all others (build_assets.py), in the
+# order of the Quran. MOVED, below, says the same of the places moved before.
+PARTED_NOUNS = [
+    # ---- the tens. عِشْرُون, خَمْسِين, سِتِّين and ثَمانِين are words of their own in the corpus too.
+    ("ربع", "أَرْبَع", "أَرْبَعِين", "", "", "2:51:4 5:26:5 7:142:10 46:15:19"),
+    ("ثلث", "ثَلاث", "ثَلاثِين", "", "", "7:142:3 46:15:12"),
+    ("سبع", "سَبْع", "سَبْعِين", "", "", "7:155:4 9:80:10 69:32:5"),
+    ("تسع", "تِسْع", "تِسْعُون", "", "", "38:23:6"),
+
+    # ---- plurals, now under their singular
+    ("غلل", "غِلّ", "غُلّ", "", "", "7:157:27 13:5:17 34:33:24 36:8:5 40:71:2 76:4:5"),
+    ("شعر", "شِعْر", "شَعْر", "", "", "16:80:21"),
+    # بِـَٔانِيَةٍ مِّن فِضَّةٍ, "vessels of silver"; عَيْنٍ ءَانِيَةٍ of 88:5 is "boiling", a participle.
+    ("أني", "آنِيَة", "إِناء", "ACT_PCPL VF:1 | F", "| MP", "76:15:3"),
+    # كَانَ هُودًا أَوْ نَصَـٰرَىٰ: the plural of هائِد (الجدول), the participle of هادَ; no name of
+    # the prophet Hud.
+    ("هود", "هُود", "هائِد", "PN | M", "ACT_PCPL VF:1 | MP", "2:111:8 2:135:3 2:140:10"),
+    ("شحح", "شُحّ", "شَحِيح", "", "", "33:19:1 33:19:22"),
+    ("حلم", "حُلُم", "حِلْم", "", "", "52:32:3"),  # أَحْلَـٰمُهُم, "their minds"
+    ("حفظ", "حَفِيظ", "حافِظ", "", "", "6:61:7"),  # حَفَظَة, like خَزَنَة of خازِن
+    # "Like you", "the like of it": أَمْثال of مِثْل, as أَمْثال of مَثَل are "examples".
+    ("مثل", "مَثَل", "مِثْل", "", "",
+     "6:38:12 6:160:6 7:194:8 47:10:16 47:38:29 56:23:1 56:61:4 76:28:8"),
+
+    # ---- verbal nouns that were taken for a plural, and a participle taken for a number
+    ("قوم", "قائِم", "قِيام", "ACT_PCPL VF:1 | MP", "VN VF:1 | M", "4:5:9 5:97:6 51:45:4"),
+    ("خصم", "خَصِيم", "خِصام", "| MP", "VN VF:3 | M", "43:18:7"),  # فِى ٱلْخِصَامِ, "in dispute"
+    ("وقي", "تَقِيّ", "تُقاة", "| FP", "VN VF:1 | FS", "3:102:7"),  # like 3:28
+    ("ثني", "ثانِي", "ثانٍ", "", "ACT_PCPL VF:1 |", "22:9:1"),  # ثَانِىَ عِطْفِهِۦ
+]
+PARTED_VERBS = [
+    # ---- of family I, with another middle vowel
+    ("هوي", "هَوَى", "هَوِيَ", "", "", "2:87:22 5:70:14 53:23:19"),
+    ("فرق", "فَرَقْ", "فَرِقَ", "", "", "9:56:10"),
+    ("نصب", "نُصِبَتْ", "نَصِبَ", "", "", "94:7:3"),
+    ("حصر", "حَصِرَتْ", "حَصَرَ", "", "", "9:5:10"),
+    ("بعد", "بَعُدَتْ", "بَعِدَ", "", "", "11:95:9"),
+    # ---- and of another family
+    ("غني", "أَغْنَى", "غَنِيَ", "", "", "7:92:6 10:24:37 11:68:3 11:95:3"),
+    ("هوي", "هَوَى", "أَهْوَى", "VF:1 |", "VF:4 |", "53:53:2"),
+    ("ظهر", "أَظْهَرَ", "تَظاهَرُ", "VF:4 |", "VF:6 |", "28:48:22"),
+    ("مري", "تَمارَ", "تُمارِ", "", "", "42:18:17"),
+    ("مري", "تَمارَ", "تُمارِ", "VF:1 |", "VF:3 |", "53:12:1"),
+]
+# The places of both -> (word of the corpus, root), as in MOVED.
+PARTED = {
+    tuple(map(int, place.split(":"))): (was, root)
+    for root, was, _, _, _, places in PARTED_NOUNS + PARTED_VERBS for place in places.split()}
+
 _KINDS = {"ACT_PCPL", "PASS_PCPL", "VN"}
 
 _ORDER = ["PERF|IMPF|IMPV", "VF:.*", "PASS", "ROOT:.*", "LEM:.*", "FAM:.*",
@@ -631,6 +687,16 @@ def _by_place(table: list) -> dict:
         for place in places.split():
             out[tuple(map(int, place.split(":")))].append((was.split(), now.split()))
     return out
+
+
+def _parted(table: list) -> list[tuple[str, str, str]]:
+    """PARTED_NOUNS or PARTED_VERBS as (tags it has, tags that are right, places)."""
+    def tags(around: str, root: str, word: str) -> str:
+        before, _, after = around.partition("|")
+        return " ".join([*before.split(), f"ROOT:{root}", f"LEM:{word}", *after.split()])
+
+    return [(tags(has, root, was), tags(right, root, now), places)
+            for root, was, now, has, right, places in table]
 
 
 def _changed(feats: list[str], was: list[str], now: list[str], place) -> list[str]:
@@ -653,7 +719,8 @@ def _derived(feats: list[str], family: int, kind: str) -> list[str]:
 def read() -> dict:
     """(surah, ayah) -> word -> [(form, part of speech, tags)] of its pieces."""
     morph = collections.defaultdict(lambda: collections.defaultdict(list))
-    verbs, subjects = _by_place(CORRECTIONS + _MOVES), _by_place(SUBJECTS)
+    verbs = _by_place(CORRECTIONS + _MOVES + _parted(PARTED_VERBS))
+    subjects = _by_place(SUBJECTS)
     nouns, to_verbs = dict(NOUNS), dict(VERBS)
     derived = {(_nfc(lemma), root): right for (lemma, root), right in DERIVED.items()}
     unused = set(derived)
@@ -697,7 +764,8 @@ def _places(text: str) -> list[tuple[int, int, int]]:
 
 
 def _correct_pieces(morph: dict) -> None:
-    for was, now, places in PIECES + CASES + _cases_read() + SECOND_HALVES:
+    parted = [(f"N {was}", f"N {now}", places) for was, now, places in _parted(PARTED_NOUNS)]
+    for was, now, places in PIECES + parted + CASES + _cases_read() + SECOND_HALVES:
         (pos, *tags), (new_pos, *new_tags) = was.split(), now.split()
         for s, a, w in _places(places):
             pieces = morph[(s, a)][w]

@@ -63,8 +63,9 @@ void main() {
 
   test('a meaning belongs to the word shown', () {
     check({
-      // تَهْوِي; "to desire" is هَوِيَ يَهْوَى.
-      'هَوَى|هوي': 'it goes down',
+      // تَهْوِي; "to desire" is هَوِيَ يَهْوَى, a word of its own.
+      'هَوَى|هوي': 'fall, go down; incline', // 20:81, 22:31, 53:1; 14:37
+      'هَوِيَ|هوي': 'desire',
       // Two words that the corpus has as one, see APART in tool/spelling.py.
       'هَواء|هوي': 'the desire',
       'هَوَآء|هوي': 'empty',
@@ -97,7 +98,7 @@ void main() {
       'غُرْفَة|غرف': 'a high dwelling; a handful scooped up', // 25:75; 2:249
       'فَرَغْ|فرغ': 'finished',
       'يُرْهِقَ|رهق': 'overburdened',
-      'اسْتَخَفَّ|خفف': 'found light',
+      'اسْتَخَفَّ|خفف': 'found light; fooled', // 16:80; 30:60, 43:54
       'ساق|سوق': 'a shin, a leg; a stem', // 27:44; 48:29
       'فَرْث|فرث': 'the contents of the bowels', // not "bowels"
       'نَسْف|نسف': 'scattering', // not "particles"
@@ -112,7 +113,7 @@ void main() {
       'أَزَلَّ|زلل': 'caused to slip', // not "made them slip"
       'أُفِكَ|أفك': 'turn away, falsify', // not "to turn us away"
       'عَنِ|عنت': 'suffer hardship', // not "distresses you"
-      'فَتَنُ|فتن': 'put to the test', // not "we tried"
+      'فَتَنُ|فتن': 'put to the test; tempt, persecute', // not "we tried"
       'يَتَضَرَّعُ|ضرع': 'humble oneself',
       'عَرَضَ|عرض': 'he displayed', // "he" is the person a verb is shown in
     });
@@ -140,7 +141,8 @@ void main() {
       count++;
       expect(l.gloss, isNot(matches(passive)), reason: l.key);
     }
-    expect(count, 57);
+    // نَصَبَ among them since نَصِبَ, "to toil" (94:7), is a word of its own.
+    expect(count, 58);
     check({
       'أُشْرِبُ|شرب': 'make drink', // not "they were made to drink"
       'أُهِلَّ|هلل': 'dedicate',
@@ -221,7 +223,7 @@ void main() {
   test('no meaning is cut or carries what is not the word', () {
     final possessive = RegExp(r'^(my|your|his|her|its|our|their) ');
     final sentence = RegExp(r'^(any|surely|certainly|indeed),? \w');
-    final joined = RegExp(r'^(and|so|so that|that(?! which| one)|lest|let(?! go)|which|whether|though) \w');
+    final joined = RegExp(r'^(and|so|so that|that(?! which| one)|lest|let(?! go| gloat)|which|whether|though) \w');
     final punctuation = RegExp('["“”]|^[\'.,;:]|[\'.,;:]\$');
     for (final l in repo.lemmas) {
       final gloss = l.gloss;
@@ -247,10 +249,10 @@ void main() {
       'ناس|أنس': 'the people',
       'رَحْمَة|رحم': 'mercy',
       'قَلْب|قلب': 'heart',
-      'نَفْس|نفس': 'soul',
+      'نَفْس|نفس': 'self; soul, person',
       'عَذاب|عذب': 'a punishment',
       'رَسُول|رسل': 'a messenger',
-      'آيَة|أيي': 'a sign',
+      'آيَة|أيي': 'a sign; a verse',
       'نار|نور': 'fire',
       'خَلَقَ|خلق': 'created',
       'جَعَلَ|جعل': 'made',

@@ -85,6 +85,8 @@ REVIEWED = {
     ("تُقْلَبُ", "قلب"): "قَلَبَ",
     ("نُقِرَ", "نقر"): "نَقَرَ",
     ("فُرِجَتْ", "فرج"): "فَرَجَ",
+    ("نُصِبَتْ", "نصب"): "نَصَبَ",  # to set up (نَصِبَ, "to toil", of 94:7 is another word)
+    ("حَصَرَ", "حصر"): "حَصَرَ",  # to besiege, a command only (حَصِرَ, "to be constricted", is another word)
     # Only Qutrub has the verb with this imperfect.
     ("تَعْضُلُ", "عضل"): "عَضَلَ",
     ("يَبْخَسْ", "بخس"): "بَخَسَ",
@@ -130,7 +132,6 @@ NOT_CITED = {
     ("يَلْهَثْ", "لهث"): ("يَلْهَثُ", "IMPF"),  # لَهَثَ or لَهِثَ
     ("اخْسَأُ", "خسأ"): ("اخْسَأْ", "IMPV"),  # خَسَأَ or خَسِئَ
     ("يُغاثُ", "غيث"): ("يُغاثُ", "IMPF|PASS"),  # غاثَ (rain) or أَغاثَ (help)
-    ("نُصِبَتْ", "نصب"): ("نُصِبَ", "PERF|PASS"),  # also holds انْصَبْ, from نَصِبَ
 }
 
 # (corpus lemma, root) -> (citation, its family; 0 keeps the lemma's imperfect
@@ -165,22 +166,19 @@ FOUR_LETTERS_IN_THREE = {
 
 # Places of a verb that belong to another family than the verb they are filed
 # under, by surah, ayah and word. Nearly all can be told by their shape, and
-# `strays` finds those; the build stops if it finds others.
+# `strays` finds those; the build stops if it finds others. Five more were parted from
+# their entry, because they mean something else (PARTED_VERBS of morphology.py).
 OTHER_FAMILY = {
     (2, 175, 9): 4,  # مَا أَصْبَرَهُمْ, under صَبَرَ
     (3, 152, 18): 4, (4, 105, 10): 4, (8, 43, 8): 4, (79, 20, 1): 4,  # أَرَى, under رَأَى
     (4, 43, 33): 3, (5, 6, 35): 3,  # لامَسَ, under لَمَسَ
     (5, 101, 9): 4, (5, 101, 18): 4,  # أَبْدَى, under بَدا
-    (7, 92, 6): 1, (10, 24, 37): 1, (11, 68, 3): 1, (11, 95, 3): 1,  # غَنِيَ, under أَغْنَى
     (19, 23, 1): 4,  # أَجاءَ, under جاءَ
     (19, 90, 3): 5, (42, 5, 3): 5,  # تَفَطَّرَ, under فَطَرَ
     (21, 45, 11): 4,  # أَنذَرَ, under نَذَرَ, "to vow"
-    (28, 48, 22): 6,  # تَظاهَرَ, under أَظْهَرَ
     (33, 14, 11): 5,  # تَلَبَّثَ, under لَبِثَ
     (33, 59, 8): 4,  # أَدْنَى, under دَنا
-    (42, 18, 17): 3, (53, 12, 1): 3,  # مارَى, under تَمارَى
     (47, 23, 6): 4,  # أَعْمَى, under عَمِيَ
-    (53, 53, 2): 4,  # أَهْوَى, under هَوَى
     (58, 22, 8): 3,  # وادَّ, under وَدَّ
 }
 # Of these the shape does not tell. أَرَىٰكَهُمْ is cut after its first pronoun. The

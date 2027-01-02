@@ -26,7 +26,8 @@ NO_FAMILY = {
 NOT_OF_THREE = {"كِتاب", "كِتابِي", "خِلاف", "رِباط", "فِداء", "عِشار"}
 # The same word as a participle or a verbal noun but for its ending, with a meaning
 # of its own (بَسْطَة, "abundance"), or for doing something once: زَجْرَة, "a single shout".
-NOT_TWINS = {"طائِفَة", "والِد", "والِدَي", "فاكِهَة", "مَرَّة", "زَجْرَة", "بَطْشَة", "دَكَّة", "بَصطَة"}
+NOT_TWINS = {"طائِفَة", "والِد", "والِدَي", "فاكِهَة", "مَرَّة", "زَجْرَة", "بَطْشَة", "دَكَّة", "بَصطَة",
+             "قِيامَة"}
 # Rightly of their family, in a shape `shapes` does not know: plurals (فُجّار, جَوار,
 # رَواسِي), intensive forms (تَوّاب, أَفّاك), a spelling of the Quran (مُؤْصَدَة with a hamza)
 # and verbal nouns that lost a letter (إِقام).

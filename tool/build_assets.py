@@ -200,7 +200,7 @@ def main() -> None:
         stays, drops the others and numbers what is left anew, in the order it had.
         Returns the new number of every old one.
 
-        An entry that gets places here, or was given one late (morphology.MOVED),
+        An entry that gets places here, or was given one late (MOVED and PARTED of morphology.py),
         is counted again from the start with its places in the order of the Quran,
         as if the corpus had had them there."""
         root_names = list(roots)
@@ -294,7 +294,7 @@ def main() -> None:
                 here = [place, text, gloss, translit, main, pieces]
 
                 word = [text, gloss, translit, -1, main, pieces]
-                moved_from = morphology.MOVED.get((s, a, i))
+                moved_from = morphology.MOVED.get((s, a, i)) or morphology.PARTED.get((s, a, i))
                 if (s, a, i) in spelling.APART:
                     was, apart = spelling.APART[(s, a, i)]
                     assert lemma == was, f"the word at {s}:{a}:{i} is {lemma}"
@@ -318,6 +318,8 @@ def main() -> None:
             ch["verses_count"], ch["revelation_place"], 1 if ch["bismillah_pre"] else 0,
         ])
 
+    # Those of build 1.0.0+9 after those of the builds before it.
+    late.sort(key=lambda item: item[1][0] in morphology.PARTED)
     for word, added in late:
         word[3] = add_place(*added)
     renumbered = fold_twins()

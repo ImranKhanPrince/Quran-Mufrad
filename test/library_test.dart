@@ -448,11 +448,12 @@ void main() {
       await pumpAt(tester, width, (repo) => rootPage(repo, 'أمن'));
       expect(isCut(tester, 'to be felt secure'), isFalse, reason: '$width');
       // The note about a verb with places in two families.
-      await pumpAt(tester, width, (repo) => rootPage(repo, 'غني'));
+      await pumpAt(tester, width, (repo) => rootPage(repo, 'رأي'));
       expect(find.textContaining('listed twice'), findsNothing);
-      expect(isCut(tester, 'verb · 4 places are family I'), isFalse, reason: '$width');
+      expect(isCut(tester, 'verb · 4 places are family IV'), isFalse, reason: '$width');
+      await pumpAt(tester, width, (repo) => rootPage(repo, 'غني'));
       expect(isCut(tester, 'the one who avails'), isFalse, reason: '$width');
-      expect(tester.getTopRight(find.text('43×')).dx, tester.getTopRight(find.text('2×')).dx);
+      expect(tester.getTopRight(find.text('39×')).dx, tester.getTopRight(find.text('2×')).dx);
     }
   });
 
