@@ -238,12 +238,7 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
             const Hairline(),
           ] else
             SizedBox(height: windowed ? 14 : 26),
-          CardWord(
-            place.word,
-            tight: tight,
-            notes: _store.settings.value.pieceMeanings,
-            revealed: card.revealed,
-          ),
+          CardWord(place.word, tight: tight, notes: _store.settings.value.pieceMeanings),
           CardAnswers(
             card: card,
             word: place.word,

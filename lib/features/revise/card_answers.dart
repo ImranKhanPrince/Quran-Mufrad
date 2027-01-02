@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' show Tooltip, TooltipTriggerMode;
 import 'package:flutter/services.dart';
@@ -21,23 +22,14 @@ import 'revise_session.dart';
 /// The word by itself with its transliteration and pieces: side by side on a
 /// phone, centred under each other on anything larger.
 class CardWord extends StatelessWidget {
-  const CardWord(
-    this.word, {
-    super.key,
-    this.tight = false,
-    this.notes = false,
-    this.revealed = true,
-  });
+  const CardWord(this.word, {super.key, this.tight = false, this.notes = false});
 
   final Word word;
 
-  /// Whether a harf and a pronoun say what they mean ("Meanings of harf and
-  /// pronouns").
+  /// Whether a harf and a pronoun say what they mean (the setting "Meanings of
+  /// harf and pronouns"). The card shows its pieces only once it is revealed,
+  /// so the meaning of the main piece gives no answer away.
   final bool notes;
-
-  /// While false, the main piece does not say what it means: that is the
-  /// answer the user may still be guessing.
-  final bool revealed;
 
   /// Closer together, on a phone where the card would not fit otherwise.
   final bool tight;
@@ -54,7 +46,7 @@ class CardWord extends StatelessWidget {
             const SizedBox(height: 4),
             Text(word.translit, style: AppType.translitCard, textAlign: TextAlign.center),
             const SizedBox(height: 4),
-            _Pieces(word, notes: notes, revealed: revealed, centred: true),
+            _Pieces(word, notes: notes, centred: true),
           ],
         ),
       );
@@ -71,7 +63,7 @@ class CardWord extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(word.translit, style: AppType.translitCardCompact),
-                  _Pieces(word, notes: notes, revealed: revealed),
+                  _Pieces(word, notes: notes),
                 ],
               ),
             ),
@@ -98,13 +90,13 @@ class CardWord extends StatelessWidget {
 
 /// A piece of the word with what it is, and under that what it means where the
 /// notes say so; [under] is empty otherwise.
-typedef _Piece = ({QuranText arabic, String label, String under, bool shown});
+typedef _Piece = ({QuranText arabic, String label, String under});
 
 /// The pieces of the word, right to left: "يُؤْمِنُ verb + ونَ subject
 /// pronoun". Where one line is not enough they stand further apart, without
 /// the plus signs: at the end of a line a plus would have nothing after it.
 class _Pieces extends StatelessWidget {
-  const _Pieces(this.word, {required this.notes, required this.revealed, this.centred = false});
+  const _Pieces(this.word, {required this.notes, this.centred = false});
 
   static const double _arabic = 19;
   static const double _gap = 7;
@@ -112,7 +104,6 @@ class _Pieces extends StatelessWidget {
 
   final Word word;
   final bool notes;
-  final bool revealed;
   final bool centred;
 
   _Piece _piece(QuranScript script, int index) {
@@ -122,7 +113,6 @@ class _Pieces extends StatelessWidget {
       arabic: script.spell(word.segments[index].form),
       label: note?.label ?? segmentLabelParts(word, index).first,
       under: meaning.isNotEmpty ? '($meaning)' : note?.remark ?? '',
-      shown: revealed || index != word.mainSegment,
     );
   }
 
@@ -142,14 +132,7 @@ class _Pieces extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(piece.label, textAlign: TextAlign.right, style: style),
-                // It keeps its room, so that "Reveal" moves nothing.
-                Visibility(
-                  visible: piece.shown,
-                  maintainSize: true,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  child: Text(piece.under, textAlign: TextAlign.right, style: underStyle),
-                ),
+                Text(piece.under, textAlign: TextAlign.right, style: underStyle),
               ],
             ),
           );
@@ -525,6 +508,9 @@ class _MeaningAnswerState extends State<_MeaningAnswer> {
     final _MeaningAnswer(:words, :word, :lemma) = widget;
     final held = widget.revealed && lemma.glossEn.trim().isNotEmpty;
     final c = AppColors.of(context);
+    // Only Android has a name for the long press itself; elsewhere a hint says
+    // the same as a sentence.
+    final named = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return RawGestureDetector(
       excludeFromSemantics: true, // the meaning says it
       gestures: {
@@ -542,8 +528,8 @@ class _MeaningAnswerState extends State<_MeaningAnswer> {
           MergeSemantics(
             key: _area,
             child: Semantics(
-              hint: held ? l10n.links.picturesHint : null,
-              onLongPressHint: held ? l10n.links.picturesAction : null,
+              hint: held && !named ? l10n.links.picturesHint : null,
+              onLongPressHint: held && named ? l10n.links.picturesAction : null,
               onLongPress: held ? _pictures : null,
               // For the mouse only.
               child: Tooltip(

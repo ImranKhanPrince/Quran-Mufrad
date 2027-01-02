@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -235,44 +236,22 @@ void main() {
       expect(find.text('(থেকে)'), findsNothing);
     });
 
-    testWidgets('the main piece keeps its meaning to itself until the card is revealed', (
-      tester,
-    ) async {
+    testWidgets('say nothing of the word before the card is revealed', (tester) async {
       _fakeNotes();
       final env = await _env(tester, [_three]);
       env.store.updateSettings((s) => s.copyWith(pieceMeanings: true));
       final handle = tester.ensureSemantics();
-      final word = env.repo.surahIfLoaded(2)!.ayah(3).words[5];
-      Future<void> show({required bool revealed}) => pumpShot(
-        tester,
-        AppFrame(
-          repo: env.repo,
-          store: env.store,
-          child: Center(child: CardWord(word, notes: true, revealed: revealed)),
-        ),
-        ShotSize.tablet,
-      );
-      // Whether the text with the meaning of a piece is drawn. The main piece
-      // of وَمِمَّا is its مِن.
-      bool shown(String meaning) => tester
-          .widget<Visibility>(
-            find.ancestor(of: find.text(meaning), matching: find.byType(Visibility)).first,
-          )
-          .visible;
-
-      await show(revealed: false);
-      expect(shown('(থেকে)'), isFalse);
+      // From 600 wide the card keeps the room of its answer on the front. The
+      // main piece of وَمِمَّا is its مِن.
+      await _open(tester, env, _windows[2]);
+      expect(find.text('(থেকে)').hitTestable(), findsNothing);
+      final answer = find.ancestor(of: find.byType(CardWord), matching: find.byType(Visibility));
+      expect(tester.widget<Visibility>(answer.first).visible, isFalse);
       expect(find.bySemanticsLabel(RegExp('থেকে')), findsNothing);
-      expect(find.bySemanticsLabel(RegExp('হারফে জার')), findsOneWidget);
-      // The other pieces are not the answer.
-      expect(shown('(আর)'), isTrue);
-      expect(find.bySemanticsLabel('ইসমে মাওসূল\n(যা)'), findsOneWidget);
-      final size = tester.getSize(find.byType(CardWord));
-
-      await show(revealed: true);
-      expect(shown('(থেকে)'), isTrue);
+      await _tap(tester, 'দেখুন');
+      expect(find.text('(থেকে)'), findsOneWidget);
       expect(find.bySemanticsLabel('হারফে জার\n(থেকে)'), findsOneWidget);
-      expect(tester.getSize(find.byType(CardWord)), size);
+      expect(find.bySemanticsLabel('ইসমে মাওসূল\n(যা)'), findsOneWidget);
       handle.dispose();
     });
   });
@@ -344,28 +323,34 @@ void main() {
       expect(find.byType(EditableText), findsOneWidget);
     });
 
-    testWidgets('a screen reader is told of the long press and can do it', (tester) async {
-      final env = await _env(tester, [_verb]);
-      listenToHaptics(tester);
-      final handle = tester.ensureSemantics();
-      await _open(tester, env, _windows[0]);
-      await _tap(tester, 'দেখুন');
-      final word = env.repo.surahIfLoaded(2)!.ayah(3).words[1];
-      final gloss = word.gloss.trim();
-      expect(
-        tester.getSemantics(find.text(gloss)),
-        isSemantics(
-          label: gloss,
-          hint: 'অর্থে চেপে ধরলে গুগলে ছবি খুলবে',
-          onLongPressHint: 'ছবি দেখুন',
-          hasLongPressAction: true,
-        ),
-      );
-      tester.semantics.longPress(find.semantics.byLabel(gloss));
-      await settle(tester);
-      expect(opened, [pictureSearch(env.repo.lemmaOf(word)!.glossEn)]);
-      handle.dispose();
-    });
+    testWidgets(
+      'a screen reader is told of the long press and can do it',
+      (tester) async {
+        final env = await _env(tester, [_verb]);
+        listenToHaptics(tester);
+        final handle = tester.ensureSemantics();
+        await _open(tester, env, _windows[0]);
+        await _tap(tester, 'দেখুন');
+        final word = env.repo.surahIfLoaded(2)!.ayah(3).words[1];
+        final gloss = word.gloss.trim();
+        // Android names the long press; elsewhere a sentence says it.
+        final android = defaultTargetPlatform == TargetPlatform.android;
+        expect(
+          tester.getSemantics(find.text(gloss)),
+          isSemantics(
+            label: gloss,
+            hint: android ? '' : 'অর্থে চেপে ধরলে গুগলে ছবি খুলবে',
+            onLongPressHint: android ? 'ছবি দেখুন' : null,
+            hasLongPressAction: true,
+          ),
+        );
+        tester.semantics.longPress(find.semantics.byLabel(gloss));
+        await settle(tester);
+        expect(opened, [pictureSearch(env.repo.lemmaOf(word)!.glossEn)]);
+        handle.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}),
+    );
 
     testWidgets('a browser that cannot be opened is told of', (tester) async {
       final env = await _env(tester, [_verb]);
