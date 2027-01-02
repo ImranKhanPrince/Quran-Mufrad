@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 
@@ -34,7 +35,8 @@ class RootMeaningNote extends StatefulWidget {
   /// Called when editing begins.
   final VoidCallback? onEdit;
 
-  static const String hint = 'Add what this root means';
+  /// In the language that is on.
+  static String get hint => l10n.common.addRootMeaning;
 
   @override
   State<RootMeaningNote> createState() => _RootMeaningNoteState();
@@ -119,7 +121,7 @@ class _RootMeaningNoteState extends State<RootMeaningNote> with WidgetsBindingOb
     return Tappable(
       onTap: _edit,
       outset: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      semanticLabel: empty ? RootMeaningNote.hint : 'Root note: ${widget.text}. Edit',
+      semanticLabel: empty ? RootMeaningNote.hint : l10n.library.spokenRootNote(widget.text),
       child: _TextWithPencil(
         empty ? RootMeaningNote.hint : widget.text,
         style: empty ? widget.style.on(AppColors.of(context).t3) : widget.style,
@@ -147,7 +149,7 @@ class _RootMeaningNoteState extends State<RootMeaningNote> with WidgetsBindingOb
           borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: Semantics(
-          label: 'Root note',
+          label: l10n.common.rootNote,
           child: TextField(
             controller: _field,
             focusNode: _focus,

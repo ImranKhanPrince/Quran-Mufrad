@@ -4,10 +4,12 @@ import 'package:flutter/rendering.dart' show RenderSliverFixedExtentList;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import '../revise/card_place.dart';
+import '../word/know_rows.dart' show textWidth;
 import '../word/word_controller.dart';
 import 'library_controls.dart';
 import 'library_filter.dart';
@@ -234,7 +236,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
       wideLine: columns,
       onTap: () {
         _searchFocus.unfocus();
-        AppNav.of(context).openRoot(found[i].root, back: 'Roots');
+        AppNav.of(context).openRoot(found[i].root, back: () => l10n.library.rootsView);
       },
     ),
   );
@@ -243,13 +245,15 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
     if (!nothing) {
       // Not the last word yet.
       if (_indexLoading && _filter.search.trim().isNotEmpty) return const SizedBox.shrink();
-      return EmptyState('No words match.', action: 'Clear filters', onAction: _clearFilters);
+      return EmptyState(
+        l10n.library.noMatch,
+        action: l10n.library.clearFilters,
+        onAction: _clearFilters,
+      );
     }
     final empty = EmptyState(
-      _view == LibraryView.words
-          ? 'Words you collect while reading appear here.'
-          : 'Roots appear here once you collect a word.',
-      action: 'Open the reader',
+      _view == LibraryView.words ? l10n.library.noWords : l10n.library.noRoots,
+      action: l10n.common.openReader,
       onAction: () => AppNav.of(context).go(AppTab.read),
     );
     // A list of roots can be empty while there are words.
@@ -379,11 +383,15 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
                           controls.listTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppType.button.copyWith(height: 20 / 15),
+                          // 20 high, and 21 in Bangla, whose signs an ellipsis would cut.
+                          style: AppType.body.weight(600),
                         ),
                       ),
                       const SizedBox(width: 16),
-                      Text('Newest first', style: AppType.sys.on(AppColors.of(context).t3)),
+                      Text(
+                        l10n.library.newestFirst,
+                        style: AppType.sys.on(AppColors.of(context).t3),
+                      ),
                     ],
                   ),
                 ),
@@ -410,27 +418,47 @@ class _LibraryScreenState extends State<LibraryScreen> with WordHost {
 class _BringBack extends StatelessWidget {
   const _BringBack();
 
-  static const String _question = 'Used Iqra before?';
-  static const String _answer = 'Import your words in Settings.';
-
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final question = l10n.common.usedBefore;
+    final answer = l10n.common.importInSettings;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: Tappable.builder(
         onTap: () => AppNav.of(context).go(AppTab.settings),
         radius: 4,
-        semanticLabel: '$_question $_answer',
-        builder: (context, state) => Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            Text('$_question ', style: AppType.meta.on(c.t3)),
-            Underlined(
-              color: state.active ? c.t1 : c.outline,
-              child: Text(_answer, style: AppType.meta.on(c.t2)),
-            ),
-          ],
+        semanticLabel: '$question $answer',
+        builder: (context, state) => LayoutBuilder(
+          builder: (context, box) {
+            final style = AppType.meta.on(c.t2);
+            final line = state.active ? c.t1 : c.outline;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                Text('$question ', style: AppType.meta.on(c.t3)),
+                if (textWidth(context, answer, style) <= box.maxWidth)
+                  Underlined(
+                    color: line,
+                    child: Text(answer, style: style),
+                  )
+                else
+                  // [Underlined] draws one line, which under two would look like
+                  // a rule: here every line has its own.
+                  Text(
+                    answer,
+                    textAlign: TextAlign.center,
+                    style: style.copyWith(
+                      // One font for words and spaces, or the line would step
+                      // down at every space.
+                      fontFamily: appLanguage.value == AppLanguage.bn ? AppType.banglaSans : null,
+                      decoration: TextDecoration.underline,
+                      decorationColor: line,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -135,11 +135,11 @@ class ShellController extends ChangeNotifier implements AppNav {
   }
 
   @override
-  void openRoot(RootInfo root, {Lemma? from, String? back}) {
+  void openRoot(RootInfo root, {Lemma? from, String Function()? back}) {
     if (_top.root?.id == root.id) return; // already on this page
     // Above another page it is the plain way back.
     final overPage = isPageOpen;
-    _open(_ShellPage(root: root), (_) => rootPage(root, from, back, overPage: overPage));
+    _open(_ShellPage(root: root), (_) => rootPage(root, from, back?.call(), overPage: overPage));
   }
 
   @override
@@ -253,7 +253,7 @@ class _PageNav implements AppNav {
   void go(AppTab tab) => _shell.go(tab);
 
   @override
-  void openRoot(RootInfo root, {Lemma? from, String? back}) =>
+  void openRoot(RootInfo root, {Lemma? from, String Function()? back}) =>
       _shell.openRoot(root, from: from, back: back);
 
   @override

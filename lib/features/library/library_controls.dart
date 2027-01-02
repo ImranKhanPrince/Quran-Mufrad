@@ -3,12 +3,11 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import '../word/know_rows.dart' show textWidth;
 import 'library_filter.dart';
-
-const _missingLabels = {Flag.root: 'Root', Flag.family: 'Family', Flag.meaning: 'Meaning'};
 
 /// Everything the user can set in the Library, shared by the header of the
 /// smaller layouts and the desktop's filter pane.
@@ -39,26 +38,28 @@ class LibraryControls {
   final ValueChanged<LibraryView> onView;
   final ValueChanged<LibraryFilter> onFilter;
 
-  String get title => view == LibraryView.words ? 'My words' : 'My roots';
+  String get title => view == LibraryView.words ? l10n.library.myWords : l10n.library.myRoots;
 
   /// The filters are about words, so the list of roots does without them.
   bool get hasFilters => view == LibraryView.words && !isEmpty;
 
   /// What the list shows, for the bar above it on the desktop.
   String get listTitle {
-    if (view == LibraryView.roots) return 'All roots';
-    final missing = [
-      for (final flag in Flag.values)
-        if (filter.missing.contains(flag)) _missingLabels[flag]!.toLowerCase(),
-    ];
-    return [
-      filter.status == StatusFilter.all ? 'All words' : filter.status.label,
-      if (missing.isNotEmpty) 'missing ${missing.join(', ')}',
-    ].join(' · ');
+    if (view == LibraryView.roots) return l10n.library.allRoots;
+    return l10n.library.listTitle(
+      status: filter.status == StatusFilter.all ? null : filter.status.label,
+      missing: [
+        for (final flag in Flag.values)
+          if (filter.missing.contains(flag)) flag,
+      ],
+    );
   }
 
   Widget _views({double? width}) => SegmentedControl<LibraryView>(
-    segments: const {LibraryView.words: 'Words', LibraryView.roots: 'Roots'},
+    segments: {
+      LibraryView.words: l10n.library.wordsView,
+      LibraryView.roots: l10n.library.rootsView,
+    },
     value: view,
     onChanged: onView,
     width: width,
@@ -67,7 +68,7 @@ class LibraryControls {
   Widget get _field => SearchField(
     controller: search,
     focusNode: searchFocus,
-    hint: 'Arabic, meaning or root',
+    hint: l10n.library.searchHint,
     onChanged: (text) => onFilter(filter.copyWith(search: text)),
   );
 }
@@ -105,9 +106,9 @@ class LibraryHeader extends StatelessWidget {
         ),
     ];
     List<AppChip> missing({bool dense = false}) => [
-      for (final MapEntry(key: flag, value: label) in _missingLabels.entries)
+      for (final flag in Flag.values)
         AppChip(
-          label,
+          l10n.common.flag(flag),
           count: controls.counts.missing(flag),
           dash: true,
           selected: filter.missing.contains(flag),
@@ -166,7 +167,7 @@ class LibraryHeader extends StatelessWidget {
                       spacing: 7,
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [const _MissingLabel(), ...missing()],
+                      children: [_MissingLabel(l10n.library.missing), ...missing()],
                     ),
                   ],
                 ),
@@ -188,20 +189,23 @@ class LibraryHeader extends StatelessWidget {
 }
 
 class _MissingLabel extends StatelessWidget {
-  const _MissingLabel();
+  const _MissingLabel(this.text);
 
   static const double gap = 3;
+
+  final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(right: gap),
-    child: Text('Missing', style: AppType.label.on(AppColors.of(context).t3)),
+    child: Text(text, style: AppType.label.on(AppColors.of(context).t3)),
   );
 }
 
 /// Chips on one line, whatever their counts: closer together if they do not
-/// fit, and if that is not enough the line scrolls sideways, up to the edges
-/// of the column. It is as high as a touch target.
+/// fit, then with the shorter word before them, and if that is not enough the
+/// line scrolls sideways, up to the edges of the column. It is as high as a
+/// touch target.
 class _ChipRow extends StatelessWidget {
   const _ChipRow(this.chips, {required this.gutter, this.hasLabel = false});
 
@@ -218,14 +222,20 @@ class _ChipRow extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       const spacing = 7.0;
+      const denseSpacing = 5.0;
       var chips = this.chips();
-      final width = [
-        if (hasLabel) textWidth(context, 'Missing', AppType.label) + _MissingLabel.gap + spacing,
+      var label = l10n.library.missing;
+      double widthWith(double spacing) => [
+        if (hasLabel) textWidth(context, label, AppType.label) + _MissingLabel.gap + spacing,
         for (final chip in chips) chip.widthIn(context),
         spacing * (chips.length - 1),
       ].fold(0.0, (sum, part) => sum + part);
-      final dense = width > box.maxWidth - 2 * gutter + _intoGutter;
-      if (dense) chips = this.chips(dense: true);
+      final room = box.maxWidth - 2 * gutter + _intoGutter;
+      final dense = widthWith(spacing) > room;
+      if (dense) {
+        chips = this.chips(dense: true);
+        if (hasLabel && widthWith(denseSpacing) > room) label = l10n.library.missingShort;
+      }
       return SizedBox(
         height: scaled(context, 36) + 8,
         child: ScrollConfiguration(
@@ -237,8 +247,8 @@ class _ChipRow extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: gutter),
             child: Row(
-              spacing: dense ? 5 : spacing,
-              children: [if (hasLabel) const _MissingLabel(), ...chips],
+              spacing: dense ? denseSpacing : spacing,
+              children: [if (hasLabel) _MissingLabel(label), ...chips],
             ),
           ),
         ),
@@ -294,11 +304,11 @@ class LibraryPane extends StatelessWidget {
             const Hairline(),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
-              child: Text('Missing', style: AppType.label.on(AppColors.of(context).t3)),
+              child: Text(l10n.library.missing, style: AppType.label.on(AppColors.of(context).t3)),
             ),
-            for (final MapEntry(key: flag, value: label) in _missingLabels.entries)
+            for (final flag in Flag.values)
               _FilterRow(
-                label,
+                l10n.common.flag(flag),
                 count: controls.counts.missing(flag),
                 missing: true,
                 selected: filter.missing.contains(flag),
@@ -358,7 +368,7 @@ class _FilterRow extends StatelessWidget {
               const SizedBox(width: 10),
             ],
             Expanded(child: Text(label, style: AppType.body.weight(selected ? 600 : 500))),
-            Text('$count', style: AppType.body.weight(400).on(c.t3)),
+            Text(l10n.library.filterCount(count), style: AppType.body.weight(400).on(c.t3)),
           ],
         ),
       ),

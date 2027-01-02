@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
 import 'flag_mark.dart';
 
@@ -10,21 +11,18 @@ import 'flag_mark.dart';
 class MarksKey extends StatelessWidget {
   const MarksKey({super.key});
 
-  static const List<(WordMark, String)> _rows = [
-    (FlagMark.allKnown, 'Root, family and meaning known'),
+  static List<(WordMark, String)> get _rows => [
+    (FlagMark.allKnown, l10n.library.keyAllKnown),
     (
-      WordMark(status: WordStatus.learning, rootApplicable: true, familyApplicable: true),
-      'Learning, none known yet',
+      const WordMark(status: WordStatus.learning, rootApplicable: true, familyApplicable: true),
+      l10n.library.keyNoneKnown,
     ),
     (
-      WordMark(status: WordStatus.learning, root: true, meaning: true, rootApplicable: true),
-      'Family does not apply',
+      const WordMark(status: WordStatus.learning, root: true, meaning: true, rootApplicable: true),
+      l10n.library.keyNoFamily,
     ),
-    (WordMark(status: WordStatus.remembered), 'Remembered'),
-    (
-      WordMark(rootApplicable: true, familiarRoot: true),
-      'Not collected, but you have met its root',
-    ),
+    (const WordMark(status: WordStatus.remembered), l10n.common.remembered),
+    (const WordMark(rootApplicable: true, familiarRoot: true), l10n.library.keyMetRoot),
   ];
 
   @override
@@ -34,10 +32,10 @@ class MarksKey extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('The marks, always root, family, meaning', style: AppType.label.on(c.t3)),
+        Text(l10n.library.marksKeyTitle, style: AppType.label.on(c.t3)),
         const SizedBox(height: 4),
         for (final (mark, text) in _rows) _KeyRow(mark: mark, text: text),
-        const _KeyRow(text: 'Hold a word to collect it'),
+        _KeyRow(text: l10n.library.holdToCollect),
       ],
     );
   }
@@ -55,16 +53,21 @@ class _KeyRow extends StatelessWidget {
     final mark = this.mark;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: scaled(context, 28)),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 58,
-            child: mark == null
-                ? null
-                : Align(alignment: Alignment.centerLeft, child: FlagMark(mark, semantics: false)),
-          ),
-          Expanded(child: Text(text, style: AppType.action.weight(400).on(c.t2))),
-        ],
+      // Bangla sentences take two lines where text is large. The air keeps the
+      // rows apart then; a row of one line is not made higher by it.
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: appLanguage.value == AppLanguage.bn ? 4 : 0),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 58,
+              child: mark == null
+                  ? null
+                  : Align(alignment: Alignment.centerLeft, child: FlagMark(mark, semantics: false)),
+            ),
+            Expanded(child: Text(text, style: AppType.action.weight(400).on(c.t2))),
+          ],
+        ),
       ),
     );
   }
