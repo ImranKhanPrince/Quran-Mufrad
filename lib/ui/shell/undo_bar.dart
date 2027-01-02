@@ -170,6 +170,19 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     });
   }
 
+  /// Of the bar on screen, as laid out: on a narrow phone a message can take
+  /// two lines.
+  double _shownHeight = 0;
+
+  void _onShownSize(Size size) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && size.height != _shownHeight) setState(() => _shownHeight = size.height);
+    });
+  }
+
+  /// The height that the bar takes, at least that of one line.
+  double _barHeight(BuildContext context) => math.max(_shownHeight, scaled(context, _Bar.height));
+
   /// See [StandingRoom.of]. It stays while an undo bar is up for a moment, so
   /// that nothing moves.
   double _standingRoom(BuildContext context) {
@@ -207,6 +220,7 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
 
   void _enter(_Content content) {
     _content = content;
+    _shownHeight = 0; // measured again
     _fade.duration = AppMotion.undoBar.of(context);
     _fade.forward(from: 0);
     _placeAgain();
@@ -302,7 +316,7 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
       return (
         left: left,
         width: width,
-        bottom: host.size.height - top - _gap - scaled(context, _Bar.height),
+        bottom: host.size.height - top - _gap - _barHeight(context),
       );
     }
     if (window.isCompact) {
@@ -322,7 +336,7 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return bottom;
     final page = box.size.height;
-    final height = scaled(context, _Bar.height);
+    final height = _barHeight(context);
     final rects = <Rect>[
       for (final obstacle in _obstacles)
         if (obstacle.active && obstacle.widget.enabled) ?_settledRect(obstacle, box),
@@ -357,9 +371,17 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     if (content != null) {
       bar = _Bar(
         content,
+        twoLines: place != null && place.width < scaled(context, _Bar.twoLinesBelow),
         onAction: content.standing == null && content.onAction != null ? _undo : content.onAction,
       );
-      if (content.standing != null) bar = _SizeReporter(onSize: _onStandingSize, child: bar);
+      final standing = content.standing != null;
+      bar = _SizeReporter(
+        onSize: (size) {
+          _onShownSize(size);
+          if (standing) _onStandingSize(size);
+        },
+        child: bar,
+      );
     }
     return _HostScope(
       host: this,
@@ -408,10 +430,19 @@ class _Content {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar(this.content, {required this.onAction});
+  const _Bar(this.content, {required this.twoLines, required this.onAction});
 
-  /// At the normal text size.
+  /// At the normal text size, the least: a message that does not fit in one
+  /// line takes two.
   static const double height = 48;
+
+  /// Narrower than this at the normal text size, a message may take two
+  /// lines: on a narrow phone, or with large text. Wider, it keeps to one.
+  static const double twoLinesBelow = 340;
+
+  /// Above and below a message of two lines. One line stays in the middle of
+  /// [height], where it always was.
+  static const double _pad = 10;
 
   /// Of Arabic in the message. At this size the highest and the lowest signs
   /// of the words of the Quran (1.35 above the baseline, 0.95 below it) stay
@@ -419,6 +450,7 @@ class _Bar extends StatelessWidget {
   static const double _arabicSize = 17;
 
   final _Content content;
+  final bool twoLines;
   final VoidCallback? onAction;
 
   @override
@@ -432,12 +464,17 @@ class _Bar extends StatelessWidget {
       liveRegion: content.announce,
       explicitChildNodes: true,
       child: Container(
-        height: standing ? null : scaled(context, height),
-        // A standing message is read whole: on a phone it takes two lines.
-        constraints: standing ? BoxConstraints(minHeight: scaled(context, height)) : null,
+        // A standing message is read whole: on a phone it takes two lines. So
+        // may an undo bar where the room is narrow.
+        constraints: BoxConstraints(minHeight: scaled(context, height)),
         padding: standing
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4)
-            : EdgeInsets.fromLTRB(16, 0, 16, content.word != null || hasArabic(message) ? 2 : 0),
+            : EdgeInsets.fromLTRB(
+                16,
+                _pad,
+                16,
+                _pad + (content.word != null || hasArabic(message) ? 2 : 0),
+              ),
         decoration: BoxDecoration(
           color: c.accent,
           borderRadius: BorderRadius.circular(AppRadius.control),
@@ -447,7 +484,7 @@ class _Bar extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 mixedSpan(context, message, style, arabicSize: _arabicSize, word: content.word),
-                maxLines: standing ? null : 1,
+                maxLines: standing ? null : (twoLines ? 2 : 1),
                 overflow: standing ? null : TextOverflow.ellipsis,
               ),
             ),

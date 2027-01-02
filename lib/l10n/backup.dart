@@ -319,8 +319,9 @@ final class BackupBn implements BackupText {
   static const _common = CommonBn();
 
   /// That [records] could not be read, one or more.
-  static String _records(int records) =>
-      '${_common.number(records)}টি তথ্য পড়া যায়নি। সেভ করা ফাইলে তা যেমন ছিল তেমনই আছে।';
+  static String _records(int records) => records == 1
+      ? '${_common.number(records)}টি তথ্য পড়া যায়নি। সেভ করা ফাইলে তা যেমন ছিল তেমনই আছে।'
+      : '${_common.number(records)}টি তথ্য পড়া যায়নি। সেগুলো ফাইলে যেমন ছিল তেমনই আছে।';
 
   /// The same after a sentence, or nothing if there are none.
   static String _andRecords(int records) => records == 0 ? '' : ' ${_records(records)}';

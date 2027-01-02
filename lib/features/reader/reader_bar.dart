@@ -78,7 +78,7 @@ class ReaderBar extends StatelessWidget {
                   Transform.translate(
                     offset: const Offset(-6, 0),
                     child: BackLink.plain(
-                      shown: _backFits(context, box.maxWidth) ? null : l10n.reader.backShort,
+                      shown: _backFits(context, box.maxWidth) ? null : l10n.common.backShort,
                     ),
                   ),
                   SizedBox(width: window.isCompact ? AppSpace.s2 : AppSpace.s10),
