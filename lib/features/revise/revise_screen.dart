@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../ui/shell/shell.dart';
 import 'revise_session.dart';
+import 'session_plan.dart';
 import 'session_view.dart';
 import 'start_view.dart';
 import 'summary_view.dart';
@@ -71,6 +72,7 @@ class _ReviseScreenState extends State<ReviseScreen> {
     final session = _session;
     if (session == null) return StartView(onStart: _start);
     if (!session.isFinished) return SessionView(session, key: ObjectKey(session));
+    final more = session.store.dueCount > 0;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -78,8 +80,9 @@ class _ReviseScreenState extends State<ReviseScreen> {
       },
       child: SummaryView(
         summary: session.summary,
-        onAnotherRound: session.store.dueCount > 0 ? () => _start(_limit) : null,
+        onAnotherRound: more ? () => _start(_limit) : null,
         onDone: _done,
+        next: more ? null : SessionPlan.of(session.store).next,
       ),
     );
   }
