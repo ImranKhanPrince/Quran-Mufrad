@@ -91,30 +91,35 @@ void main() {
   test('the grammar facts, each in both languages', () {
     final seen = <String>{};
     for (final w in words) {
-      final english = grammarFacts(w), bangla = inBangla(() => grammarFacts(w));
+      final english = grammarFacts(w);
+      // The label and the value are read when asked for, so in Bangla here.
+      final bangla = inBangla(
+        () => [for (final f in grammarFacts(w)) (fact: f, label: f.label, value: f.value)],
+      );
       expect(
-        [for (final f in bangla) (f.key, f.isKnown, f.arabic)],
+        [for (final (:fact, label: _, value: _) in bangla) (fact.key, fact.isKnown, fact.arabic)],
         [for (final f in english) (f.key, f.isKnown, f.arabic)],
         reason: at(w),
       );
-      for (final (i, f) in bangla.indexed) {
+      for (final (i, (fact: f, :label, :value)) in bangla.indexed) {
         final other = '${english[i].label}: ${english[i].value}';
-        expect(faults(f.label), isEmpty, reason: at(w));
+        expect(faults(label), isEmpty, reason: at(w));
         if (f.isUnknown) {
-          expect(f.value, '—', reason: at(w));
+          expect(value, '—', reason: at(w));
           continue;
         }
         // The Arabic term first and its remark after it; nothing in brackets.
-        expect(f.bracket, isEmpty, reason: at(w));
-        expect(f.bracketIsArticle, isFalse, reason: at(w));
-        expect(f.value, [f.main, ...f.further].join(' · '), reason: at(w));
-        expect(faults(f.value), isEmpty, reason: '${at(w)}: ${f.value}');
+        expect(f.remarkKind, RemarkKind.after, reason: at(w));
+        if (f.key != GrammarKey.person) {
+          expect(value, [f.main, if (f.remark.isNotEmpty) f.remark].join(' · '), reason: at(w));
+        }
+        expect(faults(value), isEmpty, reason: '${at(w)}: $value');
         if (f.key == GrammarKey.person) {
-          expect(f.value, inBangla(() => Pgn.of(w.tags)!.long), reason: at(w));
+          expect(value, inBangla(() => Pgn.of(w.tags)!.long), reason: at(w));
         } else if (f.key == GrammarKey.kind) {
           expect(f.main, inBangla(() => kindLabel(w.tags)), reason: at(w));
         } else {
-          expect('${f.label}: ${f.value}', _facts[other], reason: '${at(w)}, $other');
+          expect('$label: $value', _facts[other], reason: '${at(w)}, $other');
           seen.add(other);
         }
       }

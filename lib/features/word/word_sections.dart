@@ -546,32 +546,17 @@ class Grammar extends StatelessWidget {
 
   final Word word;
 
-  /// The value of [fact], and the remark that follows it in smaller type:
-  /// the Arabic term in Latin letters, or what stands in brackets.
-  static (String, String) split(GrammarFact fact) {
-    final aside = fact.bracketIsArticle ? l10n.word.withArticle : fact.bracket;
-    return (fact.main, [...fact.further, if (aside.isNotEmpty) aside].join(' · '));
-  }
-
-  /// The facts to show: those the corpus knows, with the person in its short
-  /// form.
+  /// The facts to show: those the corpus knows, as [GrammarFact.shown] has
+  /// them.
   static List<({String label, String value, String remark})> factsOf(Word word) =>
-      layOut(grammarFacts(word), Pgn.of(word.tags));
+      layOut(grammarFacts(word));
 
-  /// [factsOf] for [facts] of a word whose person tag is [pgn], which is there
-  /// whenever the person is known.
-  static List<({String label, String value, String remark})> layOut(
-    List<GrammarFact> facts,
-    Pgn? pgn,
-  ) => [
+  /// [factsOf] for [facts].
+  static List<({String label, String value, String remark})> layOut(List<GrammarFact> facts) => [
     for (final fact in facts)
       if (fact.isKnown)
-        if (split(fact) case (final value, final remark))
-          (
-            label: fact.label,
-            value: fact.key == GrammarKey.person ? pgn!.compact : value,
-            remark: remark,
-          ),
+        if (fact.shown case (:final value, :final remark))
+          (label: fact.label, value: value, remark: remark),
   ];
 
   @override

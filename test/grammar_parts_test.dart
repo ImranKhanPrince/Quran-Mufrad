@@ -120,37 +120,28 @@ void main() {
     /// Any other text would do; this one is easy to expect.
     String turned(String s) => String.fromCharCodes(s.runes.toList().reversed);
 
-    GrammarFact turnedFact(GrammarFact f) => f.isUnknown
-        ? GrammarFact.unknown(f.key, turned(f.label))
-        : GrammarFact(
-            f.key,
-            turned(f.label),
-            turned(f.main),
-            further: [for (final part in f.further) turned(part)],
-            bracket: turned(f.bracket),
-            bracketIsArticle: f.bracketIsArticle,
-          );
+    // The label is the key's, and the person its Pgn's: neither can be turned.
+    GrammarFact turnedFact(GrammarFact f) => switch (f) {
+      GrammarFact(isUnknown: true) || GrammarFact(pgn: _?) => f,
+      _ => GrammarFact(f.key, turned(f.main), remark: turned(f.remark), remarkKind: f.remarkKind),
+    };
 
     test('facts with other texts are laid out the same', () {
       var persons = 0, articles = 0, unknown = 0;
       for (final w in words) {
         final facts = grammarFacts(w);
         final person = Pgn.of(w.tags)?.compact;
-        expect(
-          Grammar.layOut([for (final f in facts) turnedFact(f)], Pgn.of(w.tags)),
-          [
-            for (final shown in Grammar.factsOf(w))
-              (
-                label: turned(shown.label),
-                value: shown.label == 'Person' ? person! : turned(shown.value),
-                // The app's own words for the article, not a part of the fact.
-                remark: shown.remark == 'with al-' ? 'with al-' : turned(shown.remark),
-              ),
-          ],
-          reason: at(w),
-        );
+        expect(Grammar.layOut([for (final f in facts) turnedFact(f)]), [
+          for (final shown in Grammar.factsOf(w))
+            (
+              label: shown.label,
+              value: shown.label == 'Person' ? person! : turned(shown.value),
+              // The app's own words for the article, not a part of the fact.
+              remark: shown.remark == 'with al-' ? 'with al-' : turned(shown.remark),
+            ),
+        ], reason: at(w));
         persons += facts.where((f) => f.key == GrammarKey.person && f.isKnown).length;
-        articles += facts.where((f) => f.bracketIsArticle).length;
+        articles += facts.where((f) => f.remarkKind == RemarkKind.article).length;
         unknown += facts.where((f) => f.isUnknown).length;
       }
       expect([persons, articles, unknown], everyElement(greaterThan(0)));
@@ -160,21 +151,21 @@ void main() {
       const pgn = Pgn(person: 3, gender: 'M', number: 'P');
       expect(
         Grammar.layOut(const [
-          GrammarFact(GrammarKey.person, 'x', 'y'),
-          GrammarFact(GrammarKey.voice, 'Person', 'z'),
-          GrammarFact(GrammarKey.type, 'a', 'b', bracket: 'c', bracketIsArticle: true),
-          GrammarFact(GrammarKey.type, 'd', 'e', bracket: 'ال'),
-          GrammarFact.unknown(GrammarKey.mood, 'f'),
-          GrammarFact(GrammarKey.status, 'g', '—', further: ['h · i']),
-          GrammarFact(GrammarKey.kind, 'j', 'k (l) · m'),
-        ], pgn),
+          GrammarFact.person(pgn),
+          GrammarFact(GrammarKey.voice, 'Person'),
+          GrammarFact(GrammarKey.type, 'b', remark: 'c', remarkKind: RemarkKind.article),
+          GrammarFact(GrammarKey.type, 'e', remark: 'ال', remarkKind: RemarkKind.inBrackets),
+          GrammarFact.unknown(GrammarKey.mood),
+          GrammarFact(GrammarKey.status, '—', remark: 'h · i'),
+          GrammarFact(GrammarKey.kind, 'k (l) · m'),
+        ]),
         [
-          (label: 'x', value: '3rd masc. plural', remark: ''),
-          (label: 'Person', value: 'z', remark: ''),
-          (label: 'a', value: 'b', remark: 'with al-'),
-          (label: 'd', value: 'e', remark: 'ال'),
-          (label: 'g', value: '—', remark: 'h · i'),
-          (label: 'j', value: 'k (l) · m', remark: ''),
+          (label: 'Person', value: '3rd masc. plural', remark: ''),
+          (label: 'Voice', value: 'Person', remark: ''),
+          (label: 'Type', value: 'b', remark: 'with al-'),
+          (label: 'Type', value: 'e', remark: 'ال'),
+          (label: 'Status', value: '—', remark: 'h · i'),
+          (label: 'Kind', value: 'k (l) · m', remark: ''),
         ],
       );
     });

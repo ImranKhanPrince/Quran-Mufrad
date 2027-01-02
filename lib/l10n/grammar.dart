@@ -28,7 +28,8 @@ final class FactText {
 abstract interface class GrammarText {
   // ------------------------------------------------- person, gender and number
 
-  /// "3rd person masculine plural", for screen readers and where there is room.
+  /// "3rd person masculine plural". Shown nowhere: it is the reference that
+  /// tests read in `GrammarFact.value`, so it needs no care beyond being right.
   String personLong(Pgn who);
 
   /// "3rd masc. plural".
