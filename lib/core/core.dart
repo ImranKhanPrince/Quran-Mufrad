@@ -4,6 +4,7 @@ library;
 
 export 'app_language.dart';
 export 'backup_actions.dart';
+export 'bangla_search.dart';
 export 'dictionary.dart';
 export 'grammar.dart';
 export 'models.dart';

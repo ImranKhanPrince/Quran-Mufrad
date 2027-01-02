@@ -68,6 +68,8 @@ flutter:
   assets:
     - assets/data/
     - assets/data/surah/
+    - assets/data/bn/
+    - assets/data/bn/surah/
     - assets/licenses/
     # Loaded by QuranRepo.script when it is chosen; an entry under `fonts:`
     # would load it at every start. The licence forbids any change to the file.

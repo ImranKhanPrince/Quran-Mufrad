@@ -44,9 +44,13 @@ file, or set up a key of your own before the first install that matters.
 ```sh
 python3 tool/fetch_quran.py    # downloads the sources into tool/.cache
 python3 tool/build_assets.py   # writes assets/data from that cache
+python3 tool/fetch_bangla.py   # downloads the Bangla texts into tool/.cache/bn
+python3 tool/build_bn.py       # writes assets/data/bn, the Bangla beside the English
 ```
 
-`tool/build_assets.py` is the only writer of `assets/data`. Every size of
+`tool/build_assets.py` is the only writer of `assets/data`, and
+`tool/build_bn.py` of `assets/data/bn`; run it again after the other. The
+Bangla meanings of the dictionary words are in `tool/bn/meanings.tsv`. Every size of
 the app icon is cut from the logo, `docs/design/logo-source.png`, by
 `python3 tool/make_icons.py` (needs Pillow and NumPy). The sources and
 their licences are listed in the app under Settings, Text, fonts and licences,

@@ -156,7 +156,7 @@ WordMark rootMarkOf(RootStatus status) => status.known || status.collected > 0
     : WordMark.empty;
 
 /// What a result says about the word that matched, so that the user sees why
-/// it is listed: its gloss, and [also] the English word that was found if the
+/// it is listed: its gloss, and [also] the English or Bangla word that was found if the
 /// gloss does not have it. That one may translate the word in a few places
 /// only, so it must not read like its meaning: "mother, also “book”".
 typedef MatchedMeaning = ({String gloss, String also});
@@ -167,9 +167,13 @@ MatchedMeaning matchedMeaning(RootMatch match, String query) {
   final gloss = match.via?.gloss.trim() ?? '';
   final english = match.english;
   if (english.isEmpty) return (gloss: gloss, also: '');
+  // In the language of what was typed, which need not be that of the gloss shown.
+  if (BanglaText.isBangla(english)) {
+    return (gloss: gloss, also: BanglaText.says(gloss, english, query) ? '' : english);
+  }
   final found = english.toLowerCase();
   final typed = englishWords(query).firstWhere(found.startsWith, orElse: () => found);
-  final said = englishWords(gloss).any((word) => word.startsWith(typed));
+  final said = englishWords(match.via?.glossEn ?? '').any((word) => word.startsWith(typed));
   return (gloss: gloss, also: said ? '' : english);
 }
 

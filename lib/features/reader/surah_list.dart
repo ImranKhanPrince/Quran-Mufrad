@@ -219,7 +219,7 @@ class _SurahRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  surah.nameEn,
+                  surah.name,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
