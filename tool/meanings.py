@@ -227,6 +227,7 @@ IN_OUR_WORDS = {
     ("أَحْقاف", "حقف"): "al-ahqaf",  # not "in the al-ahqaf"
     ("خِلال", "خلل"): "the midst",  # not "their midst"
     ("بَعْل", "بعل"): "a husband; Baal, an idol",  # not "her husband"; 37:125
+    ("صَدَّ", "صدد"): "hinder; clamor, laugh aloud",  # not "hinder"; 43:57
     # Shown in the singular, while the glosses are plurals with "their" or "your".
     ("دَعِيّ", "دعو"): "an adopted son",  # not "adopted sons"
     ("بُنَيّ", "بني"): "a little son",  # not "my son"
