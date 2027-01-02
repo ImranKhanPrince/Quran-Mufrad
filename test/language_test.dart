@@ -301,7 +301,7 @@ void main() {
       expect(tester.state(find.byType(SettingsScreen)), same(settings));
 
       await app.tapText('রিভিশন');
-      expect(position('2 of 5').hitTestable(), findsOneWidget);
+      expect(position('২ / ৫').hitTestable(), findsOneWidget);
       await app.tapText('পড়ুন');
       expect(tester.state(find.byType(ReaderScreen)), same(reader));
       expect(app.selectedWord, word);
