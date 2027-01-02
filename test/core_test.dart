@@ -223,8 +223,7 @@ void main() {
     });
 
     test('how long a word still waits', () {
-      String label(int due, int now) =>
-          l10n.revise.waitPhrase(Sched(due: due).waitLabel(now));
+      String label(int due, int now) => l10n.revise.waitPhrase(Sched(due: due).waitLabel(now));
       expect(label(at(1, 6, 4), at(1, 5, 21)), 'in 1 day');
       expect(label(at(1, 8, 4), at(1, 5, 21)), 'in 3 days');
       expect(label(at(1, 8, 4), at(1, 7, 6)), 'in 1 day');

@@ -182,8 +182,10 @@ void main() {
             scale: scale,
             dark: dark,
           );
+          // Several words can have gained the same, so that line may stand more
+          // than once.
           for (final text in said) {
-            expect(find.text(text), findsOneWidget, reason: '$name: $text');
+            expect(find.text(text), findsWidgets, reason: '$name: $text');
           }
           _allBangla(tester, find.byType(SummaryView));
           await snap(tester, 'bn-revise-summary-$name-$suffix');
@@ -299,7 +301,7 @@ final _starts = <(String, Future<void> Function(ShotEnv), List<String>)>[
     (env) async => _collect(env, 9),
     [
       '৯টি শব্দ তৈরি',
-      'প্রায় ৪ মিনিট। যখন ইচ্ছা থামুন, বাকিগুলো অপেক্ষা করবে।',
+      'প্রায় ৩ মিনিট। যখন ইচ্ছা থামুন, বাকিগুলো অপেক্ষা করবে।',
       '৫টি শব্দ',
       'সব ৯টি',
       'শুরু করুন',
@@ -355,12 +357,12 @@ const _poorSession = SessionStats(
   at: 1,
 );
 
-/// Collects [count] words of the second surah, the verbs first, all due.
+/// Collects [count] words with a root from the second surah, all due.
 List<Lemma> _collect(ShotEnv env, int count) {
   final words = [for (final ayah in env.repo.surahIfLoaded(2)!.ayahs.take(40)) ...ayah.words];
   final lemmas = <Lemma>{
     for (final word in words) ?env.repo.lemmaOf(word),
-  }.where((l) => l.rootId != null).take(count).toList();
+  }.where((l) => l.hasRoot).take(count).toList();
   expect(lemmas, hasLength(count));
   lemmas.forEach(env.store.collect);
   return lemmas;

@@ -175,7 +175,9 @@ class _ImportPointer extends StatelessWidget {
             Text('$question ', style: AppType.meta.on(c.t3)),
             Underlined(
               color: state.active ? c.t1 : c.outline,
-              child: Text(answer, style: AppType.meta.on(c.t2)),
+              // Where the Bangla needs two lines they are of like length, and
+              // the line under them is as wide as the longer one.
+              child: BalancedText(answer, style: AppType.meta.on(c.t2)),
             ),
           ],
         ),
