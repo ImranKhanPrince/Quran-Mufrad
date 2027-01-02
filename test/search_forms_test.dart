@@ -3,8 +3,10 @@ import 'package:mufradat/core/core.dart';
 
 /// An English word typed with an ending is also looked for in its other forms,
 /// even where one meaning has the form typed: "opening" finds فَتَحَ, "opened",
-/// besides جَيْب, "bosom, neck opening of a garment". Before build 1.0.0+9 no
-/// meaning had these forms, and the other forms were all that was found.
+/// after جَيْب, "bosom, neck opening of a garment". Before build 1.0.0+9 no
+/// meaning had these forms, and the other forms were all that was found. What
+/// has the form typed goes first, and a form of another word, as "was" is of
+/// "be", is not looked for as that word.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -28,9 +30,9 @@ void main() {
     'corrupts': ('فسد', 'دسو'),
     'grasps': ('مسك درك أخذ', 'قبض'),
     'restrains': ('كفف حصر قصر ثبت كظم', 'ثبت'),
-    'releases': ('سرح مرج رسل', 'رسل'),
+    'accused': ('رمي لوم', 'رمي'),
     'incited': ('جرم فزز أزز', 'نزغ'),
-    'lights': ('نور خفف ضوأ برق', 'ضوأ'),
+    'cushioned': ('رفرف نمرق', 'وكأ'),
     'heading': ('رأس خمر رهط شوي دمغ قمح', 'أمم'),
   };
 
@@ -42,6 +44,22 @@ void main() {
       }
     },
   );
+
+  // What build 1.0.0+8 found for words that are a meaning themselves and end
+  // like a form of another: the other forms do not go before them.
+  const first = {
+    'was': 'كون ليس كَأَنّ ضيع وصل خوف حبط غسل بذر',
+    'being': 'بشر',
+    'goods': 'عرض بضع',
+    'evening': 'عشو أصل مسو',
+  };
+
+  test('a word that is a meaning itself finds that first', () {
+    for (final MapEntry(key: query, value: before) in first.entries) {
+      final roots = before.split(' ');
+      expect(names(query).take(roots.length), unorderedEquals(roots), reason: query);
+    }
+  });
 
   test('"wear" finds the two verbs that have it since build 1.0.0+9', () {
     // لَبِسَ, "wear", and بَلِيَ, "decay, wear out".

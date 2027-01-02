@@ -110,21 +110,27 @@ class SearchIndex {
         if (!_isKey(target)) ...?_byStem[englishStem(target)],
     };
     // Another form of the word, if this one is nowhere: "dogs" for "dog",
-    // "gentleness" for "gentle". And always for a form with an ending, which
-    // the meaning of one word may have while the places of many say it
-    // otherwise: "opening" is also "open" and "opened", and not only the
-    // "neck opening" of a garment.
-    if (targets.isEmpty &&
-        (_isInflected(spelled) ||
-            !_isMeaning(typed, start: true) && !_isMeaning(spelled, start: true))) {
-      words.addAll(
-        _byStem[stem] ?? _byStem[englishStem(spelled.replaceFirst(_ending, ''))] ?? const {},
-      );
+    // "gentleness" for "gentle".
+    final others = <String>{};
+    if (targets.isEmpty) {
+      final isNowhere = !_isMeaning(typed, start: true) && !_isMeaning(spelled, start: true);
+      // And for a form with a usual ending, which the meaning of one word may
+      // have while the places of many say it otherwise: "opening" is also
+      // "open" and "opened", and not only the "neck opening" of a garment.
+      // What has the form typed goes first, the rest after it: "goods" is
+      // عَرَض before it is "good", and "evening" مَساء before it is "even".
+      // Not for a form of another word, as "was" is of "be".
+      if (isNowhere || _isInflected(spelled)) {
+        final forms =
+            _byStem[stem] ?? _byStem[englishStem(spelled.replaceFirst(_ending, ''))] ?? const {};
+        (isNowhere ? words : others).addAll(forms.where((w) => !words.contains(w)));
+      }
     }
     return TypedEnglish._(
       typed,
       {typed, spelled},
       words,
+      others,
       {...targets.where(_isKey)},
       typed.length < _fewToBegin
           ? const {}
@@ -146,17 +152,23 @@ class SearchIndex {
   /// `places` is how often it does, all inflections of the typed word counted
   /// together. `plain` is true if [lemma] is glossed with nothing else. `whole`
   /// is false for a mere beginning; "opened" is no beginning of "open" but a
-  /// form of it, if it is `plain`: فَتَحَ, "we opened".
-  ({String english, int places, bool whole, bool plain})? meaningOf(
+  /// form of it, if it is `plain`: فَتَحَ, "we opened". `other` is true if
+  /// only another form of the typed word is there, one that goes after those
+  /// that have it itself ([TypedEnglish._others]).
+  ({String english, int places, bool whole, bool plain, bool other})? meaningOf(
     Lemma lemma,
     TypedEnglish typed, {
     required bool starts,
   }) {
     if (typed._keys.contains(lemma.key)) {
-      return (english: typed.text, places: lemma.count, whole: true, plain: true);
+      return (english: typed.text, places: lemma.count, whole: true, plain: true, other: false);
     }
     final text = _texts[lemma.id] ??= _withGloss(lemma);
-    ({String english, int places, bool whole, bool plain}) allForms(String english, String stem) {
+    ({String english, int places, bool whole, bool plain, bool other}) allForms(
+      String english,
+      String stem, {
+      bool other = false,
+    }) {
       var sum = 0;
       for (var from = 1; from < text.length; from = text.indexOf(' ', from) + 1) {
         final (other, times) = _wordAt(text, from);
@@ -167,6 +179,7 @@ class SearchIndex {
         places: math.min(sum, lemma.count),
         whole: true,
         plain: _meansJust(lemma, stem),
+        other: other,
       );
     }
 
@@ -175,23 +188,32 @@ class SearchIndex {
         return allForms(word, englishStem(word));
       }
     }
-    if (!starts) return null;
-    for (final word in typed._spelled) {
-      final at = SearchRules.meaningAt(text, word, starts: true);
-      if (at < 0) continue;
-      final (english, places) = _wordAt(text, at + 1);
-      final stem = englishStem(word);
-      return englishStem(english) == stem && _meansJust(lemma, stem)
-          ? allForms(english, stem)
-          : (english: english, places: places, whole: false, plain: false);
+    if (starts) {
+      for (final word in typed._spelled) {
+        final at = SearchRules.meaningAt(text, word, starts: true);
+        if (at < 0) continue;
+        final (english, places) = _wordAt(text, at + 1);
+        final stem = englishStem(word);
+        return englishStem(english) == stem && _meansJust(lemma, stem)
+            ? allForms(english, stem)
+            : (english: english, places: places, whole: false, plain: false, other: false);
+      }
+      if (typed._begun.contains(lemma.key)) {
+        return (
+          english: _askedAs(lemma.key, typed.text),
+          places: lemma.count,
+          whole: false,
+          plain: false,
+          other: false,
+        );
+      }
     }
-    if (!typed._begun.contains(lemma.key)) return null;
-    return (
-      english: _askedAs(lemma.key, typed.text),
-      places: lemma.count,
-      whole: false,
-      plain: false,
-    );
+    for (final word in typed._others) {
+      if (SearchRules.meaningAt(text, word, starts: false) >= 0) {
+        return allForms(word, englishStem(word), other: true);
+      }
+    }
+    return null;
   }
 
   /// The word of [meanings] that begins at [from], and its places.
@@ -229,7 +251,14 @@ class SearchIndex {
 /// One English word that was typed, and what it is looked for as. See
 /// [SearchIndex.read].
 class TypedEnglish {
-  const TypedEnglish._(this.text, this._spelled, this._words, this._keys, this._begun);
+  const TypedEnglish._(
+    this.text,
+    this._spelled,
+    this._words,
+    this._others,
+    this._keys,
+    this._begun,
+  );
 
   final String text;
 
@@ -238,6 +267,10 @@ class TypedEnglish {
 
   /// These and the other words of the meanings that answer it.
   final Set<String> _words;
+
+  /// Other forms of it, which answer it after all of [_words]: "open" and
+  /// "opened" for "opening".
+  final Set<String> _others;
 
   /// The [Lemma.key]s that answer it, and those that will when it is typed to
   /// its end.
@@ -1024,8 +1057,10 @@ String englishStem(String word) {
 final _inflection = RegExp(r'(s|ed|ing)$');
 
 /// Whether [word] is another form than that of [englishStem] by an ending:
-/// "opens", "opened", "opening", not "open" or "glass".
-bool _isInflected(String word) => _inflection.hasMatch(word) && englishStem(word) != word;
+/// "opens", "opened", "opening", not "open" or "glass", and not "was" or
+/// "lives", which are forms of another word ([_irregular]).
+bool _isInflected(String word) =>
+    _inflection.hasMatch(word) && _irregular[word] == null && englishStem(word) != word;
 
 // --------------------------------------- words people type, and their answers
 

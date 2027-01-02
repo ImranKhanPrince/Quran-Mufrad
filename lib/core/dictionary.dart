@@ -116,7 +116,11 @@ enum _Rank {
   /// One that stands in few of its glosses, often about its neighbours, or a
   /// Bangla one that only sounds like what was typed.
   meaningRare,
-  meaningStart;
+  meaningStart,
+
+  /// A meaning that has another form of the word typed, when others have the
+  /// form itself: "good" for "goods" ([SearchIndex.read]).
+  meaningOther;
 
   /// How much less likely a root is without the hamzas it should have.
   static const double looseShare = 0.05;
@@ -159,6 +163,11 @@ class _Hits {
   final Map<int, _Hit> words = {};
 
   bool get isEmpty => roots.isEmpty && words.isEmpty;
+
+  /// Whether something is found by what was typed and not only by another
+  /// form of it ([_Rank.meaningOther]).
+  bool get hasOwnMeaning =>
+      [...roots.values, ...words.values].any((hit) => hit.rank != _Rank.meaningOther);
 
   void addRoot(RootInfo root, _Rank rank, {double share = 1}) {
     final hit = roots[root.id];
@@ -416,7 +425,10 @@ class RootDictionary {
           switch (hit.rank) {
             _Rank.root || _Rank.rootStart => RootMatchKind.root,
             _Rank.note => RootMatchKind.note,
-            _Rank.meaning || _Rank.meaningRare || _Rank.meaningStart => RootMatchKind.meaning,
+            _Rank.meaning ||
+            _Rank.meaningRare ||
+            _Rank.meaningStart ||
+            _Rank.meaningOther => RootMatchKind.meaning,
             _ => hit.lemma == null ? RootMatchKind.root : RootMatchKind.word,
           },
           hit.lemma,
@@ -574,12 +586,13 @@ class RootDictionary {
   _Hits _searchEnglish(String query) {
     final index = _full ?? _basic;
     final words = SearchRules.tellingWords(englishWords(query), index);
-    final hits = _Hits();
+    var hits = _Hits();
     if (words.isEmpty) return hits;
     final typed = [for (final word in words) index.read(word)];
     final starts = SearchRules.mayBeStart(words);
     _eachMeaning(typed, hits, starts: starts);
-    if (hits.isEmpty && !starts) _eachMeaning(typed, hits, starts: true);
+    // Other forms of a word do not keep a meaning that begins with it away.
+    if (!starts && !hits.hasOwnMeaning) _eachMeaning(typed, hits = _Hits(), starts: true);
     // No word means all of it: each for itself.
     if (hits.isEmpty && typed.length > 1) {
       final each = [for (final _ in typed) _Hits()];
@@ -599,7 +612,7 @@ class RootDictionary {
     for (final l in repo.lemmas) {
       var places = l.count;
       var english = '';
-      var whole = true, plain = true;
+      var whole = true, plain = true, other = false;
       for (final word in typed) {
         final meaning = index.meaningOf(l, word, starts: starts);
         if (meaning == null) continue next;
@@ -607,12 +620,15 @@ class RootDictionary {
         places = math.min(places, meaning.places);
         whole &= meaning.whole;
         plain &= meaning.plain;
+        other |= meaning.other;
       }
-      final rank = !whole
+      final rank = other
+          ? _Rank.meaningOther
+          : !whole
           ? _Rank.meaningStart
           : places * 10 >= l.count
-              ? _Rank.meaning
-              : _Rank.meaningRare;
+          ? _Rank.meaning
+          : _Rank.meaningRare;
       if (index.names.contains(english)) {
         english = '${english[0].toUpperCase()}${english.substring(1)}';
       }
