@@ -88,29 +88,13 @@ List<Finder> _parts() => [
     if (part.evaluate().isNotEmpty) part,
 ];
 
-/// The Latin that is left, without the names of families and kinds of words:
-/// those are made by lib/core/grammar.dart, which is not part of the Library.
-List<String> _latin(WidgetTester tester, Finder within, ShotEnv env) {
-  final grammar = {
-    for (final entry in env.store.entries) ...[
-      ?familyInfo(entry.lemma.form)?.title,
-      lemmaKindLabel(entry.lemma),
-    ],
-  };
-  final latin = RegExp('[A-Za-z]');
-  return [
-    for (final text in latinTexts(tester, within: within))
-      if (text.split(' · ').any((part) => latin.hasMatch(part) && !grammar.contains(part))) text,
-  ];
-}
-
 /// Checks the screen and writes its picture. A meaning and a note that are too
 /// long for their row end in an ellipsis by design, so of the rows only the
 /// lines that the app itself writes must have their room.
-Future<void> _check(WidgetTester tester, ShotEnv env, String name) async {
+Future<void> _check(WidgetTester tester, String name) async {
   expect(tester.takeException(), isNull);
   for (final part in _parts()) {
-    expect(_latin(tester, part, env), isEmpty, reason: name);
+    expect(latinTexts(tester, within: part), isEmpty, reason: name);
   }
   for (final part in [LibraryHeader, LibraryPane, EmptyState]) {
     if (find.byType(part).evaluate().isNotEmpty) {
@@ -202,17 +186,17 @@ void main() {
     final at = screen.name;
 
     shotTest('words, roots and filters, $at', (tester) async {
-      final env = await _open(tester, screen);
-      await _check(tester, env, 'words-$at');
+      await _open(tester, screen);
+      await _check(tester, 'words-$at');
 
       await _choose(tester, 'শিখছি');
-      await _check(tester, env, 'learning-$at');
+      await _check(tester, 'learning-$at');
       await _choose(tester, 'মুখস্থ');
-      await _check(tester, env, 'remembered-$at');
+      await _check(tester, 'remembered-$at');
       await _choose(tester, 'সব');
       for (final label in ['মূল', 'বাব', 'অর্থ']) {
         await _choose(tester, label);
-        await _check(tester, env, 'missing-${['মূল', 'বাব', 'অর্থ'].indexOf(label)}-$at');
+        await _check(tester, 'missing-${['মূল', 'বাব', 'অর্থ'].indexOf(label)}-$at');
         await _choose(tester, label);
       }
       // The longest title over the list.
@@ -220,14 +204,14 @@ void main() {
       for (final label in ['মূল', 'বাব', 'অর্থ']) {
         await _choose(tester, label);
       }
-      await _check(tester, env, 'missing-all-$at');
+      await _check(tester, 'missing-all-$at');
 
       await _tap(tester, _view('মূল'));
-      await _check(tester, env, 'roots-$at');
+      await _check(tester, 'roots-$at');
     });
 
     shotTest('search, $at', (tester) async {
-      final env = await _open(tester, screen);
+      await _open(tester, screen);
       await tester.enterText(find.byType(TextField), 'বিশ্বাস');
       await settle(tester);
       expect(find.byType(WordRow), findsWidgets, reason: 'found by its Bangla meaning');
@@ -235,23 +219,23 @@ void main() {
       final field = tester.widget<EditableText>(find.byType(EditableText));
       expect(field.style.fontFamily, AppType.sans);
       expect(field.style.fontFamilyFallback, contains(AppType.banglaSans));
-      await _check(tester, env, 'search-$at');
+      await _check(tester, 'search-$at');
 
       await tester.enterText(find.byType(TextField), 'জিরাফ');
       await settle(tester);
       expect(find.text('কোনো শব্দ মেলেনি।'), findsOneWidget);
       expect(find.text('ফিল্টার তুলে দিন'), findsOneWidget);
-      await _check(tester, env, 'no-match-$at');
+      await _check(tester, 'no-match-$at');
     });
 
     shotTest('an empty library, $at', (tester) async {
-      final env = await _open(tester, screen, empty: true);
+      await _open(tester, screen, empty: true);
       expect(find.text('পড়ার সময় যে শব্দ সংগ্রহে রাখবেন, তা এখানে থাকবে।'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^আগে ইকরা ব্যবহার করেছেন')), findsOneWidget);
-      await _check(tester, env, 'empty-$at');
+      await _check(tester, 'empty-$at');
       await _tap(tester, _view('মূল'));
       expect(find.text('একটি শব্দ সংগ্রহে রাখলে তার মূল এখানে থাকবে।'), findsOneWidget);
-      await _check(tester, env, 'empty-roots-$at');
+      await _check(tester, 'empty-roots-$at');
     });
 
     shotTest('a word beside or over the list, $at', (tester) async {
