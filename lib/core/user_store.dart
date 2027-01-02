@@ -1026,10 +1026,17 @@ class UserStore {
     final f = lemma.hasFamily && family;
     final allCorrect = meaning && (r || !lemma.hasRoot) && (f || !lemma.hasFamily);
     final now = _clock();
+    // After a miss the word comes back [missDelay] later: that retry is no
+    // review on a later day, also when the miss was just before 04:00. It is
+    // counted from the study day it came back on, so a miss at 03:55 and its
+    // retry at 04:05 are one day; a word missed and left until the next study
+    // day is a later-day review as any other.
+    final s = e.sched;
+    final missed = s.last > 0 && s.due == s.last + missDelay.inMilliseconds;
     _log.add(
       lemma.key,
       now: now,
-      last: e.sched.last,
+      last: missed ? s.due : s.last,
       root: r,
       family: f,
       meaning: meaning,

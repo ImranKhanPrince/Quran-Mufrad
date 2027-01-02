@@ -202,6 +202,43 @@ void main() {
       expect(s.reviewDays(), hasLength(1));
     });
 
+    test('the retry after a miss is never a later day: across 04:00, across midnight', () async {
+      final s = await open(MemoryStorage());
+      s.collect(a);
+      s.collect(b);
+      // Both seen the day before, so that a review today would be "later".
+      now = DateTime(2027, 1, 1, 20);
+      grade(s, a);
+      grade(s, b);
+      // A miss at 03:55, still the study day of 1 January, and its retry at
+      // 04:05, the study day of 2 January.
+      now = DateTime(2027, 1, 2, 3, 55);
+      grade(s, a, false);
+      now = DateTime(2027, 1, 2, 4, 5);
+      grade(s, a);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 2), reviews: 1, later: 0, laterKnown: 0));
+      // A miss at 23:55 and its retry at 00:05: one study day, no later one.
+      now = DateTime(2027, 1, 2, 23, 55);
+      grade(s, b, false);
+      now = DateTime(2027, 1, 3, 0, 5);
+      grade(s, b);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 2), reviews: 3, later: 1, laterKnown: 0));
+      // A retry missed again, and its next retry: still none.
+      now = DateTime(2027, 1, 3, 3, 58);
+      grade(s, a, false);
+      now = DateTime(2027, 1, 3, 4, 8);
+      grade(s, a, false);
+      now = DateTime(2027, 1, 3, 4, 19);
+      grade(s, a);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 3), reviews: 2, later: 0, laterKnown: 0));
+      // A word missed and left to the next study day comes back on a later day.
+      now = DateTime(2027, 1, 3, 21);
+      grade(s, b, false);
+      now = DateTime(2027, 1, 4, 18);
+      grade(s, b);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 4), reviews: 1, later: 1, laterKnown: 1));
+    });
+
     test('goes with every copy, and no import counts it twice', () async {
       final phone = MemoryStorage();
       final s = await open(phone);
