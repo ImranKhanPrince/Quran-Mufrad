@@ -307,6 +307,7 @@ class ReviseSummary {
     required this.last,
     required this.improvedWords,
     required this.gains,
+    this.movedUp = 0,
   });
 
   static const int _maxGains = 4;
@@ -316,6 +317,9 @@ class ReviseSummary {
 
   /// Words of which the user knew more than the last time they came up.
   final int improvedWords;
+
+  /// Graded words that went one step up the ladder. Filled by package B.
+  final int movedUp;
 
   /// Up to four words that gained a flag, in the order of the session.
   final List<({Lemma lemma, List<Flag> flags})> gains;

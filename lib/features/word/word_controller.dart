@@ -15,6 +15,10 @@ enum WordOrigin {
 
   /// A form in the word panel itself.
   form,
+
+  /// A row of "Worth another look" on Statistics. The row gives no answer, so
+  /// the word opens hidden, as from the reader. Filled by package E.
+  statistics,
 }
 
 /// The selected word, what is still hidden about it (design spec, section 8),
