@@ -187,7 +187,8 @@ void main() {
     testWidgets('comes from the test hook until the table is there', (tester) async {
       final env = await ShotEnv.load(tester);
       final word = env.repo.surahIfLoaded(1)!.ayah(1).words.first;
-      expect(pieceNote(word, 0), isNull);
+      await tester.runAsync(env.repo.loadPieceNotes);
+      expect(pieceNote(word, 0)?.label, 'harf of jarr');
       addTearDown(() => debugPieceNotes = null);
       const note = PieceNote(label: 'harf of jarr', kind: 'k', meaning: 'with');
       debugPieceNotes = (word, index) => index == 0 ? note : null;
