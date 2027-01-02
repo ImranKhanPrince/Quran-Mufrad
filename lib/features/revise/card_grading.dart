@@ -53,7 +53,7 @@ class CardGrading extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Hairline(),
+            StepLine(step: card.sched.box, fills: card.stepsUp),
             question,
             Row(
               children: [
@@ -73,7 +73,7 @@ class CardGrading extends StatelessWidget {
             right: 0,
             // Reaches a little over the button below, for a full target.
             child: Tappable.builder(
-              onTap: card.toggleAll,
+              onTap: () => _feel(card, card.toggleAll),
               radius: 4,
               focusOffset: -2,
               builder: (context, state) => Padding(
@@ -87,6 +87,18 @@ class CardGrading extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// Switches what [toggle] switches, and answers the hand: a tick, or more
+/// when the step line fills with it. Keys do not come here.
+void _feel(ReviseCard card, VoidCallback toggle) {
+  final filled = card.stepsUp;
+  toggle();
+  if (card.stepsUp && !filled) {
+    Haptics.done();
+  } else {
+    Haptics.tick();
   }
 }
 
@@ -148,7 +160,7 @@ class _GradeButton extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (on) AppIcon(AppIcons.check, color: c.flagText(flag)),
+                    if (on) _Check(AppIcon(AppIcons.check, color: c.flagText(flag))),
                   ],
                 ),
                 Row(
@@ -184,11 +196,40 @@ class _GradeButton extends StatelessWidget {
     );
 
     if (!applies) return MergeSemantics(child: content(false));
+    final press = AppMotion.press.of(context);
     return Tappable.builder(
-      onTap: () => card.toggle(flag),
+      onTap: () => _feel(card, () => card.toggle(flag)),
       toggled: on,
       semanticLabel: l10n.card.gradeButton(flag, got: on),
-      builder: (context, state) => content(state.active),
+      builder: (context, state) => press == Duration.zero
+          ? content(state.active)
+          : AnimatedScale(
+              scale: state.pressed ? 0.97 : 1,
+              duration: press,
+              curve: AppMotion.press.curve,
+              child: content(state.active),
+            ),
+    );
+  }
+}
+
+/// The check of a button switched on: it grows in from 0.6. At once when
+/// animations are off.
+class _Check extends StatelessWidget {
+  const _Check(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = AppMotion.flag.of(context);
+    if (duration == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: duration,
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      child: child,
     );
   }
 }
@@ -204,7 +245,8 @@ class _Fit extends StatelessWidget {
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child);
 }
 
-/// "Last time … now …", and when the word returns.
+/// "Last time … now …", and when the word returns. A word asked for the first
+/// time has no last time: "First time, now …".
 class _Outcome extends StatelessWidget {
   const _Outcome(this.card);
 
@@ -221,17 +263,66 @@ class _Outcome extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.card.lastTime, style: style),
-            const SizedBox(width: 8),
-            FlagMark(card.before),
+            if (card.isFirst)
+              Text(l10n.card.whyFirst, style: style)
+            else ...[
+              Text(l10n.card.lastTime, style: style),
+              const SizedBox(width: 8),
+              FlagMark(card.before),
+            ],
             const SizedBox(width: 8),
             Text(l10n.card.now, style: style),
             const SizedBox(width: 8),
             FlagMark(card.now),
           ],
         ),
-        Text(card.comesBack, style: style.on(c.t2)),
+        _FadeOnChange(
+          text: card.comesBack,
+          child: Text(card.comesBack, style: style.on(c.t2), semanticsLabel: card.comesBackSpoken),
+        ),
       ],
     );
   }
+}
+
+/// Brings [child] in again from 40% when [text] changes. It is the same
+/// `Text`, never two copies of it.
+class _FadeOnChange extends StatefulWidget {
+  const _FadeOnChange({required this.text, required this.child});
+
+  final String text;
+  final Widget child;
+
+  @override
+  State<_FadeOnChange> createState() => _FadeOnChangeState();
+}
+
+class _FadeOnChangeState extends State<_FadeOnChange> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, value: 1);
+  late final Animation<double> _opacity = _controller.drive(
+    Tween<double>(begin: 0.4, end: 1).chain(CurveTween(curve: AppMotion.cardReveal.curve)),
+  );
+
+  @override
+  void didUpdateWidget(_FadeOnChange old) {
+    super.didUpdateWidget(old);
+    if (widget.text == old.text) return;
+    final duration = AppMotion.cardReveal.of(context);
+    if (duration == Duration.zero) {
+      _controller.value = 1;
+    } else {
+      _controller
+        ..duration = duration
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(opacity: _opacity, child: widget.child);
 }

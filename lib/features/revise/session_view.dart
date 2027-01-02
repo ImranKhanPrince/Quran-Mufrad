@@ -29,6 +29,12 @@ class _SessionViewState extends State<SessionView> with FollowsDataLanguage {
   bool _started = false;
   bool _onScreen = true;
 
+  /// The card on screen at the last build, and which way cards move: 1 to
+  /// the next card, -1 back to an earlier one (undo).
+  ReviseCard? _shown;
+  int _shownAt = 0;
+  int _way = 1;
+
   ReviseSession get _session => widget.session;
 
   @override
@@ -168,6 +174,7 @@ class _SessionViewState extends State<SessionView> with FollowsDataLanguage {
           listenable: _session,
           builder: (context, _) {
             if (_session.isFinished) return const SizedBox.shrink();
+            _follow();
             return Column(
               children: [
                 _SessionBar(session: _session, onEnd: _end, onSkip: _skip),
@@ -177,11 +184,13 @@ class _SessionViewState extends State<SessionView> with FollowsDataLanguage {
                     switchInCurve: AppMotion.nextCard.curve,
                     switchOutCurve: AppMotion.nextCard.curve.flipped,
                     layoutBuilder: _stackCards,
+                    transitionBuilder: _moveOn,
                     child: FlashcardView(
                       key: ObjectKey(_session.card),
                       card: _session.card,
                       words: _words,
                       isLast: _session.isLast,
+                      prompt: _session.prompts,
                       onReveal: _reveal,
                       onNext: _next,
                       onRemember: _remember,
@@ -195,6 +204,38 @@ class _SessionViewState extends State<SessionView> with FollowsDataLanguage {
       ),
     ),
   );
+
+  /// Notes which way the cards go when another one comes up.
+  void _follow() {
+    final card = _session.card;
+    if (identical(card, _shown)) return;
+    final at = _session.position;
+    if (_shown != null) _way = at < _shownAt ? -1 : 1;
+    _shown = card;
+    _shownAt = at;
+  }
+
+  /// The new card fades in and comes from the right, the old one fades out and
+  /// goes to the left; back to an earlier card the other way. Which of the two
+  /// a card is, is asked in every frame: a card that came in goes out with
+  /// the same transition.
+  Widget _moveOn(Widget child, Animation<double> shown) {
+    final key = child.key;
+    return FadeTransition(
+      opacity: shown,
+      child: AnimatedBuilder(
+        animation: shown,
+        builder: (context, child) {
+          final side = key == ObjectKey(_session.isFinished ? null : _session.card) ? 1 : -1;
+          return Transform.translate(
+            offset: Offset(side * _way * AppMotion.cardShift * (1 - shown.value), 0),
+            child: child,
+          );
+        },
+        child: RepaintBoundary(child: child),
+      ),
+    );
+  }
 
   /// All cards are wrapped alike, so that a card keeps its state while it
   /// fades out.
@@ -246,10 +287,19 @@ class _SessionBar extends StatelessWidget {
             right: line,
             bottom: 0,
             height: 2,
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: session.progress,
-              child: ColoredBox(color: c.gold),
+            // Glides to its new width, also back on undo.
+            child: RepaintBoundary(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: session.progress),
+                duration: AppMotion.progress.of(context),
+                curve: AppMotion.progress.curve,
+                builder: (context, share, child) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: share,
+                  child: child,
+                ),
+                child: ColoredBox(color: c.gold),
+              ),
             ),
           ),
           Padding(

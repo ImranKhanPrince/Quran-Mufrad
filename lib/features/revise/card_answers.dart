@@ -195,10 +195,16 @@ class CardAnswers extends StatelessWidget {
     required this.words,
     this.tight = false,
     this.meaningKey,
+    this.opening = kAlwaysCompleteAnimation,
   });
 
   final ReviseCard card;
   final Word word;
+
+  /// Runs from 0 to 1 after "Reveal": root, family and meaning settle in, in
+  /// that order. Opacity only, so that nothing moves while the card measures
+  /// the meaning.
+  final Animation<double> opening;
 
   /// Keeps track of the note being edited.
   final WordController words;
@@ -215,7 +221,7 @@ class CardAnswers extends StatelessWidget {
     if (compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final flag in Flag.values) _row(context, flag)],
+        children: [for (final flag in Flag.values) _settle(flag, _row(context, flag))],
       );
     }
     return Row(
@@ -224,20 +230,35 @@ class CardAnswers extends StatelessWidget {
         for (final flag in Flag.values) ...[
           if (flag != Flag.root) const SizedBox(width: 16),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Hairline(),
-                const SizedBox(height: 12),
-                _label(flag),
-                const SizedBox(height: 6),
-                _answer(flag, large: true),
-                const SizedBox(height: 16),
-              ],
+            child: _settle(
+              flag,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Hairline(),
+                  const SizedBox(height: 12),
+                  _label(flag),
+                  const SizedBox(height: 6),
+                  _answer(flag, large: true),
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
           ),
         ],
       ],
+    );
+  }
+
+  /// Root from 0 to 0.6 of [opening], family from 0.2 to 0.8, meaning from
+  /// 0.4 to the end.
+  Widget _settle(Flag flag, Widget child) {
+    final start = flag.index * 0.2;
+    return FadeTransition(
+      opacity: opening.drive(
+        CurveTween(curve: Interval(start, start + 0.6, curve: AppMotion.answers.curve)),
+      ),
+      child: child,
     );
   }
 

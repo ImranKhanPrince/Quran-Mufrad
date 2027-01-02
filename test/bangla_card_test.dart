@@ -58,7 +58,9 @@ void main() {
         expect(find.text(label), findsWidgets);
       }
       expect(find.text('কোনগুলো পেরেছেন?'), findsOneWidget);
-      expect(find.text('গতবার'), findsOneWidget);
+      // Asked for the first time: the why line and, in place of "Last time",
+      // the line of the marks (revise spec 2.3).
+      expect(find.text('প্রথমবার'), findsNWidgets(2));
       expect(find.text('এবার'), findsOneWidget);
       expect(find.text('মুখস্থ হয়েছে'), findsOneWidget);
       expect(find.text('পরের শব্দ'), findsOneWidget);

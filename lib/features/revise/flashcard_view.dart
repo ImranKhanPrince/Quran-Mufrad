@@ -29,9 +29,14 @@ class FlashcardView extends StatefulWidget {
     required this.onReveal,
     required this.onNext,
     required this.onRemember,
+    this.prompt = false,
   });
 
   final ReviseCard card;
+
+  /// Whether the front asks the user to say the answer to himself first
+  /// (`ReviseSession.prompts`).
+  final bool prompt;
 
   /// Keeps track of the note being edited.
   final WordController words;
@@ -44,9 +49,21 @@ class FlashcardView extends StatefulWidget {
   State<FlashcardView> createState() => _FlashcardViewState();
 }
 
-class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage {
+class _FlashcardViewState extends State<FlashcardView>
+    with FollowsDataLanguage, SingleTickerProviderStateMixin {
   /// In a window lower than this the grade buttons scroll with the rest.
   static const double _lowWindow = 560;
+
+  /// Runs once after "Reveal": the answers settle in with it, and while it
+  /// runs "Next word" and "Mark remembered" take no tap, so that the second
+  /// tap of a double tap on "Reveal" is lost rather than grading the word. It
+  /// lasts as long as a double tap ([kDoubleTapTimeout]) and also runs while
+  /// animations are off; it has a fixed duration for that reason.
+  late final AnimationController _opening;
+
+  /// The ayah as last built. The same widget is given again while nothing
+  /// about it changes, so that revealing and grading do not build it anew.
+  AyahBlock? _ayah;
 
   final GlobalKey _contentKey = GlobalKey();
   final GlobalKey _targetKey = GlobalKey();
@@ -65,6 +82,12 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
   @override
   void initState() {
     super.initState();
+    _opening = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: AppMotion.answers.milliseconds),
+      value: widget.card.revealed ? 1 : 0,
+      animationBehavior: AnimationBehavior.preserve,
+    );
     _wasRevealed = widget.card.revealed;
     widget.card.addListener(_onCard);
     final WordController(:repo, :store) = widget.words;
@@ -76,6 +99,7 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
   @override
   void dispose() {
     widget.card.removeListener(_onCard);
+    _opening.dispose();
     super.dispose();
   }
 
@@ -103,7 +127,38 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
   void _onCard() {
     if (widget.card.revealed == _wasRevealed) return;
     _wasRevealed = widget.card.revealed;
-    if (_wasRevealed) _showAnswers();
+    if (_wasRevealed) {
+      unawaited(_opening.forward(from: 0));
+      _showAnswers();
+    }
+  }
+
+  /// A tap on "Next word" or "Mark remembered". Lost just after "Reveal".
+  void _unlessOpening(VoidCallback action) {
+    if (!_opening.isAnimating) action();
+  }
+
+  void _reveal() {
+    Haptics.touch();
+    widget.onReveal();
+  }
+
+  AyahBlock _ayahOf(CardPlace place, AyahMetrics metrics, {required bool windowed}) {
+    final maxLines = windowed ? 3 : null;
+    if (_ayah case final ayah?
+        when identical(ayah.ayah, place.ayah) &&
+            ayah.selected == place.word.loc &&
+            ayah.metrics == metrics &&
+            ayah.maxLines == maxLines) {
+      return ayah;
+    }
+    return _ayah = AyahBlock(
+      ayah: place.ayah,
+      metrics: metrics,
+      selected: place.word.loc,
+      selectedLineKey: _targetKey,
+      maxLines: maxLines,
+    );
   }
 
   /// Makes sure that the user sees the meaning before he says what he knew.
@@ -182,6 +237,7 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
     final windowed =
         !_whole && AyahBlock.isLong(context, place.ayah, metrics: metrics, width: width);
 
+    final t3 = AppColors.of(context).t3;
     final front = CardColumn(
       child: Column(
         crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -189,23 +245,26 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true, // the button says it
-            onTap: card.revealed ? null : widget.onReveal,
+            onTap: card.revealed ? null : _reveal,
             child: Column(
               crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
-                Text(
-                  '${widget.words.repo.meta(place.ayah.surah).name} '
-                  '${l10n.common.place(place.ayah.surah, place.ayah.number)}',
-                  style: AppType.gloss.weight(500).on(AppColors.of(context).t3),
+                // The place, and why the word is here; the reason goes to a
+                // second line where both do not fit.
+                Wrap(
+                  spacing: 10,
+                  alignment: compact ? WrapAlignment.start : WrapAlignment.center,
+                  children: [
+                    Text(
+                      '${widget.words.repo.meta(place.ayah.surah).name} '
+                      '${l10n.common.place(place.ayah.surah, place.ayah.number)}',
+                      style: AppType.gloss.weight(500).on(t3),
+                    ),
+                    Text(l10n.card.why(card.why), style: AppType.gloss.weight(400).on(t3)),
+                  ],
                 ),
                 if (!compact) const SizedBox(height: 2),
-                AyahBlock(
-                  ayah: place.ayah,
-                  metrics: metrics,
-                  selected: place.word.loc,
-                  selectedLineKey: _targetKey,
-                  maxLines: windowed ? 3 : null,
-                ),
+                _ayahOf(place, metrics, windowed: windowed),
               ],
             ),
           ),
@@ -245,37 +304,38 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
             words: widget.words,
             tight: tight,
             meaningKey: _meaningKey,
+            opening: MediaQuery.disableAnimationsOf(context) ? kAlwaysCompleteAnimation : _opening,
           ),
         ],
       ),
     );
     final grading = CardColumn(child: CardGrading(card));
     final reveal = CardActions(
-      right: AppButton.primary(
-        l10n.card.reveal,
-        height: 48,
-        keyCap: 'Space',
-        onTap: widget.onReveal,
-      ),
+      right: AppButton.primary(l10n.card.reveal, height: 48, keyCap: 'Space', onTap: _reveal),
     );
     final actions = CardActions(
       left: AppButton.outlined(
         l10n.common.markRemembered,
         height: 48,
         keyCap: 'R',
-        onTap: widget.onRemember,
+        onTap: () => _unlessOpening(() {
+          Haptics.done();
+          widget.onRemember();
+        }),
       ),
       right: AppButton.primary(
         widget.isLast ? l10n.card.finish : l10n.card.nextWord,
         height: 48,
         keyCap: 'Enter',
-        onTap: widget.onNext,
+        onTap: () => _unlessOpening(widget.onNext),
       ),
     );
 
     final revealed = card.revealed;
     final showButtons = !typing;
     final buttonsScroll = low && revealed;
+    final rise = _Rise(key: _riseKey, shown: revealed, reserve: reserve, child: answer);
+    final prompt = widget.prompt && !revealed;
     final scroll = EdgeFades(
       // The room of a hidden answer is not something to scroll to.
       bottom: revealed || !reserve || _whole,
@@ -287,7 +347,21 @@ class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage 
           children: [
             SizedBox(height: compact ? 12 : 20),
             front,
-            _Rise(key: _riseKey, shown: revealed, reserve: reserve, child: answer),
+            // From 600 the prompt lies over the room of the hidden answer, so
+            // that nothing is laid out anew when it goes.
+            if (reserve)
+              Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  rise,
+                  if (prompt)
+                    const Positioned(top: 14, left: 0, right: 0, child: _Prompt(centred: true)),
+                ],
+              )
+            else ...[
+              if (prompt) const _Prompt(centred: false),
+              rise,
+            ],
             if (buttonsScroll && showButtons) ...[grading, actions],
           ],
         ),
@@ -379,6 +453,25 @@ class _UndoRegion extends StatelessWidget {
       ),
       child,
     ],
+  );
+}
+
+/// "Say the answer to yourself first.", under the ayah of the first sessions.
+class _Prompt extends StatelessWidget {
+  const _Prompt({required this.centred});
+
+  final bool centred;
+
+  @override
+  Widget build(BuildContext context) => CardColumn(
+    child: Padding(
+      padding: EdgeInsets.only(top: centred ? 0 : 12),
+      child: Text(
+        l10n.card.prompt,
+        textAlign: centred ? TextAlign.center : TextAlign.start,
+        style: AppType.meta.on(AppColors.of(context).t3),
+      ),
+    ),
   );
 }
 

@@ -9,13 +9,36 @@ import 'session_plan.dart';
 /// One word of a session: whether its answer is showing and what the user
 /// says to have known. Every card starts closed and neutral.
 class ReviseCard extends ChangeNotifier {
-  ReviseCard(this._store, this.lemma) : before = _store.markOf(lemma);
+  ReviseCard(this._store, this.lemma)
+    : before = _store.markOf(lemma),
+      sched = _schedOf(_store, lemma),
+      why = _whyOf(_store, lemma);
 
   final UserStore _store;
   final Lemma lemma;
 
   /// The word's mark when the card came up: "Last time".
   WordMark before;
+
+  /// The word's schedule when the card came up. The step line and "Comes
+  /// back" read it, not the store: a card that was just graded is still on
+  /// screen for a moment, and must not show a second step.
+  Sched sched;
+
+  /// Why the word is on the card, taken when the card came up: after "Next
+  /// word" the record says something else.
+  CardWhy why;
+
+  static Sched _schedOf(UserStore store, Lemma lemma) =>
+      store.entryOf(lemma)?.sched ?? const Sched();
+
+  static CardWhy _whyOf(UserStore store, Lemma lemma) => switch (store.entryOf(lemma)) {
+    final entry? => cardWhy(entry, store.now.millisecondsSinceEpoch),
+    null => (reason: CardReason.first, days: 0),
+  };
+
+  /// Asked for the first time: there is no "Last time" to show.
+  bool get isFirst => why.reason == CardReason.first;
 
   bool _revealed = false;
   final Set<Flag> _got = {};
@@ -40,7 +63,10 @@ class ReviseCard extends ChangeNotifier {
   );
 
   void _open() {
-    if (!_revealed) before = _store.markOf(lemma);
+    if (_revealed) return;
+    before = _store.markOf(lemma);
+    sched = _schedOf(_store, lemma);
+    why = _whyOf(_store, lemma);
   }
 
   void reveal() {
@@ -76,25 +102,37 @@ class ReviseCard extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// When the word returns if it is graded like this.
-  String get comesBack {
-    if (!gotAll) return l10n.revise.comesBack((kind: WaitKind.soon, count: 0));
-    final now = _store.now.millisecondsSinceEpoch;
-    final next = review(
-      _store.entryOf(lemma)?.sched ?? const Sched(),
-      allCorrect: true,
-      nowMs: now,
-    );
-    return l10n.revise.comesBack(next.waitLabel(now));
+  /// Whether grading like this takes the word one step up: all of it known,
+  /// the word due, and not on the top step. Not for extra practice.
+  bool get stepsUp => gotAll && _allKnown.box > sched.box;
+
+  /// The schedule after a review in which all of it is known.
+  Sched get _allKnown => review(sched, allCorrect: true, nowMs: _store.now.millisecondsSinceEpoch);
+
+  Wait get _wait {
+    if (!gotAll) return (kind: WaitKind.soon, count: 0);
+    return _allKnown.waitLabel(_store.now.millisecondsSinceEpoch);
   }
+
+  /// When the word returns if it is graded like this.
+  String get comesBack => l10n.revise.comesBack(_wait);
+
+  /// The same for screen readers, with the step the word is on then: the next
+  /// one when it [stepsUp], else the one it is on now. A step down after a
+  /// miss is not said; "Comes back soon" says enough.
+  String get comesBackSpoken => l10n.revise.stepSpoken(_wait, stepsUp ? sched.box + 1 : sched.box);
 }
 
 /// What became of one graded card.
 @immutable
 class _Result {
-  const _Result(this.card, this.known);
+  const _Result(this.card, this.known, {this.movedUp = false});
 
   final ReviseCard card;
+
+  /// Whether grading took the word a step up. Never for a word marked
+  /// remembered.
+  final bool movedUp;
 
   /// Applicable flags only.
   final Set<Flag> known;
@@ -110,7 +148,9 @@ class _Result {
 /// card comes up or the session ends; what happens on a card is told by the
 /// [ReviseCard].
 class ReviseSession extends ChangeNotifier {
-  ReviseSession(this.store, {required int limit}) : _last = store.lastSession {
+  ReviseSession(this.store, {required int limit})
+    : _last = store.lastSession,
+      prompts = store.entries.fold(0, (sum, e) => sum + e.sched.reviews) < promptsBelow {
     _cards.addAll([
       for (final lemma in SessionPlan.queue(store, limit: math.min(limit, SessionPlan.maxLength)))
         ReviseCard(store, lemma),
@@ -120,6 +160,13 @@ class ReviseSession extends ChangeNotifier {
   }
 
   final UserStore store;
+
+  /// Whether the cards ask the user to say the answer to himself first: only
+  /// in the first sessions, while there have been fewer than [promptsBelow]
+  /// reviews in all. Fixed when the session starts.
+  final bool prompts;
+
+  static const int promptsBelow = 10;
 
   /// The session before this one.
   final SessionStats? _last;
@@ -157,6 +204,8 @@ class ReviseSession extends ChangeNotifier {
   void grade() {
     if (_finished || !card.revealed) return;
     final done = card;
+    int step() => store.entryOf(done.lemma)?.sched.box ?? 0;
+    final before = step();
     _act(
       () => store.grade(
         done.lemma,
@@ -165,7 +214,7 @@ class ReviseSession extends ChangeNotifier {
         meaning: done.got(Flag.meaning),
       ),
     );
-    _results.add(_Result(done, done.applicable.where(done.got).toSet()));
+    _results.add(_Result(done, done.applicable.where(done.got).toSet(), movedUp: step() > before));
     _advance();
   }
 
@@ -288,6 +337,7 @@ class ReviseSummary {
       ),
       last: last,
       improvedWords: results.where((r) => r.improved).length,
+      movedUp: results.where((r) => r.movedUp).length,
       gains: [
         for (final r in results)
           if (r.known.any((f) => !r.card.before.knows(f)))
@@ -318,7 +368,8 @@ class ReviseSummary {
   /// Words of which the user knew more than the last time they came up.
   final int improvedWords;
 
-  /// Graded words that went one step up the ladder. Filled by package B.
+  /// Graded words that went one step up the ladder. Words marked remembered
+  /// do not count.
   final int movedUp;
 
   /// Up to four words that gained a flag, in the order of the session.
