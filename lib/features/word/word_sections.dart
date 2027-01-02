@@ -3,11 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'know_rows.dart' show textWidth;
 import 'panel_metrics.dart';
+import 'pictures_on_hold.dart';
+import 'swap.dart';
+import 'tuck.dart';
 import 'word_forms.dart';
 
 /// Label of a section, or of a row that is still locked.
@@ -89,7 +93,7 @@ class LockedSection extends StatelessWidget {
     child: _LineRow(
       height: 48,
       left: SectionLabel(label),
-      right: Text('After root and family', style: AppType.meta.on(AppColors.of(context).t3)),
+      right: Text(l10n.word.afterRootAndFamily, style: AppType.meta.on(AppColors.of(context).t3)),
     ),
   );
 }
@@ -103,8 +107,8 @@ class ClosedGrammar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _LineRow(
     height: 48,
-    left: const SectionLabel('Grammar'),
-    right: TextLink('Show', semanticLabel: 'Show grammar', onTap: onShow),
+    left: SectionLabel(l10n.word.grammar),
+    right: TextLink(l10n.common.show, semanticLabel: l10n.word.showGrammar, onTap: onShow),
   );
 }
 
@@ -118,10 +122,10 @@ class AlreadyKnown extends StatelessWidget {
   Widget build(BuildContext context) => _LineRow(
     height: 52,
     left: Text(
-      'Already know this word?',
+      l10n.word.alreadyKnown,
       style: AppType.action.weight(400).on(AppColors.of(context).t2),
     ),
-    right: TextLink('Mark remembered', onTap: onRemember),
+    right: TextLink(l10n.common.markRemembered, onTap: onRemember),
   );
 }
 
@@ -140,7 +144,12 @@ class PlainGloss extends StatelessWidget {
   final String gloss;
 
   @override
-  Widget build(BuildContext context) => _Section(child: Text(gloss.trim(), style: AppType.meaning));
+  Widget build(BuildContext context) => _Section(
+    child: PicturesOnHold(
+      search: gloss,
+      meaning: Text(gloss.trim(), style: AppType.meaning),
+    ),
+  );
 }
 
 // ------------------------------------------------------------------ breakdown
@@ -171,8 +180,12 @@ enum BreakdownLayout {
 
 /// The pieces of the word, right to left, each with what it is, and for an
 /// attached particle what it means.
-class Breakdown extends StatelessWidget {
-  const Breakdown(this.word, {super.key});
+///
+/// With [notes] every harf and pronoun says more ([pieceNote]): its own name,
+/// its meaning, also where it is the word itself, and a tap on it opens a line
+/// about what its kind does.
+class Breakdown extends StatefulWidget {
+  const Breakdown(this.word, {super.key, this.notes = false, this.hideMain = false});
 
   static const double _arabic = 25;
 
@@ -183,24 +196,76 @@ class Breakdown extends StatelessWidget {
 
   final Word word;
 
+  /// The setting "Meanings of harf and pronouns".
+  final bool notes;
+
+  /// Whether the user is still guessing what the word means. Then the meaning
+  /// of its main piece would be the answer.
+  final bool hideMain;
+
+  @override
+  State<Breakdown> createState() => _BreakdownState();
+}
+
+typedef _Piece = ({QuranText arabic, List<String> label, PieceNote? note});
+
+class _BreakdownState extends State<Breakdown> {
+  /// The piece whose note is open.
+  int? _open;
+
+  @override
+  void didUpdateWidget(Breakdown old) {
+    super.didUpdateWidget(old);
+    if (!widget.notes || old.word.loc != widget.word.loc) _open = null;
+  }
+
+  _Piece _pieceAt(int index, QuranScript script) {
+    final Breakdown(:word, :notes, :hideMain) = widget;
+    final note = notes ? pieceNote(word, index) : null;
+    return (
+      arabic: script.spell(word.segments[index].form),
+      label: note == null
+          ? [
+              ...segmentLabelParts(word, index),
+              if (segmentMeaning(word, index) case final meaning when meaning.isNotEmpty)
+                '($meaning)',
+            ]
+          : [
+              note.label,
+              if (!hideMain || index != word.mainSegment)
+                if (note.meaning.isNotEmpty)
+                  '(${note.meaning})'
+                else if (note.remark.isNotEmpty)
+                  note.remark,
+            ],
+      note: note,
+    );
+  }
+
+  /// [child], the piece at [index], as a control if there is a note to open.
+  Widget _target(int index, _Piece piece, Widget child) {
+    if (piece.note == null) return child;
+    final open = index == _open;
+    return Tappable(
+      onTap: () => setState(() => _open = open ? null : index),
+      selected: open,
+      outset: const EdgeInsets.symmetric(horizontal: 6),
+      child: Semantics(expanded: open, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final metrics = PanelMetrics.of(context);
     final c = AppColors.of(context);
     final script = AppScope.of(context).script;
-    final pieces = [
-      for (var i = 0; i < word.segments.length; i++)
-        (
-          arabic: script.spell(word.segments[i].form),
-          label: [
-            ...segmentLabelParts(word, i),
-            if (segmentMeaning(word, i) case final meaning when meaning.isNotEmpty) '($meaning)',
-          ],
-        ),
-    ];
+    final pieces = [for (var i = 0; i < widget.word.segments.length; i++) _pieceAt(i, script)];
     final plus = AppType.body.weight(400).copyWith(fontSize: 16, height: 1).on(c.t3);
-    final maxLabel = scaled(context, pieces.length == 1 ? _aloneLabelWidth : _labelWidth);
-    const label = SectionLabel('Breakdown');
+    final maxLabel = scaled(
+      context,
+      pieces.length == 1 ? Breakdown._aloneLabelWidth : Breakdown._labelWidth,
+    );
+    final label = SectionLabel(l10n.word.breakdown);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -211,41 +276,54 @@ class Breakdown extends StatelessWidget {
 
         var needed = 0.0;
         for (final p in pieces) {
-          needed += p.arabic.width(_arabic).ceil() + 8 + labelWidth(p.label).ceil();
+          needed += p.arabic.width(Breakdown._arabic).ceil() + 8 + labelWidth(p.label).ceil();
         }
         needed += (pieces.length - 1) * (24 + textWidth(context, '+', plus).ceil());
         final layout = BreakdownLayout.choose(
           width: constraints.maxWidth,
-          label: textWidth(context, 'Breakdown', AppType.label).ceilToDouble(),
+          label: textWidth(context, l10n.word.breakdown, AppType.label).ceilToDouble(),
           pieces: needed,
         );
 
         if (layout == BreakdownLayout.stacked) {
-          final column = pieces.map((p) => p.arabic.width(_arabic)).reduce(math.max).ceilToDouble();
+          final column = pieces
+              .map((p) => p.arabic.width(Breakdown._arabic))
+              .reduce(math.max)
+              .ceilToDouble();
           return _Section(
             top: 4,
             bottom: 8,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: math.max(40, scaled(context, 20)),
-                  child: const Align(alignment: Alignment.centerLeft, child: label),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    children: [
-                      for (final p in pieces)
-                        _StackedPiece(
-                          arabic: p.arabic,
-                          arabicWidth: column,
-                          label: _PieceLabel(p.label, maxWidth: scaled(context, _aloneLabelWidth)),
-                        ),
-                    ],
+            child: _withNote(
+              pieces,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: math.max(40, scaled(context, 20)),
+                    child: Align(alignment: Alignment.centerLeft, child: label),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        for (final (i, p) in pieces.indexed)
+                          _target(
+                            i,
+                            p,
+                            _StackedPiece(
+                              arabic: p.arabic,
+                              arabicWidth: column,
+                              label: _PieceLabel(
+                                p.label,
+                                maxWidth: scaled(context, Breakdown._aloneLabelWidth),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -262,26 +340,127 @@ class Breakdown extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
               ],
-              ArabicText.quran(p.arabic, size: _arabic),
-              const SizedBox(width: 8),
-              _PieceLabel(p.label, maxWidth: maxLabel),
+              _target(
+                i,
+                p,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection: TextDirection.rtl,
+                  children: [
+                    ArabicText.quran(p.arabic, size: Breakdown._arabic),
+                    const SizedBox(width: 8),
+                    _PieceLabel(p.label, maxWidth: maxLabel),
+                  ],
+                ),
+              ),
             ],
           ],
         );
         return _Section(
           top: metrics.breakdownTop,
           bottom: metrics.breakdownBottom,
-          child: layout == BreakdownLayout.beside
-              ? Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [label, row])
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Align(alignment: Alignment.centerLeft, child: label),
-                    row,
-                  ],
-                ),
+          child: _withNote(
+            pieces,
+            layout == BreakdownLayout.beside
+                ? Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [label, row])
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Align(alignment: Alignment.centerLeft, child: label),
+                      row,
+                    ],
+                  ),
+          ),
         );
       },
+    );
+  }
+
+  /// [arranged], and under it the open note. Takes no room while none is open.
+  Widget _withNote(List<_Piece> pieces, Widget arranged) {
+    if (pieces.every((p) => p.note == null)) return arranged;
+    final open = _open;
+    final note = open == null ? null : pieces[open].note;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        arranged,
+        AnimatedSize(
+          duration: AppMotion.reveal.of(context),
+          curve: AppMotion.reveal.curve,
+          alignment: Alignment.topCenter,
+          clipBehavior: Clip.none,
+          child: CrossFade(
+            motion: AppMotion.reveal,
+            child: KeyedSubtree(
+              key: ValueKey(note == null ? null : open),
+              child: note == null
+                  ? const SizedBox(width: double.infinity)
+                  : _NoteLine(kind: note.kind, term: note.term),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What a kind of piece does, and its Arabic name at the other end of the line,
+/// or under it where that would leave the sentence too little room.
+class _NoteLine extends StatelessWidget {
+  const _NoteLine({required this.kind, required this.term});
+
+  static const double _termSize = 20;
+
+  final String kind;
+  final String term;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final sentence = Text(kind, style: AppType.sys.on(c.t2));
+    // The box of the Arabic is mostly air above the letters.
+    final name = Tuck(
+      top: _termSize * 0.4,
+      bottom: _termSize * 0.2,
+      child: ArabicText(term, size: _termSize, color: c.t2),
+    );
+    return Semantics(
+      liveRegion: true,
+      child: MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: term.isEmpty
+              ? sentence
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = textWidth(
+                      context,
+                      term,
+                      AppType.arabic(_termSize),
+                      scaler: TextScaler.noScaling,
+                    );
+                    return width > constraints.maxWidth * 0.4
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              sentence,
+                              Align(alignment: Alignment.centerRight, child: name),
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(child: sentence),
+                              const SizedBox(width: 12),
+                              name,
+                            ],
+                          );
+                  },
+                ),
+        ),
+      ),
     );
   }
 }
@@ -291,8 +470,8 @@ class Breakdown extends StatelessWidget {
 class _PieceLabel extends StatelessWidget {
   const _PieceLabel(this.lines, {required this.maxWidth});
 
-  static final TextStyle first = AppType.meta.copyWith(height: 17 / 13.5);
-  static final TextStyle second = AppType.gloss;
+  static TextStyle get first => onLine(AppType.meta, 17);
+  static TextStyle get second => AppType.gloss;
 
   final List<String> lines;
   final double maxWidth;
@@ -369,7 +548,7 @@ class Grammar extends StatelessWidget {
   /// The value of [fact], and the remark that follows it in smaller type:
   /// the Arabic term in Latin letters, or what stands in brackets.
   static (String, String) split(GrammarFact fact) {
-    final aside = fact.bracketIsArticle ? 'with al-' : fact.bracket;
+    final aside = fact.bracketIsArticle ? l10n.word.withArticle : fact.bracket;
     return (fact.main, [...fact.further, if (aside.isNotEmpty) aside].join(' · '));
   }
 
@@ -401,7 +580,7 @@ class Grammar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionLabel('Grammar'),
+          SectionLabel(l10n.word.grammar),
           const SizedBox(height: 6),
           for (var i = 0; i < facts.length; i += 2) ...[
             if (i > 0) const SizedBox(height: 10),
@@ -435,7 +614,7 @@ class _Fact extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppType.gloss.copyWith(height: 17 / 13).on(c.t3)),
+          Text(label, style: onLine(AppType.gloss, 17).on(c.t3)),
           Wrap(
             spacing: 5,
             children: [
@@ -444,7 +623,11 @@ class _Fact extends StatelessWidget {
                 Padding(
                   // On the baseline of the larger value.
                   padding: const EdgeInsets.only(top: 0.5),
-                  child: Text(remark, style: AppType.meta.copyWith(height: 20 / 13.5).on(c.t3)),
+                  child: Text(
+                    remark,
+                    // In a line as high as the value's.
+                    style: AppType.meta.copyWith(height: AppType.body.height! * 15 / 13.5).on(c.t3),
+                  ),
                 ),
             ],
           ),
@@ -478,8 +661,9 @@ class DictionaryWord extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = PanelMetrics.of(context);
-    final count =
-        '${grouped(lemma.count)}× ${_countsOtherForms ? 'in all its forms' : 'in the Quran'}';
+    final count = _countsOtherForms
+        ? l10n.word.usesInAllForms(lemma.count)
+        : l10n.word.usesInQuran(lemma.count);
     final once = lemma.count == 1;
     final VoidCallback? onTap = once
         ? onOpenOnly
@@ -502,8 +686,8 @@ class DictionaryWord extends StatelessWidget {
                 TextLink(
                   count,
                   semanticLabel: once
-                      ? '$count. Open it in the reader'
-                      : 'Show all ${lemma.count} places in the Quran',
+                      ? l10n.word.openOnlyPlace(count)
+                      : l10n.word.showAllPlaces(lemma.count),
                   onTap: onTap,
                 )
               else
@@ -550,7 +734,7 @@ class Forms extends StatelessWidget {
   final WordForm? opening;
   final ValueChanged<WordForm> onTap;
 
-  static final TextStyle _label = AppType.gloss.copyWith(height: 15 / 13);
+  static TextStyle get _label => onLine(AppType.gloss, 15);
 
   /// Five fit in one row, unless large text or a long word needs the room of
   /// three.
@@ -589,7 +773,7 @@ class Forms extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionLabel('Forms in the Quran'),
+        SectionLabel(l10n.common.formsInQuran),
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {

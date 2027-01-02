@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'panel_metrics.dart';
+import 'pictures_on_hold.dart';
 import 'swap.dart';
 import 'tuck.dart';
 import 'word_controller.dart';
@@ -39,11 +41,11 @@ class KnowRows extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  guessing ? 'Guess, then reveal' : 'What you know',
+                  guessing ? l10n.word.guessThenReveal : l10n.word.whatYouKnow,
                   style: AppType.label.on(c.t3),
                 ),
               ),
-              if (guessing) TextLink('Reveal all', onTap: controller.revealAll),
+              if (guessing) TextLink(l10n.word.revealAll, onTap: controller.revealAll),
             ],
           ),
         ),
@@ -52,15 +54,19 @@ class KnowRows extends StatelessWidget {
             flag: flag,
             mark: mark,
             answer: !mark.applicable(flag)
-                ? Text(flag == Flag.root ? 'No root' : noFamily, style: _noneStyle.on(c.t3))
+                ? Text(
+                    flag == Flag.root ? l10n.common.noRoot : noFamily,
+                    style: _noneStyle.on(c.t3),
+                  )
                 : RevealSwitch(
                     shown: !controller.isHidden(flag),
                     hidden: Veil(
                       onTap: () => controller.reveal(flag),
                       metBefore: flag == Flag.root && mark.familiarRoot,
-                      semanticLabel:
-                          'Reveal ${flag.name}'
-                          '${flag == Flag.root && mark.familiarRoot ? ', met before' : ''}',
+                      semanticLabel: l10n.word.reveal(
+                        flag,
+                        metBefore: flag == Flag.root && mark.familiarRoot,
+                      ),
                     ),
                     child: switch (flag) {
                       Flag.root => _RootAnswer(controller: controller, lemma: lemma),
@@ -79,7 +85,9 @@ class KnowRows extends StatelessWidget {
             onToggle: () {
               final undo = controller.toggleFlag(flag);
               // One forgotten flag puts a remembered word back in the queue.
-              if (mark.remembered) UndoBar.show(context, 'Back to learning', onUndo: undo);
+              if (mark.remembered) {
+                UndoBar.tell(context, () => l10n.word.learningAgain, onUndo: undo);
+              }
             },
           ),
       ],
@@ -87,13 +95,7 @@ class KnowRows extends StatelessWidget {
   }
 }
 
-final TextStyle _noneStyle = AppType.body.weight(400);
-
-String _nameOf(Flag flag) => switch (flag) {
-  Flag.root => 'Root',
-  Flag.family => 'Family',
-  Flag.meaning => 'Meaning',
-};
+TextStyle get _noneStyle => AppType.body.weight(400);
 
 class _KnowRow extends StatelessWidget {
   const _KnowRow({
@@ -120,7 +122,7 @@ class _KnowRow extends StatelessWidget {
       children: [
         SingleFlagMark(mark, flag),
         const SizedBox(width: 7),
-        Text(_nameOf(flag), softWrap: false, style: AppType.label),
+        Text(l10n.common.flag(flag), softWrap: false, style: AppType.label),
       ],
     );
     return Column(
@@ -178,7 +180,7 @@ class _FlagToggle extends StatelessWidget {
     return Tappable.builder(
       onTap: onTap,
       toggled: on,
-      semanticLabel: '${_nameOf(flag)} known',
+      semanticLabel: l10n.word.knows(flag),
       builder: (context, state) => AnimatedContainer(
         duration: AppMotion.flag.of(context),
         curve: AppMotion.flag.curve,
@@ -198,7 +200,7 @@ class _FlagToggle extends StatelessWidget {
           children: [
             if (on) ...[AppIcon(AppIcons.check, color: color), const SizedBox(width: 5)],
             Text(
-              on ? 'Known' : 'Not yet',
+              on ? l10n.common.known : l10n.common.notYet,
               softWrap: false,
               style: AppType.action.weight(on ? 600 : 500).on(color),
             ),
@@ -230,14 +232,14 @@ class _RootAnswer extends StatelessWidget {
             context,
           ).openRoot(root, from: controller.isHidden(Flag.meaning) ? lemma : null),
           outset: const EdgeInsets.symmetric(horizontal: 6),
-          semanticLabel: '${root.spaced}. Open root page, ${root.count} uses',
+          semanticLabel: l10n.common.openRootPage(root.spaced, root.count),
           child: _LettersAndUses(root),
         ),
         WordNote(
           controller: controller,
           text: store.rootNote(root),
-          hint: 'Add what this root means',
-          name: 'Root note',
+          hint: l10n.common.addRootMeaning,
+          name: l10n.common.rootNote,
           minHeight: 44,
           onSave: (text) => store.setRootNote(root, text),
         ),
@@ -260,8 +262,8 @@ class _LettersAndUses extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final uses = '${grouped(root.count)}×';
-    final usesStyle = AppType.gloss.copyWith(height: 18 / 13).on(c.t3);
+    final uses = l10n.common.times(root.count);
+    final usesStyle = onLine(AppType.gloss, 18).on(c.t3);
     return LayoutBuilder(
       builder: (context, constraints) {
         // In the narrowest pane a wide root with a four-digit count does not
@@ -342,7 +344,10 @@ class _FamilyAnswerState extends State<_FamilyAnswer> {
             child: Tappable(
               onTap: _toggle,
               outset: const EdgeInsets.symmetric(horizontal: 6),
-              semanticLabel: '${family.title}, ${_open ? family.meaning : family.short}',
+              semanticLabel: l10n.common.list([
+                family.title,
+                _open ? family.meaning : family.short,
+              ]),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -370,8 +375,8 @@ class _FamilyAnswerState extends State<_FamilyAnswer> {
             WordNote(
               controller: widget.controller,
               text: store.familyNote(family.form),
-              hint: 'Add a note',
-              name: 'Note on ${family.title}',
+              hint: l10n.common.addNote,
+              name: l10n.word.noteOnFamily(family.title),
               minHeight: 44,
               onSave: (text) => store.setFamilyNote(family.form, text),
             ),
@@ -421,20 +426,18 @@ class _MeaningAnswer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = controller.store;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(word.gloss.trim(), style: AppType.meaning),
-        WordNote(
-          controller: controller,
-          text: store.entryOf(lemma)?.note ?? '',
-          hint: lemma.hasRoot ? 'Add how it morphed' : 'Add a note',
-          name: 'Note on how it morphed',
-          // 20 high at least, 44 to touch; the meaning is not tappable.
-          reach: 24,
-          onSave: (text) => store.setNote(lemma, text, at: word.loc),
-        ),
-      ],
+    return PicturesOnHold(
+      search: lemma.glossEn,
+      meaning: Text(word.gloss.trim(), style: AppType.meaning),
+      below: WordNote(
+        controller: controller,
+        text: store.entryOf(lemma)?.note ?? '',
+        hint: lemma.hasRoot ? l10n.common.addMorphNote : l10n.common.addNote,
+        name: l10n.common.morphNote,
+        // 20 high at least, 44 to touch; a tap on the meaning edits it too.
+        reach: 24,
+        onSave: (text) => store.setNote(lemma, text, at: word.loc),
+      ),
     );
   }
 }
