@@ -13,6 +13,7 @@ export 'piece_notes.dart';
 export 'quran_repo.dart';
 export 'quran_script.dart';
 export 'saved_data.dart' show RecoveryNotice, SavedData;
+export 'review_log.dart' show PastAnswer, ReviewDay, studyDayOf;
 export 'scheduler.dart';
 export 'search_index.dart';
 export 'storage.dart' show BackupResult, ChangedElsewhere, DataCopy, MemoryStorage, Storage;
