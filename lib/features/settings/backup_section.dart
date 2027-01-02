@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -14,86 +15,57 @@ import 'settings_screen.dart';
 /// "Saved 2 minutes ago", for a backup written at [savedAt].
 String savedAgo(DateTime savedAt, DateTime now) {
   final age = now.difference(savedAt);
-  String ago(int n, String unit) => 'Saved $n $unit${n == 1 ? '' : 's'} ago';
-  if (age.inMinutes < 1) return 'Saved just now';
-  if (age.inHours < 1) return ago(age.inMinutes, 'minute');
-  if (age.inDays < 1) return ago(age.inHours, 'hour');
-  return ago(age.inDays, 'day');
+  final text = l10n.backup;
+  if (age.inMinutes < 1) return text.savedJustNow;
+  if (age.inHours < 1) return text.savedMinutesAgo(age.inMinutes);
+  if (age.inDays < 1) return text.savedHoursAgo(age.inHours);
+  return text.savedDaysAgo(age.inDays);
 }
 
 /// The backup path as a file manager shows it: without the root of Android's
 /// shared storage.
 String displayPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated/\d+/'), '');
 
-/// For a file that he may have imported before the app took note of that: a
-/// second import cannot know what he has removed in between.
-const _importedBefore =
-    'If you have imported it before, tap OK: words you removed since would come back.';
-
 /// What [notice] tells the user: what happened, and what he can do.
 ({String title, String text}) recoveryText(RecoveryNotice notice) {
-  if (notice.merged > 0) return _mergedText(notice);
-  const missing = 'Your last changes may be missing.';
-  final records = switch (notice.records) {
-    0 => '',
-    1 => '1 record could not be read. It stays in the saved file as it is.',
-    final n => '${grouped(n)} records could not be read. They stay in the saved file as they are.',
-  };
+  final text = l10n.backup;
   // What was set aside may have all his words.
-  final useImport = notice.backupAt == null
-      ? 'use Import with a copy you exported'
-      : 'try Import with the old backup, or with a copy you exported';
+  final backupKept = notice.backupAt != null;
+  if (notice.merged > 0) {
+    // Words the dictionary had twice are one now, so that there are fewer
+    // than he collected.
+    return (
+      title: text.mergedTitle(notice.merged),
+      text: text.mergedText(notice.merged, copyLost: notice.mergedCopy == null),
+    );
+  }
   return switch (notice.from) {
     DataCopy.primary when notice.backupUnread => (
-      title: 'The backup could not be read',
-      text: 'Your words here are safe, and a new backup takes its place. If something is '
-          'missing, try Import with the old file.',
+      title: text.backupUnreadTitle,
+      text: text.backupUnreadHereText,
     ),
     DataCopy.primary when notice.records == 0 => (
-      title: 'The backup has changes that are not here',
-      text: 'To add them, tap Import and pick this file. $_importedBefore',
+      title: text.backupHasMoreTitle,
+      text: text.backupHasMoreText,
     ),
     DataCopy.primary => (
-      title: 'Some of your words or notes are damaged',
-      text: '$records Everything else is here. '
-          '${notice.backupAt == null ? 'A copy you exported earlier' : 'The backup from before'} '
-          'may still have what is missing: use Import.',
+      title: text.damagedTitle,
+      text: text.damagedText(notice.records, backupKept: backupKept),
     ),
-    DataCopy.previous => (
-      title: 'Your words were restored',
-      text: 'The app could not open the last save, so it opened the one before it. '
-              '$missing $records'
-          .trimRight(),
-    ),
+    DataCopy.previous => (title: text.restoredTitle, text: text.restoredText(notice.records)),
     DataCopy.backup => (
-      title: 'Your words were restored from the backup',
-      text: 'The app could not open the last save, so it opened the backup. $missing $records'
-          .trimRight(),
+      title: text.restoredFromBackupTitle,
+      text: text.restoredFromBackupText(notice.records),
     ),
     null when notice.backupUnread => (
-      title: 'The backup could not be read',
-      text: 'The app started without it. If words are missing, $useImport.',
+      title: text.backupUnreadTitle,
+      text: text.startedWithoutBackupText(backupKept: backupKept),
     ),
     null => (
-      title: 'Your saved words could not be read',
-      text: 'The app started without them. To bring them back, $useImport.',
+      title: text.wordsUnreadTitle,
+      text: text.startedWithoutWordsText(backupKept: backupKept),
     ),
   };
-}
-
-/// That words the dictionary had twice are one now, so that there are fewer
-/// than he collected.
-({String title, String text}) _mergedText(RecoveryNotice notice) {
-  final one = notice.merged == 1;
-  return (
-    title: one
-        ? 'A word listed more than once is now one'
-        : 'Words listed more than once are now one',
-    text: '${one ? '1 word was' : '${grouped(notice.merged)} words were'} in the dictionary more '
-        'than once and ${one ? 'is one word now. Its' : 'are now one each. Their'} marks and notes '
-        'were put together.'
-        '${notice.mergedCopy == null ? ' A copy of your words from before could not be kept.' : ''}',
-  );
 }
 
 /// Where the autosaved copy stands, with export and import.
@@ -131,7 +103,7 @@ class _BackupSectionState extends State<BackupSection> {
     } catch (e) {
       debugPrint('Mufradat: export failed: $e');
       if (mounted) {
-        await showAppDialog(context, title: 'The copy could not be exported.', confirm: 'OK');
+        await showAppDialog(context, title: l10n.backup.exportFailed, confirm: l10n.common.ok);
       }
     }
   });
@@ -143,7 +115,7 @@ class _BackupSectionState extends State<BackupSection> {
   Widget build(BuildContext context) {
     final store = AppScope.of(context).store;
     return SettingsSection(
-      label: 'Backup',
+      label: l10n.backup.section,
       children: [
         ValueListenableBuilder(
           valueListenable: store.notice,
@@ -186,11 +158,14 @@ class _BackupSectionState extends State<BackupSection> {
           children: [
             Expanded(
               child: Builder(
-                builder: (button) =>
-                    AppButton.outlined('Export a copy', height: 46, onTap: () => _export(button)),
+                builder: (button) => AppButton.outlined(
+                  l10n.backup.exportCopy,
+                  height: 46,
+                  onTap: () => _export(button),
+                ),
               ),
             ),
-            Expanded(child: AppButton.outlined('Import', height: 46, onTap: _import)),
+            Expanded(child: AppButton.outlined(l10n.backup.import, height: 46, onTap: _import)),
           ],
         ),
       ],
@@ -212,11 +187,11 @@ class _Notice extends StatelessWidget {
       title: title,
       text: text,
       files: [
-        if (notice.keptAt case final path?) 'The damaged file is kept as ${displayPath(path)}',
-        if (notice.backupAt case final path?) 'The backup is kept as ${displayPath(path)}',
+        if (notice.keptAt case final path?) l10n.backup.damagedFileKept(displayPath(path)),
+        if (notice.backupAt case final path?) l10n.backup.backupKept(displayPath(path)),
         if (notice.mergedCopy case final path?)
           // In a browser it is an entry of its storage, no file that he can open.
-          'Your words from before are kept ${kIsWeb ? 'in this browser ' : ''}as ${displayPath(path)}',
+          l10n.backup.wordsBeforeKept(displayPath(path), inBrowser: kIsWeb),
       ],
       onRead: onRead,
     );
@@ -234,9 +209,8 @@ class _EarlierBackup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Message(
-    title: 'There is a backup from an earlier install',
-    text: 'The app cannot open it by itself. To add its words, tap Import and pick this file. '
-        '$_importedBefore',
+    title: l10n.backup.earlierBackupTitle,
+    text: l10n.backup.earlierBackupText,
     files: [displayPath(path)],
     onRead: onRead,
   );
@@ -270,7 +244,7 @@ class _Message extends StatelessWidget {
           Text(file, style: AppType.meta.on(AppColors.of(context).t3)),
         ],
         const SizedBox(height: AppSpace.s8),
-        TextLink('OK', onTap: onRead, semanticLabel: 'OK, hide this message'),
+        TextLink(l10n.common.ok, onTap: onRead, semanticLabel: l10n.backup.hideMessage),
       ],
     ),
   );
@@ -298,20 +272,12 @@ class _Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (empty && !saveFailed) {
-      return const SettingsText(
-        'Nothing to save yet',
-        subtitle: 'Words you collect are saved by themselves.',
-      );
+      return SettingsText(l10n.backup.nothingToSave, subtitle: l10n.backup.savedByThemselves);
     }
     final c = AppColors.of(context);
     final (title, error) = saveFailed
-        ? (
-            'Your last changes could not be saved',
-            '${status.supported ? 'The storage of this phone may be full.' : 'The browser does '
-                      'not allow it, or its storage is full.'} '
-                'Export a copy, or they are lost when the app closes.',
-          )
-        : ('The last backup did not work', status.error);
+        ? (l10n.backup.saveFailedTitle, l10n.backup.saveFailedText(inBrowser: !status.supported))
+        : (l10n.backup.backupFailedTitle, status.error);
     final path = status.path;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,10 +291,7 @@ class _Status extends StatelessWidget {
                 ? SettingsText(title, subtitle: error)
                 : status.supported
                 ? _SavedLine(savedAt: status.savedAt, clock: clock)
-                : const SettingsText(
-                    'Saved in this browser',
-                    subtitle: 'Export a copy to keep it safe',
-                  ),
+                : SettingsText(l10n.backup.savedInBrowser, subtitle: l10n.backup.exportToKeepSafe),
           ),
         ),
         if (error != null)
@@ -336,7 +299,7 @@ class _Status extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s4),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TextLink('Try again', onTap: onRetry),
+              child: TextLink(l10n.common.tryAgain, onTap: onRetry),
             ),
           ),
         if (status.supported && status.written && path != null) ...[
@@ -359,10 +322,7 @@ class _UsedBefore extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: AppSpace.s8),
     child: Text(
-      inBrowser
-          ? 'Used Iqra before? Tap Import and pick the file you exported.'
-          : 'Used Iqra before? Tap Import and pick the newest mufradat-backup file. It is '
-                'usually in Documents/Mufradat.',
+      l10n.backup.usedBefore(inBrowser: inBrowser),
       style: AppType.meta.on(AppColors.of(context).t3),
     ),
   );
@@ -399,8 +359,8 @@ class _SavedLineState extends State<_SavedLine> {
   Widget build(BuildContext context) {
     final savedAt = widget.savedAt;
     return SettingsText(
-      savedAt == null ? 'Saved' : savedAgo(savedAt, widget.clock()),
-      subtitle: 'Every change is saved on this phone by itself',
+      savedAt == null ? l10n.backup.saved : savedAgo(savedAt, widget.clock()),
+      subtitle: l10n.backup.savedOnThisPhone,
     );
   }
 }

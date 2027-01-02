@@ -4,14 +4,15 @@ import 'storage_stub.dart'
 
 /// Where the autosaved backup copy went.
 class BackupResult {
-  const BackupResult({required this.path, required this.savedAt, this.error});
+  const BackupResult({required this.path, required this.savedAt, this.inAppFolder = false});
 
   /// Full path of the backup file (or a description on the web).
   final String path;
   final DateTime savedAt;
 
-  /// Why the public location could not be used, when a fallback was taken.
-  final String? error;
+  /// The shared folder could not be written, so the backup went to the app's
+  /// own folder, which does not outlive the app.
+  final bool inAppFolder;
 }
 
 /// "2026-12-26", for file names.
