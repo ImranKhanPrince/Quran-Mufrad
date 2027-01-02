@@ -171,14 +171,20 @@ final class DictionaryBn implements DictionaryText {
     if (collected > 0) '${_common.number(collected)}টি সংগ্রহে',
   ];
 
+  /// A row that is too narrow for the line takes a second one, and breaks it
+  /// after a dot, not inside a fact: the other spaces do not break.
+  static String _facts(List<String> facts) =>
+      [for (final fact in facts) fact.replaceAll(' ', '\u00A0')].join('\u00A0· ');
+
   @override
   String rootFigures({required int uses, required int words, required int collected}) =>
-      _rootFigures(uses, words, collected).join(' · ');
+      _facts(_rootFigures(uses, words, collected));
   @override
   String rootFiguresSpoken({required int uses, required int words, required int collected}) =>
       _rootFigures(uses, words, collected).join(', ');
   @override
-  String wordFigures(int uses, String kind) => '${_common.uses(uses).text} · $kind';
+  String wordFigures(int uses, String kind) =>
+      '${_common.uses(uses).text.replaceAll(' ', '\u00A0')}\u00A0· $kind';
   @override
   String wordFiguresSpoken(int uses, String kind) => '${_common.uses(uses).text}, $kind';
   @override

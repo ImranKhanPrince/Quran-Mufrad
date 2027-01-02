@@ -10,7 +10,6 @@ import 'package:mufradat/features/dictionary/occurrences_page.dart';
 import 'package:mufradat/features/dictionary/root_list_row.dart';
 import 'package:mufradat/l10n/l10n.dart';
 import 'package:mufradat/ui/shell/shell.dart';
-import 'package:mufradat/ui/widgets/widgets.dart';
 
 import 'support/bangla.dart';
 import 'support/shots.dart';
@@ -94,19 +93,20 @@ void _expectPlacesWhole(WidgetTester tester, QuranRepo repo) {
   );
 }
 
-/// The kinds of word are the grammar's texts, and the English word that was
-/// searched stays English.
-Set<String> _notOurs(WidgetTester tester) => {
+/// The kinds of word are the grammar's texts, and the user's own notes are as
+/// they were written.
+Set<String> _notOurs(WidgetTester tester, ShotEnv env) => {
   for (final row in tester.widgetList<WordListRow>(find.byType(WordListRow)))
     wordFigures(row.row.lemma),
+  for (final root in env.repo.roots) env.store.rootNote(root),
 };
 
-void _expectBanglaDictionary(WidgetTester tester, {Set<String> except = const {}}) {
+void _expectBanglaDictionary(WidgetTester tester, ShotEnv env, {Set<String> except = const {}}) {
   expect(
     latinTexts(
       tester,
       within: find.byType(DictionaryScreen),
-      except: {..._notOurs(tester), ...except},
+      except: {..._notOurs(tester, env), ...except},
     ),
     isEmpty,
   );
@@ -151,12 +151,12 @@ void main() {
         expect(find.text('আরবি, অর্থ বা মূল'), findsOneWidget);
         expect(find.bySemanticsLabel('অক্ষর أ'), findsWidgets);
         expect(find.textContaining('টি মূল'), findsWidgets);
-        _expectBanglaDictionary(tester);
+        _expectBanglaDictionary(tester, env);
         await snap(tester, 'bn-dictionary-$name');
 
         await tester.tap(find.text('বেশি ব্যবহৃত'));
         await settle(tester);
-        _expectBanglaDictionary(tester);
+        _expectBanglaDictionary(tester, env);
         await snap(tester, 'bn-dictionary-most-used-$name');
       });
 
@@ -177,16 +177,16 @@ void main() {
           if (root != null) expect(_listed(tester), contains(root), reason: query);
           // The meanings are Bangla, also where English was typed.
           final english = _said(tester).where((t) => t.contains('“')).toSet();
-          _expectBanglaDictionary(tester, except: english);
+          _expectBanglaDictionary(tester, env, except: english);
           expect(_said(tester).join(), matches(RegExp('[\u0980-\u09FF]')), reason: query);
           await snap(tester, 'bn-dictionary-search-$file-$name');
         }
         await tester.enterText(find.byType(TextField), 'xyz');
         await settle(tester);
-        expect(find.text('কোনো মূল নেই'), findsNothing);
+        expect(find.text('কোনো মূল নেই'), findsOneWidget); // the count line
         expect(find.text('কোনো মূল বা শব্দ মেলেনি।'), findsOneWidget);
         expect(find.text('লেখা মুছুন'), findsOneWidget);
-        _expectBanglaDictionary(tester);
+        _expectBanglaDictionary(tester, env);
         await snap(tester, 'bn-dictionary-search-none-$name');
       });
 
@@ -222,6 +222,8 @@ void main() {
 
   shotTest('what a screen reader says of a row is Bangla', (tester) async {
     final env = await ShotEnv.load(tester, language: AppLanguage.bn);
+    // A note would stand in place of the meanings.
+    env.store.setRootNote(env.repo.rootByLetters('أمن')!, '');
     await _open(tester, env, const DictionaryScreen(), _windows[1]);
     await tester.enterText(find.byType(TextField), 'أمن');
     await settle(tester);
@@ -237,10 +239,11 @@ void main() {
       shotTest('a search for $typed stays where it is', (tester) async {
         final env = await ShotEnv.load(tester);
         await _open(tester, env, const DictionaryScreen(), _windows[1]);
-        tester.view.physicalSize = const Size(390, 500) * tester.view.devicePixelRatio;
+        // Low enough that a few results already scroll.
+        tester.view.physicalSize = const Size(390, 400) * tester.view.devicePixelRatio;
         await tester.enterText(find.byType(TextField), query);
         await settle(tester);
-        await tester.drag(find.byType(ListView), const Offset(0, -180));
+        await tester.drag(find.byType(ListView), const Offset(0, -60));
         await settle(tester);
         final state = tester.state(find.byType(DictionaryScreen));
         final offset = _position(tester, ListView).pixels;
@@ -255,6 +258,7 @@ void main() {
         expect(_said(tester), isNot(said));
         _expectBanglaDictionary(
           tester,
+          env,
           except: _said(tester).where((t) => t.contains('“')).toSet(),
         );
 
@@ -268,10 +272,10 @@ void main() {
     shotTest('what a Bangla word found stays listed in English', (tester) async {
       final env = await ShotEnv.load(tester, language: AppLanguage.bn);
       await _open(tester, env, const DictionaryScreen(), _windows[1]);
-      tester.view.physicalSize = const Size(390, 500) * tester.view.devicePixelRatio;
+      tester.view.physicalSize = const Size(390, 400) * tester.view.devicePixelRatio;
       await tester.enterText(find.byType(TextField), 'বিশ্বাস');
       await settle(tester);
-      await tester.drag(find.byType(ListView), const Offset(0, -120));
+      await tester.drag(find.byType(ListView), const Offset(0, -60));
       await settle(tester);
       final offset = _position(tester, ListView).pixels;
       expect(offset, greaterThan(0));
@@ -298,7 +302,11 @@ void main() {
       final env = await ShotEnv.load(tester);
       final lemma = _believe(env.repo);
       await _open(tester, env, OccurrencesPage(lemma: lemma), _windows[1]);
-      _position(tester, CustomScrollView).jumpTo(3000);
+      // Down to where the places of the first surah end, so that rows of two
+      // surahs are on screen.
+      final all = (await tester.runAsync(() => env.repo.occurrences(lemma)))!;
+      final inFirst = all.where((loc) => loc.surah == all.first.surah).length;
+      _position(tester, CustomScrollView).jumpTo(inFirst * placeRowHeight - 200);
       await settle(tester, frames: 40);
       final state = tester.state(find.byType(OccurrencesPage));
 

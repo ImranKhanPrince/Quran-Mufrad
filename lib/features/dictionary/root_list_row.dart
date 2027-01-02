@@ -165,6 +165,8 @@ class _Meanings extends StatelessWidget {
   }
 }
 
+/// The figures under the meanings. In Bangla they are wider, and a narrow row
+/// has the height for a second line of them.
 class _Detail extends StatelessWidget {
   const _Detail(this.text);
 
@@ -173,7 +175,7 @@ class _Detail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    maxLines: 1,
+    maxLines: appLanguage.value == AppLanguage.bn ? 2 : 1,
     overflow: TextOverflow.ellipsis,
     style: AppType.meta.on(AppColors.of(context).t3),
   );
