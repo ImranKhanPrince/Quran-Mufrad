@@ -2,6 +2,7 @@
 /// their autosave. UI code imports only this file.
 library;
 
+export 'app_language.dart';
 export 'backup_actions.dart';
 export 'dictionary.dart';
 export 'grammar.dart';
