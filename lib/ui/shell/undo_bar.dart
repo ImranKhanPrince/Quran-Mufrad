@@ -170,19 +170,6 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     });
   }
 
-  /// Of the bar on screen, as laid out: on a narrow phone a message can take
-  /// two lines.
-  double _shownHeight = 0;
-
-  void _onShownSize(Size size) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && size.height != _shownHeight) setState(() => _shownHeight = size.height);
-    });
-  }
-
-  /// The height that the bar takes, at least that of one line.
-  double _barHeight(BuildContext context) => math.max(_shownHeight, scaled(context, _Bar.height));
-
   /// See [StandingRoom.of]. It stays while an undo bar is up for a moment, so
   /// that nothing moves.
   double _standingRoom(BuildContext context) {
@@ -220,7 +207,6 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
 
   void _enter(_Content content) {
     _content = content;
-    _shownHeight = 0; // measured again
     _fade.duration = AppMotion.undoBar.of(context);
     _fade.forward(from: 0);
     _placeAgain();
@@ -287,8 +273,11 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     super.dispose();
   }
 
-  /// Where the bar goes: left, right (or a width) and bottom.
-  ({double left, double width, double bottom}) _place(BuildContext context) {
+  /// Where the bar goes: left, a width, and its bottom for the height it takes
+  /// when laid out, so that a bar of two lines stands right in its first frame.
+  ({double left, double width, double Function(double height) bottom}) _place(
+    BuildContext context,
+  ) {
     final window = WindowClass.of(context);
     final total = MediaQuery.widthOf(context);
     final obstacle = _obstacles
@@ -313,15 +302,13 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
         ? right - left
         : math.max(0.0, math.min(_maxWidth, right - left));
     if (top != null && host is RenderBox && host.hasSize) {
-      return (
-        left: left,
-        width: width,
-        bottom: host.size.height - top - _gap - _barHeight(context),
-      );
+      final page = host.size.height;
+      final below = page - top - _gap;
+      return (left: left, width: width, bottom: (height) => below - height);
     }
     if (window.isCompact) {
       final below = [widget.bottomBar, obstacle, inset, keyboard].reduce(math.max);
-      return (left: left, width: width, bottom: below + _gap);
+      return (left: left, width: width, bottom: (_) => below + _gap);
     }
     return (
       left: left,
@@ -330,24 +317,28 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     );
   }
 
-  /// From 600 wide: [bottom], or higher if something pinned stands there. The
-  /// action bar of a side pane is beside the bar and not in its way.
-  double _clearOfObstacles(double left, double width, double bottom) {
+  /// From 600 wide: [bottom], or higher if something pinned stands there, for
+  /// a bar of the height given. The action bar of a side pane is beside the
+  /// bar and not in its way.
+  double Function(double height) _clearOfObstacles(double left, double width, double bottom) {
     final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return bottom;
+    if (box is! RenderBox || !box.hasSize) return (_) => bottom;
     final page = box.size.height;
-    final height = _barHeight(context);
+    // Measured now, from the last layout: the bar's own layout may only do
+    // sums with them.
     final rects = <Rect>[
       for (final obstacle in _obstacles)
         if (obstacle.active && obstacle.widget.enabled) ?_settledRect(obstacle, box),
     ]..sort((a, b) => b.bottom.compareTo(a.bottom));
-    var foot = page - bottom;
-    for (final rect in rects) {
-      final besides = rect.right <= left || rect.left >= left + width;
-      if (besides || rect.top >= foot || rect.bottom <= foot - height) continue;
-      foot = rect.top - _gap;
-    }
-    return page - foot;
+    return (height) {
+      var foot = page - bottom;
+      for (final rect in rects) {
+        final besides = rect.right <= left || rect.left >= left + width;
+        if (besides || rect.top >= foot || rect.bottom <= foot - height) continue;
+        foot = rect.top - _gap;
+      }
+      return page - foot;
+    };
   }
 
   /// Where [obstacle] stands, or will once its sheet has slid in from below.
@@ -374,14 +365,7 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
         twoLines: place != null && place.width < scaled(context, _Bar.twoLinesBelow),
         onAction: content.standing == null && content.onAction != null ? _undo : content.onAction,
       );
-      final standing = content.standing != null;
-      bar = _SizeReporter(
-        onSize: (size) {
-          _onShownSize(size);
-          if (standing) _onStandingSize(size);
-        },
-        child: bar,
-      );
+      if (content.standing != null) bar = _SizeReporter(onSize: _onStandingSize, child: bar);
     }
     return _HostScope(
       host: this,
@@ -390,16 +374,38 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
         children: [
           _StandingScope(room: _standingRoom(context), child: widget.child),
           if (bar != null && place != null)
-            Positioned(
-              left: place.left,
-              width: place.width,
-              bottom: place.bottom,
-              child: FadeTransition(opacity: _opacity, child: bar),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _BarPlace(left: place.left, width: place.width, bottom: place.bottom),
+                child: FadeTransition(opacity: _opacity, child: bar),
+              ),
             ),
         ],
       ),
     );
   }
+}
+
+/// Lays the bar out [width] wide, then puts it [left] from the left and its
+/// bottom where [bottom] says for the height it took.
+class _BarPlace extends SingleChildLayoutDelegate {
+  _BarPlace({required this.left, required this.width, required this.bottom});
+
+  final double left;
+  final double width;
+  final double Function(double height) bottom;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: constraints.maxHeight);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      Offset(left, size.height - bottom(childSize.height) - childSize.height);
+
+  // [bottom] is made anew in every build.
+  @override
+  bool shouldRelayout(_BarPlace old) => true;
 }
 
 /// What the bar shows: an undo bar, or a [standing] message.

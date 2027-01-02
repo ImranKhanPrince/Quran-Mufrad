@@ -797,6 +797,42 @@ void main() {
       }
     });
 
+    testWidgets('a bar of two lines stands where it belongs from its first frame', (tester) async {
+      Widget page({required bool atTop}) => MaterialApp(
+        theme: AppThemes.light,
+        home: UndoBarHost(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 60),
+            child: UndoBarRegion(
+              gutter: 48,
+              atTop: atTop,
+              child: const Center(child: Text('card')),
+            ),
+          ),
+        ),
+      );
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.reset);
+      const long = 'Collected, and a message long enough to take two lines';
+      for (final atTop in [true, false]) {
+        await tester.pumpWidget(page(atTop: atTop));
+        UndoBar.show(tester.element(find.text('card')), long, onUndo: () {});
+        await tester.pump();
+        final first = bar(tester);
+        expect(first.height, greaterThan(48), reason: 'two lines');
+        if (atTop) {
+          expect(first.top, 72);
+        } else {
+          expect(first.bottom, 568 - 12);
+        }
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+        expect(bar(tester), first, reason: 'it does not move');
+        UndoBar.hide(tester.element(find.text('card')));
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('clears an obstacle at the bottom, and follows a region', (tester) async {
       Future<void> pump(Size size, {bool beside = false}) async {
         tester.view.physicalSize = size;
