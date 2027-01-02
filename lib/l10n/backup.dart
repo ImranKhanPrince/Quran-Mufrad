@@ -266,7 +266,7 @@ final class BackupBn implements BackupText {
   @override
   String get title => 'ব্যাকআপ';
   @override
-  String get exportCopy => 'কপি এক্সপোর্ট করুন';
+  String get exportCopy => 'এক্সপোর্ট করুন';
   @override
   String get import => 'ইমপোর্ট করুন';
   @override
