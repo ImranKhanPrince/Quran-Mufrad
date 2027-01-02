@@ -377,7 +377,7 @@ final class BackupBn implements BackupText {
   String get backupFailedTitle => 'শেষবার ব্যাকআপ করা যায়নি';
   @override
   String get backupInAppFolder =>
-      'ফোনের Documents ফোল্ডারে লেখা যায়নি, তাই ব্যাকআপটি অ্যাপের নিজের ফোল্ডারে রাখা হয়েছে। ' // l10n-ok: a folder name
+      'ফোনের Documents ফোল্ডারে লেখা যায়নি, তাই ব্যাকআপটি অ্যাপের নিজের ফোল্ডারে রাখা হয়েছে। '
       'অ্যাপ আনইনস্টল করলে এই ব্যাকআপ থাকবে না; ‘এক্সপোর্ট করুন’ চেপে আলাদা কপিও রাখুন।';
   @override
   String get backupFolderSlow =>

@@ -29,7 +29,7 @@ NAMES = [
     'Mufradat Bangla Sans', 'Noto Serif Bengali', 'Noto Sans Bengali', 'Documents/Mufradat',
     'mufradat-backup', 'quran-morphology', 'Source Serif 4', 'Source Sans 3', 'Mufradat Serif',
     'Mufradat Sans', 'CC BY-SA 4.0', 'Amiri Quran', 'kaikki.org', 'Wiktionary', 'Quran.com',
-    'QPC Hafs', 'English', 'Qutrub', 'Google', 'Space', 'Enter', 'Esc', 'GPL', 'SIL OFL 1.1',
+    'Documents', 'QPC Hafs', 'English', 'Qutrub', 'Google', 'Space', 'Enter', 'Esc', 'GPL', 'SIL OFL 1.1',
 ]
 # Members that may be the same in both languages: 'area.member'.
 SAME = set()
