@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/core.dart';
 import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
+import 'balanced_text.dart';
 import 'flag_mark.dart';
 
 /// "The marks": what each mark means (design spec 7.10). Shown in the word
@@ -51,6 +52,7 @@ class _KeyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final mark = this.mark;
+    final style = AppType.action.weight(400).on(c.t2);
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: scaled(context, 28)),
       // Bangla sentences take two lines where text is large. The air keeps the
@@ -65,7 +67,16 @@ class _KeyRow extends StatelessWidget {
                   ? null
                   : Align(alignment: Alignment.centerLeft, child: FlagMark(mark, semantics: false)),
             ),
-            Expanded(child: Text(text, style: AppType.action.weight(400).on(c.t2))),
+            Expanded(
+              // A Bangla sentence ends in a short word such as নয়, which is
+              // not to stand alone on a second line.
+              child: appLanguage.value == AppLanguage.bn
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: BalancedText(text, style: style, textAlign: TextAlign.start),
+                    )
+                  : Text(text, style: style),
+            ),
           ],
         ),
       ),

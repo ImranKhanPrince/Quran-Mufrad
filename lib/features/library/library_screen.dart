@@ -444,10 +444,10 @@ class _BringBack extends StatelessWidget {
                   )
                 else
                   // [Underlined] draws one line, which under two would look like
-                  // a rule: here every line has its own.
-                  Text(
+                  // a rule: here every line has its own. Of about equal length,
+                  // so that no word is left alone on the second.
+                  BalancedText(
                     answer,
-                    textAlign: TextAlign.center,
                     style: style.copyWith(
                       // One font for words and spaces, or the line would step
                       // down at every space.
