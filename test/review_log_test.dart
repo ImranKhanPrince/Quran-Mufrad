@@ -239,6 +239,32 @@ void main() {
       expect(s.reviewDays().last, (day: DateTime(2027, 1, 4), reviews: 1, later: 1, laterKnown: 1));
     });
 
+    test('the gap decides: a new sitting after a miss before 04:00 is later, a practice '
+        'between a miss and its retry is not', () async {
+      final s = await open(MemoryStorage());
+      s.collect(a);
+      s.collect(b);
+      now = DateTime(2027, 1, 1, 20);
+      grade(s, a);
+      grade(s, b);
+      // a: missed at 03:55 on 3 January (study day of 2 January), seen again
+      // at 21:00 the same calendar day, 17 hours later: a later study day.
+      now = DateTime(2027, 1, 3, 3, 55);
+      grade(s, a, false);
+      now = DateTime(2027, 1, 3, 21);
+      grade(s, a);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 3), reviews: 1, later: 1, laterKnown: 1));
+      // b: missed at 03:55, known in a practice round at 03:57, and its retry
+      // at 04:06: neither of the two is later.
+      now = DateTime(2027, 1, 4, 3, 55);
+      grade(s, b, false);
+      now = DateTime(2027, 1, 4, 3, 57);
+      grade(s, b);
+      now = DateTime(2027, 1, 4, 4, 6);
+      grade(s, b);
+      expect(s.reviewDays().last, (day: DateTime(2027, 1, 4), reviews: 1, later: 0, laterKnown: 0));
+    });
+
     test('goes with every copy, and no import counts it twice', () async {
       final phone = MemoryStorage();
       final s = await open(phone);

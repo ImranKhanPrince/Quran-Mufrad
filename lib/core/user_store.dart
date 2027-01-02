@@ -1026,17 +1026,19 @@ class UserStore {
     final f = lemma.hasFamily && family;
     final allCorrect = meaning && (r || !lemma.hasRoot) && (f || !lemma.hasFamily);
     final now = _clock();
-    // After a miss the word comes back [missDelay] later: that retry is no
-    // review on a later day, also when the miss was just before 04:00. It is
-    // counted from the study day it came back on, so a miss at 03:55 and its
-    // retry at 04:05 are one day; a word missed and left until the next study
-    // day is a later-day review as any other.
+    // A review less than an hour after the word's last one (the retry after a
+    // miss, or a practice round in between) is never a review on a later day,
+    // also when the two lie on either side of 04:00. The gap decides, not the
+    // shape of the schedule: a word missed and seen again in a new sitting on
+    // a later study day is a later-day review as any other. A word that was
+    // due cannot come back within an hour of its last review across 04:00.
     final s = e.sched;
-    final missed = s.last > 0 && s.due == s.last + missDelay.inMilliseconds;
+    final nowMs = now.millisecondsSinceEpoch;
+    final retry = s.last > 0 && nowMs - s.last < const Duration(hours: 1).inMilliseconds;
     _log.add(
       lemma.key,
       now: now,
-      last: missed ? s.due : s.last,
+      last: retry ? nowMs : s.last,
       root: r,
       family: f,
       meaning: meaning,

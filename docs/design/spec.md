@@ -512,7 +512,7 @@ One sentence, at most one action, no picture. Centred, `rowTitle` in `t2`. The o
 | Surah search | "No surah with that name." | |
 | Statistics, no words | "Collect a word while reading. Your statistics start there." | "Open the reader" |
 | Statistics, words but never a review | blocks 1 and 4; in place of 2 and 3 "Revise once, and your days and answers show here." (`sys`, `t2`) | |
-| Statistics, reviews from before the log | all blocks; block 2 is its label and "Your days are counted from your next revision." | |
+| Statistics, reviews from before the log, or none in the last 28 days | all blocks; block 2 is its label and "Your days are counted from your next revision." | |
 
 ## 10. Copy
 
