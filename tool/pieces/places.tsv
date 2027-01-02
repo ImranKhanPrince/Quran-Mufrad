@@ -1,0 +1,1085 @@
+row	place	packed	piece_index	word	piece_stored	tags	show	meaning_en	meaning_bn	reason	kind_code	label_en	label_bn	kind_en	kind_bn	term_ar
+38	28:32:15	28032015	1	فَذَٰنِكَ	ذَٰنِ	N|DEM|MD	meaning	those two	সেই দুই	with the kāf of address						
+60	80:17:3	80017003	0	مَآ	مَآ	N|INTG	meaning	how … !	কতই না … !	mā of wonder (or a question)	MAW	mā of wonder	বিস্ময়ের মা	mā of wonder: "how … !"; some take it as a question	বিস্ময়ের মা: ‘কতই না … !’; কেউ কেউ একে প্রশ্ন ধরেন	مَا التَّعَجُّبِيَّة
+69	6:93:16	6093016	1	وَمَن	مَن	N|INTG	meaning	the one who	যে	joined to مِمَّنِ before it: not a question although tagged so	NREL	connecting ism	ইসমে মাওসূল	connecting ism (relative)	ইসমে মাওসূল: সংযোগকারী ইসম	اِسْم مَوْصُول
+79	2:223:6	2223006	0	أَنَّىٰ	أَنَّىٰ	N|INTG|ACC	meaning	however	যেভাবে	not a question here	ANNA	ism of condition	শর্তের ইসম	not a question here: "in whatever way"; the verb after it is past tense and is not changed	এখানে প্রশ্ন নয়: ‘যেভাবেই’; পরের ফে’ল মাযী, তার শেষ বদলায় না	اِسْم شَرْط
+123	2:40:12	2040012	1	وَإِيَّـٰىَ	إِيَّٰىَ	N|PRON|1S	meaning	only me	শুধু আমাকেই	إِيَّا put before its verb: "only"						
+123	2:41:17	2041017	1	وَإِيَّـٰىَ	إِيَّٰىَ	N|PRON|1S	meaning	only me	শুধু আমাকেই	إِيَّا put before its verb: "only"						
+123	16:51:11	16051011	1	فَإِيَّـٰىَ	إِيَّٰىَ	N|PRON|1S	meaning	only me	শুধু আমাকেই	إِيَّا put before its verb: "only"						
+123	29:56:7	29056007	1	فَإِيَّـٰىَ	إِيَّٰىَ	N|PRON|1S	meaning	only me	শুধু আমাকেই	إِيَّا put before its verb: "only"						
+139	34:24:11	34024011	0	إِيَّاكُمْ	إِيَّاكُمْ	N|PRON|2MP	meaning	you (all)	তোমরা	joined to the ism of إِنَّ: not the one it is done to	PIYYAJ	pronoun, standing alone	স্বতন্ত্র যমীর	pronoun, standing alone, joined to the ism of إِنَّ (nasb)	স্বতন্ত্র যমীর, ইন্নার ইসমের সঙ্গে জোড়া (নাসব)	ضَمِير نَصْب مُنْفَصِل
+146	1:5:3	1005003	1	وَإِيَّاكَ	إِيَّاكَ	N|PRON|2MS	meaning	only you	শুধু তোমাকেই	إِيَّا put before its verb: "only"						
+147	1:5:1	1005001	0	إِيَّاكَ	إِيَّاكَ	N|PRON|2MS	meaning	only you	শুধু তোমাকেই	إِيَّا put before its verb: "only"						
+150	2:158:17	2158017	1	بِهِمَا ۚ	هِمَا	N|PRON|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+153	12:48:11	12048011	1	لَهُنَّ	هُنَّ	N|PRON|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+154	3:7:9	3007009	0	هُنَّ	هُنَّ	N|PRON|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+154	39:38:21	39038021	0	هُنَّ	هُنَّ	N|PRON|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+154	39:38:28	39038028	0	هُنَّ	هُنَّ	N|PRON|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+172	2:172:13	2172013	0	إِيَّاهُ	إِيَّاهُ	N|PRON|3MS	meaning	only him	শুধু তাঁকেই	إِيَّا put before its verb: "only"						
+172	6:41:2	6041002	0	إِيَّاهُ	إِيَّاهُ	N|PRON|3MS	meaning	only him	শুধু তাঁকেই	إِيَّا put before its verb: "only"						
+172	16:114:12	16114012	0	إِيَّاهُ	إِيَّاهُ	N|PRON|3MS	meaning	only him	শুধু তাঁকেই	إِيَّا put before its verb: "only"						
+172	41:37:18	41037018	0	إِيَّاهُ	إِيَّاهُ	N|PRON|3MS	meaning	only him	শুধু তাঁকেই	إِيَّا put before its verb: "only"						
+186	46:24:9	46024009	1	مُّمْطِرُنَا ۚ	نَا	N|PRON|SUFF|1P	meaning	us	আমাদের	pronoun on an active participle: one wording, read from the ayah						
+190	14:22:33	14022033	2	بِمُصْرِخِىَّ ۖ		N|PRON|SUFF|1S	meaning	my	আমার	pronoun on an active participle: one wording, read from the ayah						
+218	50:30:5	50030005	1	ٱمْتَلَأْتِ	تِ	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+219	11:44:4	11044004	1	مَآءَكِ	كِ	N|PRON|SUFF|2FS	meaning	your (feminine)	তোমার	feminine "you" that is not a woman						
+219	16:69:8	16069008	1	رَبِّكِ	كِ	N|PRON|SUFF|2FS	meaning	your (feminine)	তোমার	feminine "you" that is not a woman						
+219	89:28:3	89028003	1	رَبِّكِ	كِ	N|PRON|SUFF|2FS	meaning	your (feminine)	তোমার	feminine "you" that is not a woman						
+220	11:44:3	11044003	1	ٱبْلَعِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	11:44:6	11044006	1	أَقْلِعِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	16:68:6	16068006	1	ٱتَّخِذِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	16:69:2	16069002	1	كُلِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	16:69:6	16069006	2	فَٱسْلُكِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	21:69:3	21069003	1	كُونِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	34:10:7	34010007	1	أَوِّبِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	89:29:1	89029001	2	فَٱدْخُلِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+220	89:30:1	89030001	2	وَٱدْخُلِى	ى	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+221	89:28:1	89028001	1	ٱرْجِعِىٓ	ىٓ	N|PRON|SUFF|2FS	meaning	you (feminine)	তুমি	feminine "you" that is not a woman						
+234	14:22:30	14022030	2	بِمُصْرِخِكُمْ	كُمْ	N|PRON|SUFF|2MP	meaning	your (all)	তোমাদের	pronoun on an active participle: one wording, read from the ayah						
+234	62:8:8	62008008	1	مُلَـٰقِيكُمْ ۖ	كُمْ	N|PRON|SUFF|2MP	meaning	you (all)	তোমাদের	pronoun on an active participle: one wording, read from the ayah						
+235	2:249:8	2249008	1	مُبْتَلِيكُم	كُم	N|PRON|SUFF|2MP	meaning	you (all)	তোমাদের	pronoun on an active participle: one wording, read from the ayah						
+235	8:9:7	8009007	1	مُمِدُّكُم	كُم	N|PRON|SUFF|2MP	meaning	you (all)	তোমাদের	pronoun on an active participle: one wording, read from the ayah						
+252	2:124:9	2124009	1	جَاعِلُكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+252	3:55:6	3055006	1	مُتَوَفِّيكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+252	3:55:7	3055007	2	وَرَافِعُكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+252	3:55:9	3055009	2	وَمُطَهِّرُكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+252	28:85:6	28085006	2	لَرَآدُّكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+252	29:33:17	29033017	1	مُنَجُّوكَ	كَ	N|PRON|SUFF|2MS	meaning	you	তোমাকে	pronoun on an active participle: one wording, read from the ayah						
+253	3:122:6	3122006	1	تَفْشَلَا	ا	N|PRON|SUFF|3D	meaning	they (two)	তারা দুই দল	the two are groups, not two people						
+253	35:41:7	35041007	1	تَزُولَا ۚ	ا	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+255	11:24:8	11024008	1	يَسْتَوِيَانِ	انِ	N|PRON|SUFF|3D	meaning	they (two)	তারা দুই দল	the two are groups, not two people						
+255	55:6:3	55006003	1	يَسْجُدَانِ	انِ	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+255	55:19:3	55019003	1	يَلْتَقِيَانِ	انِ	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+255	55:20:4	55020004	1	يَبْغِيَانِ	انِ	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+255	55:50:3	55050003	1	تَجْرِيَانِ	انِ	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+257	2:255:47	2255047	1	حِفْظُهُمَا ۚ	هُمَا	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+257	3:122:8	3122008	1	وَلِيُّهُمَا ۗ	هُمَا	N|PRON|SUFF|3D	meaning	their (two)	তাদের দুই দলের	the two are groups, not two people						
+257	5:17:34	5017034	1	بَيْنَهُمَا ۚ	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	5:18:28	5018028	1	بَيْنَهُمَا ۖ	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	7:46:1	7046001	2	وَبَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	7:50:18	7050018	1	حَرَّمَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটিকে	the two are things, not people						
+257	15:79:3	15079003	2	وَإِنَّهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	they (two)	সে দুটি	the two are things, not people						
+257	17:5:4	17005004	1	أُولَىٰهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+257	18:32:10	18032010	3	وَحَفَفْنَـٰهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটিকে	the two are things, not people						
+257	18:32:13	18032013	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	18:33:10	18033010	1	خِلَـٰلَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	19:65:5	19065005	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	20:6:9	20006009	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	21:16:6	21016006	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	21:30:10	21030010	3	فَفَتَقْنَـٰهُمَا ۖ	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটিকে	the two are things, not people						
+257	25:53:12	25053012	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	25:59:6	25059006	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	32:4:7	32004007	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	35:41:11	35041011	1	أَمْسَكَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটিকে	the two are things, not people						
+257	37:5:5	37005005	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	38:10:7	38010007	1	بَيْنَهُمَا ۖ	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	38:27:6	38027006	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	38:66:5	38066005	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	43:85:8	43085008	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	44:38:6	44038006	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	49:9:7	49009007	1	بَيْنَهُمَا ۖ	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	তাদের দুই দলের	the two are groups, not two people						
+257	49:9:10	49009010	1	إِحْدَىٰهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	তাদের দুই দলের	the two are groups, not two people						
+257	49:9:24	49009024	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	তাদের দুই দলের	the two are groups, not two people						
+257	50:38:6	50038006	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	55:20:1	55020001	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	55:22:2	55022002	1	مِنْهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+257	78:37:5	78037005	1	بَيْنَهُمَا	هُمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	2:219:14	2219014	1	نَّفْعِهِمَا ۗ	هِمَا	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+258	18:61:4	18061004	1	بَيْنِهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	18:93:8	18093008	1	دُونِهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	34:22:19	34022019	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	42:29:8	42029008	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	55:50:1	55050001	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	55:52:1	55052001	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	55:62:2	55062002	1	دُونِهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	55:66:1	55066001	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+258	55:68:1	55068001	1	فِيهِمَا	هِمَا	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	2:219:11	2219011	2	وَإِثْمُهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+259	6:146:13	6146013	1	شُحُومَهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+259	6:146:17	6146017	1	ظُهُورُهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	their (two)	সে দুটির	the two are things, not people						
+259	15:85:6	15085006	1	بَيْنَهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	26:24:6	26024006	1	بَيْنَهُمَآ ۖ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	26:28:6	26028006	1	بَيْنَهُمَآ ۖ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	28:49:9	28049009	1	مِنْهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	30:8:11	30008011	1	بَيْنَهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	44:7:5	44007005	1	بَيْنَهُمَآ ۖ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+259	44:39:2	44039002	2	خَلَقْنَـٰهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটিকে	the two are things, not people						
+259	46:3:6	46003006	1	بَيْنَهُمَآ	هُمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+260	2:219:6	2219006	1	فِيهِمَآ	هِمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+260	21:22:3	21022003	1	فِيهِمَآ	هِمَآ	N|PRON|SUFF|3D	meaning	them (two)	সে দুটির	the two are things, not people						
+261	3:13:7	3013007	1	ٱلْتَقَتَا ۖ	تَا	N|PRON|SUFF|3FD	meaning	they (two)	তারা দুই দল	the two are groups, not two people						
+261	21:22:7	21022007	2	لَفَسَدَتَا ۚ	تَا	N|PRON|SUFF|3FD	meaning	they (two)	সে দুটি	the two are things, not people						
+261	21:30:8	21030008	1	كَانَتَا	تَا	N|PRON|SUFF|3FD	meaning	they (two)	সে দুটি	the two are things, not people						
+261	69:14:4	69014004	2	فَدُكَّتَا	تَا	N|PRON|SUFF|3FD	meaning	they (two)	সে দুটি	the two are things, not people						
+263	2:260:33	2260033	1	يَأْتِينَكَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	5:4:20	5004020	1	أَمْسَكْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	10:22:12	10022012	2	وَجَرَيْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	11:114:10	11114010	1	يُذْهِبْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	12:48:8	12048008	1	يَأْكُلْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	14:36:3	14036003	1	أَضْلَلْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	19:90:3	19090003	1	يَتَفَطَّرْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	21:79:11	21079011	1	يُسَبِّحْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	22:27:10	22027010	1	يَأْتِينَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	33:72:8	33072008	2	فَأَبَيْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	33:72:10	33072010	1	يَحْمِلْنَهَا	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	33:72:11	33072011	2	وَأَشْفَقْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	38:18:5	38018005	1	يُسَبِّحْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	42:5:3	42005003	1	يَتَفَطَّرْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	42:33:5	42033005	2	فَيَظْلَلْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	67:19:7	67019007	2	وَيَقْبِضْنَ ۚ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	100:4:1	100004001	2	فَأَثَرْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+263	100:5:1	100005001	2	فَوَسَطْنَ	نَ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+265	2:29:13	2029013	2	فَسَوَّىٰهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	2:124:6	2124006	2	فَأَتَمَّهُنَّ ۖ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	2:260:22	2260022	2	فَصُرْهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	2:260:29	2260029	1	مِّنْهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+265	2:260:32	2260032	1	ٱدْعُهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	5:4:14	5004014	2	تُعَلِّمُونَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	12:43:8	12043008	1	يَأْكُلُهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	12:46:9	12046009	1	يَأْكُلُهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	14:36:2	14036002	1	إِنَّهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	they (not people)	সেগুলো	feminine plural that is not women						
+265	16:79:10	16079010	1	يُمْسِكُهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	21:56:8	21056008	1	فَطَرَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	24:58:36	24058036	1	بَعْدَهُنَّ ۚ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+265	41:12:1	41012001	2	فَقَضَىٰهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	41:37:15	41037015	1	خَلَقَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	42:34:2	42034002	1	يُوبِقْهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	43:9:8	43009008	1	خَلَقَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+265	65:12:8	65012008	1	مِثْلَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+265	65:12:11	65012011	1	بَيْنَهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+265	67:19:9	67019009	1	يُمْسِكُهُنَّ	هُنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোকে	feminine plural that is not women						
+266	2:197:6	2197006	1	فِيهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	5:120:6	5120006	1	فِيهِنَّ ۚ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	9:36:24	9036024	1	فِيهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	17:44:7	17044007	1	فِيهِنَّ ۚ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	23:71:9	23071009	1	فِيهِنَّ ۚ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	42:5:5	42005005	1	فَوْقِهِنَّ ۚ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	46:33:11	46033011	2	بِخَلْقِهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	their (not people)	সেগুলোর	feminine plural that is not women						
+266	55:56:1	55056001	1	فِيهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	55:70:1	55070001	1	فِيهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+266	71:16:3	71016003	1	فِيهِنَّ	هِنَّ	N|PRON|SUFF|3FP	meaning	them (not people)	সেগুলোর	feminine plural that is not women						
+269	2:148:4	2148004	1	مُوَلِّيهَا ۖ	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	5:115:4	5115004	1	مُنَزِّلُهَا	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	11:81:21	11081021	1	مُصِيبُهَا	هَا	N|PRON|SUFF|3FS	meaning	her	তাকে	pronoun on an active participle: one wording, read from the ayah						
+269	17:58:6	17058006	1	مُهْلِكُوهَا	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	17:58:11	17058011	1	مُعَذِّبُوهَا	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	18:53:6	18053006	1	مُّوَاقِعُوهَا	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	19:71:4	19071004	1	وَارِدُهَا ۚ	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+269	23:100:10	23100010	1	قَآئِلُهَا ۖ	هَا	N|PRON|SUFF|3FS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+271	28:48:22	28048022	1	تَظَـٰهَرَا	ا	N|PRON|SUFF|3MD	meaning	they (two)	সে দুটি	the two are things, not people						
+274	4:142:6	4142006	1	خَـٰدِعُهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	7:164:9	7164009	1	مُهْلِكُهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	7:164:11	7164011	1	مُعَذِّبُهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	8:33:10	8033010	1	مُعَذِّبَهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	11:109:17	11109017	2	لَمُوَفُّوهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	15:59:5	15059005	2	لَمُنَجُّوهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+274	59:2:19	59002019	1	مَّانِعَتُهُمْ	هُمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+275	11:76:11	11076011	1	ءَاتِيهِمْ	هِمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+275	58:10:9	58010009	2	بِضَآرِّهِمْ	هِمْ	N|PRON|SUFF|3MP	meaning	them	তাদের	pronoun on an active participle: one wording, read from the ayah						
+291	2:223:14	2223014	1	مُّلَـٰقُوهُ ۗ	هُ	N|PRON|SUFF|3MS	meaning	him	তাঁকে	pronoun on an active participle: one wording, read from the ayah						
+291	7:135:8	7135008	1	بَـٰلِغُوهُ	هُ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+291	22:67:6	22067006	1	نَاسِكُوهُ ۖ	هُ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+291	28:7:18	28007018	1	رَآدُّوهُ	هُ	N|PRON|SUFF|3MS	meaning	him	তাকে	pronoun on an active participle: one wording, read from the ayah						
+291	28:7:20	28007020	2	وَجَاعِلُوهُ	هُ	N|PRON|SUFF|3MS	meaning	him	তাকে	pronoun on an active participle: one wording, read from the ayah						
+292	2:267:20	2267020	2	بِـَٔاخِذِيهِ	هِ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+292	16:7:7	16007007	1	بَـٰلِغِيهِ	هِ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+292	19:95:2	19095002	1	ءَاتِيهِ	هِ	N|PRON|SUFF|3MS	meaning	him	তাঁকে	pronoun on an active participle: one wording, read from the ayah						
+292	28:61:6	28061006	1	لَـٰقِيهِ	هِ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+292	33:37:19	33037019	1	مُبْدِيهِ	هِ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+292	40:56:17	40056017	2	بِبَـٰلِغِيهِ ۚ	هِ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+292	84:6:8	84006008	2	فَمُلَـٰقِيهِ	هِ	N|PRON|SUFF|3MS	meaning	him	তাঁকে	pronoun on an active participle: one wording, read from the ayah						
+293	2:96:17	2096017	2	بِمُزَحْزِحِهِۦ	هِۦ	N|PRON|SUFF|3MS	meaning	him	তাকে	pronoun on an active participle: one wording, read from the ayah						
+293	13:14:21	13014021	2	بِبَـٰلِغِهِۦ ۚ	هِۦ	N|PRON|SUFF|3MS	meaning	it	সেটিকে	pronoun on an active participle: one wording, read from the ayah						
+299	2:75:16	2075016	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:109:18	2109018	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:159:11	2159011	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:209:5	2209005	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:211:15	2211015	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:213:28	2213028	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	2:253:32	2253032	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	3:19:14	3019014	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	3:105:8	3105008	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	4:115:6	4115006	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	4:153:28	4153028	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	9:113:15	9113015	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	9:117:15	9117015	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	9:128:8	9128008	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	11:88:26	11088026	0	مَا	مَا	N|REL	meaning	as much as	যতটুকু	mā of extent	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	11:107:3	11107003	0	مَا	مَا	N|REL	meaning	as long as	যতক্ষণ	mā of time	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	11:108:8	11108008	0	مَا	مَا	N|REL	meaning	as long as	যতক্ষণ	mā of time	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	12:11:3	12011003	0	مَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+299	12:25:12	12025012	0	مَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+299	12:35:6	12035006	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	16:41:7	16041007	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	16:110:8	16110008	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	19:31:9	19031009	0	مَا	مَا	N|REL	meaning	as long as	যতক্ষণ	mā of time	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	26:227:12	26227012	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	42:14:6	42014006	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	42:16:7	42016007	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	42:28:7	42028007	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	42:52:10	42052010	0	مَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+299	45:17:10	45017010	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	45:32:14	45032014	0	مَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+299	47:25:8	47025008	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	47:32:12	47032012	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+299	51:17:5	51017005	0	مَا	مَا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā (51:17: some take it as the mā of an idea)	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+299	69:26:3	69026003	0	مَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+299	98:4:9	98004009	0	مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	2:61:56	2061056	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	9:7:15	9007015	1	فَمَا	مَا	N|REL	meaning	as long as	যতক্ষণ	mā of time	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	9:25:19	9025019	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	9:38:21	9038021	1	فَمَا	مَا	N|REL	meaning	not	না, নয়	negative mā although tagged relative	NEG	harf of negation	না-বোধক হারফ	harf of negation; does not change the verb	না-বোধক হারফ; ফে’লের শেষ বদলায় না	حَرْف نَفْي
+300	9:118:10	9118010	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	10:35:26	10035026	1	فَمَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+300	17:42:6	17042006	1	كَمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea in كَمَا "as"; the other 55 are tagged SUB	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	21:104:7	21104007	1	كَمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea in كَمَا "as"; the other 55 are tagged SUB	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	23:26:4	23026004	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	23:39:4	23039004	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	23:111:4	23111004	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	25:75:4	25075004	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	26:112:2	26112002	1	وَمَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+300	28:54:5	28054005	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	32:14:2	32014002	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	33:63:10	33063010	1	وَمَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+300	34:54:6	34054006	1	كَمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea in كَمَا "as"; the other 55 are tagged SUB	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	38:26:27	38026027	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+300	42:17:7	42017007	1	وَمَا	مَا	N|REL	meaning	what?	কী?	a question although tagged relative	NINTG	question word	প্রশ্নের ইসম	ism used to ask a question	প্রশ্নের ইসম (ইস্তিফহাম)	اِسْم اسْتِفْهَام
+300	76:12:2	76012002	1	بِمَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+301	23:40:2	23040002	1	عَمَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā: "after a little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	2:88:9	2088009	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	18:22:19	18022019	0	مَّا	مَّا	N|REL	meaning	not	না, নয়	negative mā although tagged relative	NEG	harf of negation	না-বোধক হারফ	harf of negation; does not change the verb	না-বোধক হারফ; ফে’লের শেষ বদলায় না	حَرْف نَفْي
+302	23:78:9	23078009	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	27:62:15	27062015	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	32:9:13	32009013	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	38:11:2	38011002	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā (51:17: some take it as the mā of an idea)	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	38:24:22	38024022	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	40:58:12	40058012	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	67:23:11	67023011	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	69:41:6	69041006	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+302	69:42:5	69042005	0	مَّا	مَّا	N|REL	remark	only for stress	শুধু জোর দিতে	extra mā after "little"	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+303	2:175:8	2175008	1	فَمَآ	مَآ	N|REL	meaning	how … !	কতই না … !	mā of wonder (or a question)	MAW	mā of wonder	বিস্ময়ের মা	mā of wonder: "how … !"; some take it as a question	বিস্ময়ের মা: ‘কতই না … !’; কেউ কেউ একে প্রশ্ন ধরেন	مَا التَّعَجُّبِيَّة
+303	7:16:2	7016002	2	فَبِمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+303	9:77:8	9077008	1	بِمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+303	10:83:1	10083001	1	فَمَآ	مَآ	N|REL	meaning	not	না, নয়	negative mā although tagged relative	NEG	harf of negation	না-বোধক হারফ	harf of negation; does not change the verb	না-বোধক হারফ; ফে’লের শেষ বদলায় না	حَرْف نَفْي
+303	12:3:6	12003006	1	بِمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+303	14:22:36	14022036	1	بِمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+303	15:39:3	15039003	1	بِمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+303	15:90:1	15090001	1	كَمَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea in كَمَا "as"; the other 55 are tagged SUB	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+304	14:12:12	14012012	0	مَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea: the verb after it leaves no place for "what", or the same words are tagged SUB elsewhere	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+304	28:43:7	28043007	0	مَآ	مَآ	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدِ	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+305	8:6:4	8006004	1	بَعْدَ مَا	مَا	N|REL	meaning	that	যে, যা	mā of an idea after بَعْدَ (one word with it)	SUB	turns a verb into an idea	মাসদারের হারফ	harf that turns the verb after it into an idea (maṣdar)	মাসদারের হারফ: পরের ফে’লকে মাসদারের অর্থ দেয়	حَرْف مَصْدَرِيّ
+305	21:108:2	21108002	1	إِنَّمَا	مَا	N|REL	meaning	only	কেবল, শুধু	إِنَّمَا: the other such places are tagged PREV	PREV	stops the harf before it	বাধাদানের মা	mā that stops the harf before it (إِنَّ …) from giving nasb	বাধাদানের মা: আগের হারফকে (ইন্না …) নাসব দিতে দেয় না	مَا الْكَافَّة
+346	24:13:6	24013006	1	فَإِذْ	إِذْ	N|T	meaning	since	যেহেতু	إِذْ of reason						
+346	46:11:12	46011012	1	وَإِذْ	إِذْ	N|T	meaning	since	যেহেতু	إِذْ of reason						
+346	58:13:8	58013008	1	فَإِذْ	إِذْ	N|T	meaning	since	যেহেতু	إِذْ of reason						
+348	43:39:4	43039004	0	إِذ	إِذ	N|T	meaning	since	যেহেতু	إِذْ of reason						
+350	26:33:3	26033003	1	فَإِذَا	إِذَا	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+350	26:45:4	26045004	1	فَإِذَا	إِذَا	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+350	36:53:6	36053006	1	فَإِذَا	إِذَا	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+351	23:77:9	23077009	0	إِذَا	إِذَا	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+351	43:50:5	43050005	0	إِذَا	إِذَا	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+351	53:1:2	53001002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	81:17:2	81017002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	81:18:2	81018002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	84:18:2	84018002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	89:4:2	89004002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	91:2:2	91002002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	91:3:2	91003002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	91:4:2	91004002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	92:1:2	92001002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	92:2:2	92002002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+351	93:2:2	93002002	0	إِذَا	إِذَا	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+352	74:34:2	74034002	0	إِذَآ	إِذَآ	N|T	meaning	when	যখন	in an oath: no condition	NT	time word	যরফে যামান	time word	যরফে যামান: সময়বাচক শব্দ	ظَرْف زَمَان
+353	36:80:8	36080008	1	فَإِذَآ	إِذَآ	N|T	meaning	suddenly, look!	হঠাৎ, অমনি	idhā of surprise although tagged as a time word	SUR	harf of surprise	আকস্মিকতার হারফ	idhā of surprise	আকস্মিকতা বোঝানোর ইযা	إِذَا الْفُجَائِيَّة
+358	11:111:3	11111003	0	لَّمَّا	لَّمَّا	N|T	meaning	surely	অবশ্যই	there is no "when" here; scholars differ on this word	LAMMAQ	harf of emphasis	তা’কীদের হারফ	harf that stresses the sentence here; scholars differ on its grammar	এখানে বাক্যে জোর দেয়; এর ব্যাকরণ নিয়ে আলেমদের মতভেদ আছে	لَمَّا
+413	2:35:16	2035016	0	فَتَكُونَا	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	2:245:8	2245008	0	فَيُضَـٰعِفَهُۥ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	4:47:16	4047016	0	فَنَرُدَّهَا	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	4:73:16	4073016	0	فَأَفُوزَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	4:129:13	4129013	0	فَتَذَرُوهَا	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	5:21:13	5021013	0	فَتَنقَلِبُوا۟	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	5:31:20	5031020	0	فَأُوَٰرِىَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	6:52:22	6052022	0	فَتَطْرُدَهُمْ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	6:108:8	6108008	0	فَيَسُبُّوا۟	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	6:148:28	6148028	0	فَتُخْرِجُوهُ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	6:153:9	6153009	0	فَتَفَرَّقَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	7:19:14	7019014	0	فَتَكُونَا	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	7:53:22	7053022	0	فَيَشْفَعُوا۟	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	7:53:26	7053026	0	فَنَعْمَلَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	7:73:32	7073032	0	فَيَأْخُذَكُمْ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	8:46:6	8046006	0	فَتَفْشَلُوا۟	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	10:95:8	10095008	0	فَتَكُونَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	11:64:15	11064015	0	فَيَأْخُذَكُمْ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	11:113:6	11113006	0	فَتَمَسَّكُمُ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	16:94:6	16094006	0	فَتَزِلَّ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	17:22:7	17022007	0	فَتَقْعُدَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	17:29:11	17029011	0	فَتَقْعُدَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	17:39:14	17039014	0	فَتُلْقَىٰ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	20:16:10	20016010	0	فَتَرْدَىٰ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	20:61:10	20061010	0	فَيُسْحِتَكُم	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	20:81:9	20081009	0	فَيَحِلَّ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	20:117:12	20117012	0	فَتَشْقَىٰٓ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	20:134:13	20134013	0	فَنَتَّبِعَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	22:46:5	22046005	0	فَتَكُونَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	25:7:14	25007014	0	فَيَكُونَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	26:102:5	26102005	0	فَنَكُونَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	26:156:4	26156004	0	فَيَأْخُذَكُمْ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	26:213:7	26213007	0	فَتَكُونَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	28:47:14	28047014	0	فَنَتَّبِعَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	33:32:12	33032012	0	فَيَطْمَعَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	35:36:9	35036009	0	فَيَمُوتُوا۟	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	38:26:14	38026014	0	فَيُضِلَّكَ	فَ	P|CAUS|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	39:58:10	39058010	0	فَأَكُونَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	40:37:3	40037003	0	فَأَطَّلِعَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	57:11:8	57011008	0	فَيُضَـٰعِفَهُۥ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	63:10:18	63010018	0	فَأَصَّدَّقَ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+413	80:4:3	80004003	0	فَتَنفَعَهُ	فَ	P|CAUS|PREF				label only: a light verb follows	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+424	2:221:11	2221011	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	2:221:23	2221023	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	3:91:14	3091014	0	وَلَوِ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	4:46:11	4046011	0	وَٱسْمَعْ	وَ	P|CIRC|PREF	meaning	and	এবং	before a command: cannot be "while"	CONJ	joining harf	হারফে আতফ	harf that joins two words or sentences	হারফে আতফ: দুটি শব্দ বা বাক্য জোড়ে	حَرْف عَطْف
+424	4:46:25	4046025	0	وَٱسْمَعْ	وَ	P|CIRC|PREF	meaning	and	এবং	before a command: cannot be "while"	CONJ	joining harf	হারফে আতফ	harf that joins two words or sentences	হারফে আতফ: দুটি শব্দ বা বাক্য জোড়ে	حَرْف عَطْف
+424	5:100:6	5100006	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	6:152:24	6152024	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	7:88:19	7088019	1	أَوَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	8:8:5	8008005	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	59:9:21	59009021	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+424	75:15:1	75015001	0	وَلَوْ	وَ	P|CIRC|PREF	meaning	even	এমনকি	wāw of ḥāl before لَوْ: "even if"						
+427	3:142:12	3142012	0	وَيَعْلَمَ	وَ	P|COM|PREF	meaning	and at the same time	এবং একই সাথে	wāw of "together" before a verb; makes the verb light	COML	wāw of "with"	সঙ্গের ওয়াও	wāw of "together with" before a verb: makes the verb light (nasb)	ফে’লের আগের সঙ্গের ওয়াও: ফে’লকে হালকা করে (নাসব)	وَاو الْمَعِيَّة
+445	15:7:1	15007001	0	لَّوْ	لَّوْ	P|COND	meaning	why	কেন	the لَوْ of لَوْمَا	EXH	harf of urging	তাগিদের হারফ	harf of urging	তাগিদ বা উৎসাহের হারফ (তাহযীয)	حَرْف تَحْضِيض
+469	4:78:5	4078005	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	9:32:13	9032013	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	9:33:12	9033012	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	9:113:9	9113009	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	10:42:8	10042008	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	10:43:8	10043008	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	10:53:6	10053006	0	وَرَبِّىٓ	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	10:82:5	10082005	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	10:97:1	10097001	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	12:17:16	12017016	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	12:103:4	12103004	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	17:88:15	17088015	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	18:109:15	18109015	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	22:73:16	22073016	0	وَلَوِ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	24:35:29	24035029	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	33:52:13	33052013	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	34:3:9	34003009	0	وَرَبِّى	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	35:18:15	35018015	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	40:14:6	40014006	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+469	46:34:12	46034012	0	وَرَبِّنَا ۚ	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	51:1:1	51001001	0	وَٱلذَّٰرِيَـٰتِ	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	51:7:1	51007001	0	وَٱلسَّمَآءِ	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	52:1:1	52001001	0	وَٱلطُّورِ	وَ	P|CONJ|PREF	meaning	by (an oath)	কসম, শপথ	wāw of an oath although tagged joining	OATH	harf of jarr · oath	হারফে জার · কসম	harf of jarr used for an oath	কসমের হারফে জার	حَرْف جَرّ وَقَسَم
+469	58:22:13	58022013	0	وَلَوْ	وَ	P|CONJ|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+550	57:29:1	57029001	1	لِّئَلَّا	ئَلَّا	P|NEG	meaning	that	যে, যাতে	extra lā inside لِئَلَّا: "so that they may know"	ALLAS	makes the verb light	হালকা করার হারফ (নাসব)	أَنْ with an extra لَا: makes the verb light (nasb); the لَا does not negate here	আন ও অতিরিক্ত লা একসাথে: ফে’লকে হালকা করে (নাসব); লা এখানে না-বোধক নয়	حَرْف مَصْدَرِيّ وَنَصْب + لَا الزَّائِدَة
+553	4:65:1	4065001	1	فَلَا	لَا	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before an oath: scholars differ						
+555	56:75:1	56075001	1	۞ فَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+555	69:38:1	69038001	1	فَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+555	70:40:1	70040001	1	فَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+555	75:2:1	75002001	1	وَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+555	81:15:1	81015001	1	فَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+555	84:16:1	84016001	1	فَلَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+556	7:12:4	7012004	1	أَلَّا	لَّا	P|NEG	remark	only for stress	শুধু জোর দিতে	extra lā	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+556	20:93:1	20093001	1	أَلَّا	لَّا	P|NEG	remark	only for stress	শুধু জোর দিতে	extra lā	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+557	75:1:1	75001001	0	لَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+557	90:1:1	90001001	0	لَآ	لَآ	P|NEG	meaning	no! or only stress	না! অথবা শুধু জোর	lā before "I swear": scholars differ						
+602	9:48:9	9048009	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	10:93:12	10093012	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	12:35:10	12035010	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	21:15:5	21015005	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	21:44:5	21044005	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	23:25:9	23025009	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	23:54:4	23054004	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	25:18:16	25018016	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	36:39:4	36039004	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	37:174:3	37174003	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	37:178:3	37178003	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	38:32:9	38032009	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	43:29:5	43029005	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	51:43:7	51043007	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+602	57:14:14	57014014	0	حَتَّىٰ	حَتَّىٰ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+602	97:5:3	97005003	0	حَتَّىٰ	حَتَّىٰ	P|P				label only: an ism follows	HATTA	harf of jarr	হারফে জার	ḥattā before an ism: harf of jarr, gives the ism after it jarr	ইসমের আগের হাত্তা: হারফে জার, পরের ইসমকে জার দেয়	حَرْف جَرّ وَغَايَة
+603	23:110:3	23110003	0	حَتَّىٰٓ	حَتَّىٰٓ	P|P	meaning	until	অবশেষে, যতক্ষণ না	ḥattā before a past tense verb starts a sentence	HATTAP	until (starts a sentence)	হাত্তা (সূচনার হারফ)	ḥattā before a past tense verb: starts a sentence; does not change what follows	মাযী ফে’লের আগের হাত্তা: বাক্য শুরু করে; পরের শব্দ বদলায় না	حَرْف ابْتِدَاء وَغَايَة
+630	5:83:12	5083012	0	مِمَّا	مِ	P|P	meaning	because of	কারণে	min of cause						
+630	21:18:12	21018012	0	مِمَّا	مِ	P|P	meaning	because of	কারণে	min of cause						
+630	38:85:4	38085004	1	وَمِمَّن	مِ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+631	2:23:5	2023005	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	2:79:18	2079018	0	مِّمَّا	مِّ	P|P	meaning	because of	কারণে	min of cause						
+631	2:79:23	2079023	0	مِّمَّا	مِّ	P|P	meaning	because of	কারণে	min of cause						
+631	4:65:16	4065016	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	10:94:5	10094005	0	مِّمَّآ	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	11:62:18	11062018	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	11:109:5	11109005	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	14:9:34	14009034	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	16:127:13	16127013	0	مِّمَّا	مِّ	P|P	meaning	because of	কারণে	min of cause						
+631	27:70:8	27070008	0	مِّمَّا	مِّ	P|P	meaning	because of	কারণে	min of cause						
+631	40:34:11	40034011	0	مِّمَّا	مِّ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+631	71:25:1	71025001	0	مِّمَّا	مِّ	P|P	meaning	because of	কারণে	min of cause						
+632	2:107:14	2107014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	2:120:28	2120028	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	3:154:27	3154027	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	4:64:3	4064003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	4:113:17	4113017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	6:38:2	6038002	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	6:38:17	6038017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	6:59:15	6059015	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	6:148:13	6148013	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	7:39:8	7039008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	7:53:20	7053020	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	7:71:19	7071019	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	9:74:43	9074043	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	9:91:22	9091022	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	9:116:14	9116014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	10:3:18	10003018	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	10:61:8	10061008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	10:61:25	10061025	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	11:6:2	11006002	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	11:27:25	11027025	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	11:56:8	11056008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	11:101:15	11101015	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:38:13	12038013	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:40:14	12040014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:51:15	12051015	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:67:17	12067017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:68:13	12068013	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	12:87:4	12087004	0	مِن	مِن	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+632	13:11:34	13011034	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	13:34:13	13034013	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	13:37:16	13037016	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	14:4:3	14004003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	14:21:19	14021019	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	14:21:33	14021033	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	14:26:12	14026012	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	14:38:12	14038012	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	15:4:3	15004003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	16:28:11	16028011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	16:35:11	16035011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	16:35:20	16035020	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	16:59:4	16059004	0	مِن	مِن	P|P	meaning	because of	কারণে	min of cause						
+632	16:61:9	16061009	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	18:26:17	18026017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	19:35:6	19035006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	20:66:9	20066009	0	مِن	مِن	P|P	meaning	because of	কারণে	min of cause						
+632	21:25:5	21025005	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	22:18:31	22018031	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	22:52:5	22052005	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	22:71:17	22071017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	23:91:4	23091004	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	24:40:32	24040032	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	26:100:3	26100003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	26:208:3	26208003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	28:81:8	28081008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	29:22:14	29022014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	29:42:8	29042008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	29:48:6	29048006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	32:4:19	32004019	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	34:22:20	34022020	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	34:44:10	34044010	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	35:11:21	35011021	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	35:13:27	35013027	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	35:37:24	35037024	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	35:44:20	35044020	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	35:45:11	35045011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	36:15:10	36015010	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	36:28:7	36028007	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	38:15:9	38015009	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	38:54:6	38054006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	39:37:6	39037006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	40:21:29	40021029	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	41:47:7	41047007	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	41:47:27	41047027	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	42:20:21	42020021	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	42:31:11	42031011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	42:44:6	42044006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	42:45:8	42045008	0	مِن	مِن	P|P	meaning	with	দিয়ে	min of the means						
+632	42:46:15	42046015	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	50:6:11	50006011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	50:18:3	50018003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	50:30:8	50030008	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	50:36:14	50036014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	50:38:12	50038012	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	51:42:3	51042003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	51:45:3	51045003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	52:8:3	52008003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	53:23:12	53023012	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:15:5	54015005	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:17:6	54017006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:22:6	54022006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:32:6	54032006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:40:6	54040006	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	54:51:5	54051005	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	57:22:3	57022003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	58:7:14	58007014	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	60:4:44	60004044	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	62:9:7	62009007	0	مِن	مِن	P|P	meaning	at, on	-এ	min of time						
+632	64:11:3	64011003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	67:3:11	67003011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	67:3:17	67003017	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	67:9:11	67009011	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	86:10:3	86010003	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+632	92:19:4	92019004	0	مِن	مِن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+633	2:212:7	2212007	0	مِنَ	مِنَ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+633	2:273:15	2273015	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	2:275:12	2275012	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	3:119:18	3119018	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	5:83:10	5083010	0	مِنَ	مِنَ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+633	9:38:19	9038019	0	مِنَ	مِنَ	P|P	meaning	instead of	বদলে	min of exchange						
+633	9:92:17	9092017	0	مِنَ	مِنَ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+633	11:119:12	11119012	0	مِنَ	مِنَ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+633	12:84:9	12084009	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	17:24:5	17024005	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	32:13:13	32013013	0	مِنَ	مِنَ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+633	33:19:14	33019014	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	42:45:5	42045005	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	47:20:24	47020024	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	67:8:3	67008003	0	مِنَ	مِنَ	P|P	meaning	because of	কারণে	min of cause						
+633	83:29:5	83029005	0	مِنَ	مِنَ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+633	83:34:4	83034004	0	مِنَ	مِنَ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+634	3:22:10	3022010	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	3:56:12	3056012	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	3:91:23	3091023	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	4:102:47	4102047	0	مِّن	مِّن	P|P	meaning	because of	কারণে	min of cause						
+634	6:52:14	6052014	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	6:52:20	6052020	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	6:69:7	6069007	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	6:91:13	6091013	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	7:94:5	7094005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	7:184:5	7184005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	8:72:26	8072026	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	10:68:17	10068017	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	10:104:8	10104008	0	مِّن	مِّن	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+634	14:22:17	14022017	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	14:44:25	14044025	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	15:11:3	15011003	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	15:21:2	15021002	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	16:37:13	16037013	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	17:44:9	17044009	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	17:58:2	17058002	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	21:2:3	21002003	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	21:6:4	21006004	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	26:5:3	26005003	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	27:19:3	27019003	0	مِّن	مِّن	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+634	28:46:15	28046015	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	29:12:15	29012015	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	29:25:26	29025026	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	30:28:12	30028012	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	30:29:15	30029015	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	30:40:17	30040017	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	32:3:13	32003013	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	32:23:9	32023009	0	مِّن	مِّن	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+634	33:4:5	33004005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	34:21:5	34021005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	34:22:25	34022025	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	34:34:5	34034005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	34:44:3	34044003	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	34:46:14	34046014	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	36:30:6	36030006	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	37:30:5	37030005	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	38:8:10	38008010	0	مِّن	مِّن	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+634	40:11:12	40011012	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	41:48:11	41048011	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	41:54:5	41054005	0	مِّن	مِّن	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+634	42:8:16	42008016	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	42:35:8	42035008	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	42:41:8	42041008	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	42:44:19	42044019	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	42:47:15	42047015	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	42:47:20	42047020	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	43:7:3	43007003	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	43:23:8	43023008	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	45:34:13	45034013	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	46:26:20	46026020	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	49:11:7	49011007	0	مِّن	مِّن	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+634	49:11:16	49011016	0	مِّن	مِّن	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+634	51:52:7	51052007	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	51:57:4	51057004	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	52:21:13	52021013	0	مِّن	مِّن	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+634	52:40:5	52040005	0	مِّن	مِّن	P|P	meaning	because of	কারণে	min of cause						
+634	68:46:5	68046005	0	مِّن	مِّن	P|P	meaning	because of	কারণে	min of cause						
+634	97:4:7	97004007	0	مِّن	مِّن	P|P	meaning	with, for	নিয়ে, জন্য	min in the sense of بِ or لِ: every matter						
+635	6:10:9	6010009	0	مِنْهُم	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	8:71:10	8071010	0	مِنْهُمْ ۗ	مِنْ	P|P	meaning	over	ওপর	min after أَمْكَنَ: power over them						
+635	9:79:14	9079014	0	مِنْهُمْ ۙ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	9:79:17	9079017	0	مِنْهُمْ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	11:38:10	11038010	0	مِنْهُ ۚ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	14:46:11	14046011	0	مِنْهُ	مِنْ	P|P	meaning	because of	কারণে	min of cause						
+635	19:90:4	19090004	0	مِنْهُ	مِنْ	P|P	meaning	because of	কারণে	min of cause						
+635	21:41:9	21041009	0	مِنْهُم	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	34:21:14	34021014	0	مِنْهَا	مِنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+635	37:66:5	37066005	0	مِنْهَا	مِنْ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+635	43:57:8	43057008	0	مِنْهُ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	53:59:1	53059001	2	أَفَمِنْ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+635	56:53:2	56053002	0	مِنْهَا	مِنْ	P|P	meaning	with	দিয়ে	min of what something is filled with						
+636	2:19:13	2019013	0	مِّنَ	مِّنَ	P|P	meaning	because of	কারণে	min of cause						
+636	17:111:18	17111018	0	مِّنَ	مِّنَ	P|P	meaning	because of	কারণে	min of cause						
+636	22:5:7	22005007	0	مِّنَ	مِّنَ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+636	24:58:22	24058022	0	مِّنَ	مِّنَ	P|P	meaning	at, on	-এ	min of time						
+637	2:74:30	2074030	0	مِنْ	مِنْ	P|P	meaning	because of	কারণে	min of cause						
+637	2:102:26	2102026	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	2:102:47	2102047	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	2:102:65	2102065	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	2:200:23	2200023	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	2:270:14	2270014	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	3:62:7	3062007	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	3:192:10	3192010	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	4:157:27	4157027	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	5:72:32	5072032	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	5:73:10	5073010	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	7:80:10	7080010	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	10:27:13	10027013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	10:61:12	10061012	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	11:20:13	11020013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	11:73:3	11073003	0	مِنْ	مِنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+637	11:79:8	11079008	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	11:113:13	11113013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	12:104:4	12104004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	13:11:9	13011009	0	مِنْ	مِنْ	P|P	meaning	by	-এ, দ্বারা	min in the sense of بِ: by the command						
+637	13:13:5	13013005	0	مِنْ	مِنْ	P|P	meaning	because of	কারণে	min of cause						
+637	13:33:38	13033038	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	15:5:3	15005003	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	18:5:4	18005004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	18:31:11	18031011	0	مِنْ	مِنْ	P|P	meaning	with	দিয়ে	min of the means						
+637	22:22:6	22022006	0	مِنْ	مِنْ	P|P	meaning	because of	কারণে	min of cause						
+637	22:23:15	22023015	0	مِنْ	مِنْ	P|P	meaning	with	দিয়ে	min of the means						
+637	22:78:13	22078013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	23:43:3	23043003	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	23:91:9	23091009	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	25:18:11	25018011	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	25:57:5	25057005	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	26:109:4	26109004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	26:127:4	26127004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	26:145:4	26145004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	26:164:4	26164004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	26:180:4	26180004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	27:75:2	27075002	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	29:28:11	29028011	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	33:38:5	33038005	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	33:49:16	33049016	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	33:52:11	33052011	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	35:3:8	35003008	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	35:11:13	35011013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	35:33:6	35033006	0	مِنْ	مِنْ	P|P	meaning	with	দিয়ে	min of the means						
+637	35:41:12	35041012	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	38:65:6	38065006	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	38:69:4	38069004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	38:86:5	38086005	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	39:23:33	39023033	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	39:36:14	39036014	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	40:18:11	40018011	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	40:33:8	40033008	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	40:33:15	40033015	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	41:47:13	41047013	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	43:20:10	43020010	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	45:24:16	45024016	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	53:28:4	53028004	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+637	59:6:10	59006010	0	مِنْ	مِنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	2:105:13	2105013	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	5:6:52	5006052	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	6:4:3	6004003	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	6:148:26	6148026	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	6:151:17	6151017	0	مِّنْ	مِّنْ	P|P	meaning	because of	কারণে	min of cause						
+638	7:59:12	7059012	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	7:65:11	7065011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	7:73:11	7073011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	7:85:11	7085011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	7:102:4	7102004	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	9:127:11	9127011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	10:72:5	10072005	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	11:50:11	11050011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	11:61:11	11061011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	11:84:11	11084011	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	19:98:9	19098009	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	21:28:13	21028013	0	مِّنْ	مِّنْ	P|P	meaning	because of	কারণে	min of cause						
+638	21:97:15	21097015	0	مِّنْ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+638	23:23:12	23023012	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	23:32:10	23032010	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	23:57:4	23057004	0	مِّنْ	مِّنْ	P|P	meaning	because of	কারণে	min of cause						
+638	23:63:5	23063005	0	مِّنْ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+638	24:21:24	24021024	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	28:38:8	28038008	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	35:24:7	35024007	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	36:46:3	36046003	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	42:46:4	42046004	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	43:48:3	43048003	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+638	50:15:8	50015008	0	مِّنْ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+638	50:22:5	50022005	0	مِّنْ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+638	59:21:10	59021010	0	مِّنْ	مِّنْ	P|P	meaning	because of	কারণে	min of cause						
+638	69:47:3	69047003	0	مِّنْ	مِّنْ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+639	5:19:16	5019016	0	مِنۢ	مِنۢ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+639	5:103:4	5103004	0	مِنۢ	مِنۢ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+640	4:157:23	4157023	0	مِّنْهُ ۚ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	11:17:30	11017030	0	مِّنْهُ ۚ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	11:110:17	11110017	0	مِّنْهُ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	18:83:8	18083008	0	مِّنْهُ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	22:55:7	22055007	0	مِّنْهُ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	23:110:7	23110007	0	مِّنْهُمْ	مِّنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+640	27:66:10	27066010	0	مِّنْهَا ۖ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	27:66:13	27066013	0	مِّنْهَا	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	41:45:17	41045017	0	مِّنْهُ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	42:14:29	42014029	0	مِّنْهُ	مِّنْ	P|P	meaning	about	বিষয়ে	min after doubt, blindness, asking, telling						
+640	43:47:6	43047006	0	مِّنْهَا	مِّنْ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+641	7:18:11	7018011	0	مِنكُمْ	مِن	P|P	meaning	with	দিয়ে	min of what something is filled with						
+641	11:38:17	11038017	0	مِنكُمْ	مِن	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+641	38:85:3	38085003	0	مِنكَ	مِن	P|P	meaning	with	দিয়ে	min of what something is filled with						
+641	43:60:4	43060004	0	مِنكُم	مِن	P|P	meaning	instead of	বদলে	min of exchange						
+643	69:8:4	69008004	0	مِّنۢ	مِّنۢ	P|P	meaning	any (stress)	কোনো (জোর)	extra min after a negative or a question						
+645	11:38:14	11038014	0	مِنَّا	مِنَّ	P|P	meaning	at	নিয়ে	min of what is laughed or wondered at						
+650	5:32:18	5032018	2	فَكَأَنَّمَا	مَا	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+650	6:125:17	6125017	1	كَأَنَّمَا	مَا	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+650	8:6:6	8006006	1	كَأَنَّمَا	مَا	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+650	15:2:1	15002001	1	رُّبَمَا	مَا	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+650	16:95:7	16095007	1	إِنَّمَا	مَا	P|PREV	meaning	what	যা	إِنَّ + the connecting mā, although tagged PREV	NREL	connecting ism	ইসমে মাওসূল	connecting ism (relative)	ইসমে মাওসূল: সংযোগকারী ইসম	اِسْم مَوْصُول
+650	22:31:9	22031009	2	فَكَأَنَّمَا	مَا	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+650	51:5:1	51005001	1	إِنَّمَا	مَا	P|PREV	meaning	what	যা	إِنَّ + the connecting mā, although tagged PREV	NREL	connecting ism	ইসমে মাওসূল	connecting ism (relative)	ইসমে মাওসূল: সংযোগকারী ইসম	اِسْم مَوْصُول
+651	5:32:24	5032024	2	فَكَأَنَّمَآ	مَآ	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+651	10:27:15	10027015	1	كَأَنَّمَآ	مَآ	P|PREV	remark	only for stress	শুধু জোর দিতে	mā after كَأَنَّ, رُبَ, مِنْ: no "only"						
+657	2:143:39	2143039	0	لِيُضِيعَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	3:179:4	3179004	0	لِيَذَرَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	3:179:18	3179018	0	لِيُطْلِعَكُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	4:137:16	4137016	0	لِيَغْفِرَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	4:137:19	4137019	0	لِيَهْدِيَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	4:168:8	4168008	0	لِيَغْفِرَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	4:168:11	4168011	0	لِيَهْدِيَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	6:111:15	6111015	0	لِيُؤْمِنُوٓا۟	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	7:43:19	7043019	0	لِنَهْتَدِىَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	7:101:13	7101013	0	لِيُؤْمِنُوا۟	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	8:33:4	8033004	0	لِيُعَذِّبَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	9:70:22	9070022	0	لِيَظْلِمَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	9:115:4	9115004	0	لِيُضِلَّ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	9:122:4	9122004	0	لِيَنفِرُوا۟	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	10:13:13	10013013	0	لِيُؤْمِنُوا۟ ۚ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	10:74:12	10074012	0	لِيُؤْمِنُوا۟	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	11:117:4	11117004	0	لِيُهْلِكَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	12:76:16	12076016	0	لِيَأْخُذَ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	29:40:24	29040024	0	لِيَظْلِمَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	30:9:28	30009028	0	لِيَظْلِمَهُمْ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+657	35:44:19	35044019	0	لِيُعْجِزَهُۥ	لِ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+658	15:33:4	15033004	0	لِّأَسْجُدَ	لِّ	P|PRP|PREF	meaning	to	(এমন) যে …	lām of denial after مَا كَانَ / لَمْ يَكُنْ	PRPJ	makes the verb light	হালকা করার হারফ (নাসব)	lām of denial (after مَا كَانَ), makes the verb light (nasb)	অস্বীকারের লাম (লামুল জুহূদ, مَا كَانَ-এর পরে), ফে’লকে হালকা করে (নাসব)	لَام الْجُحُود
+659	2:8:11	2008011	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:74:35	2074035	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:85:47	2085047	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:96:17	2096017	0	بِمُزَحْزِحِهِۦ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:102:45	2102045	0	بِضَآرِّينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:140:28	2140028	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:144:32	2144032	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:145:13	2145013	0	بِتَابِعٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:145:17	2145017	0	بِتَابِعٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:149:15	2149015	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:167:21	2167021	0	بِخَـٰرِجِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	2:267:20	2267020	0	بِـَٔاخِذِيهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	3:99:17	3099017	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	3:182:8	3182008	0	بِظَلَّامٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:6:36	4006036	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:45:5	4045005	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:45:8	4045008	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:55:10	4055010	0	بِجَهَنَّمَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:70:6	4070006	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:79:17	4079017	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:81:23	4081023	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:132:9	4132009	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:166:12	4166012	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	4:171:52	4171052	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	5:28:8	5028008	0	بِبَاسِطٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	5:37:8	5037008	0	بِخَـٰرِجِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	5:43:15	5043015	0	بِٱلْمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	5:116:26	5116026	0	بِحَقٍّ ۚ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:29:9	6029009	0	بِمَبْعُوثِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:30:10	6030010	0	بِٱلْحَقِّ ۚ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:53:14	6053014	0	بِأَعْلَمَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:66:9	6066009	0	بِوَكِيلٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:89:17	6089017	0	بِكَـٰفِرِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:104:15	6104015	0	بِحَفِيظٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:107:13	6107013	0	بِوَكِيلٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:122:17	6122017	0	بِخَارِجٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:132:7	6132007	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	6:134:7	6134007	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	7:132:12	7132012	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	7:172:14	7172014	0	بِرَبِّكُمْ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	8:51:8	8051008	0	بِظَلَّـٰمٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	10:29:2	10029002	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	10:53:11	10053011	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	10:78:16	10078016	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	10:108:22	10108022	0	بِوَكِيلٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:29:13	11029013	0	بِطَارِدِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:33:10	11033010	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:53:8	11053008	0	بِتَارِكِىٓ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:53:15	11053015	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:81:29	11081029	0	بِقَرِيبٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:83:8	11083008	0	بِبَعِيدٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:86:11	11086011	0	بِحَفِيظٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:89:22	11089022	0	بِبَعِيدٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:91:18	11091018	0	بِعَزِيزٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:97:10	11097010	0	بِرَشِيدٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	11:123:14	11123014	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	12:17:14	12017014	0	بِمُؤْمِنٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	12:44:8	12044008	0	بِعَـٰلِمِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	12:103:6	12103006	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	13:14:21	13014021	0	بِبَـٰلِغِهِۦ ۚ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	13:43:8	13043008	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	14:17:12	14017012	0	بِمَيِّتٍۢ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	14:20:5	14020005	0	بِعَزِيزٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	14:22:30	14022030	0	بِمُصْرِخِكُمْ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	14:22:33	14022033	0	بِمُصْرِخِىَّ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	15:20:8	15020008	0	بِرَٰزِقِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	15:22:12	15022012	0	بِخَـٰزِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	15:48:8	15048008	0	بِمُخْرَجِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	16:46:7	16046007	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	16:71:11	16071011	0	بِرَآدِّى	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	17:14:4	17014004	0	بِنَفْسِكَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	17:17:9	17017009	0	بِرَبِّكَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	17:65:8	17065008	0	بِرَبِّكَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	17:96:3	17096003	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	22:2:18	22002018	0	بِسُكَـٰرَىٰ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	22:10:8	22010008	0	بِظَلَّـٰمٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	23:37:10	23037010	0	بِمَبْعُوثِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	23:38:12	23038012	0	بِمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	24:47:15	24047015	0	بِٱلْمُؤْمِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	25:31:9	25031009	0	بِرَبِّكَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	26:114:3	26114003	0	بِطَارِدِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	26:138:3	26138003	0	بِمُعَذَّبِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	27:81:3	27081003	0	بِهَـٰدِى	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	27:93:9	27093009	0	بِغَـٰفِلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	29:10:27	29010027	0	بِأَعْلَمَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	29:12:12	29012012	0	بِحَـٰمِلِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	29:22:3	29022003	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	29:52:3	29052003	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	30:53:3	30053003	0	بِهَـٰدِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	33:3:5	33003005	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	33:13:21	33013021	0	بِعَوْرَةٍ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	33:39:12	33039012	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	33:48:11	33048011	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	34:35:8	34035008	0	بِمُعَذَّبِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	34:37:5	34037005	0	بِٱلَّتِى	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	35:17:5	35017005	0	بِعَزِيزٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	35:22:13	35022013	0	بِمُسْمِعٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	36:81:6	36081006	0	بِقَـٰدِرٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	37:58:3	37058003	0	بِمَيِّتِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	37:59:6	37059006	0	بِمُعَذَّبِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	37:162:4	37162004	0	بِفَـٰتِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	39:36:3	39036003	0	بِكَافٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	39:37:10	39037010	0	بِعَزِيزٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	39:41:18	39041018	0	بِوَكِيلٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	39:51:15	39051015	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	40:56:17	40056017	0	بِبَـٰلِغِيهِ ۚ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	41:46:10	41046010	0	بِظَلَّـٰمٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	41:53:14	41053014	0	بِرَبِّكَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	42:6:12	42006012	0	بِوَكِيلٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	42:31:3	42031003	0	بِمُعْجِزِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	44:35:8	44035008	0	بِمُنشَرِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	45:32:22	45032022	0	بِمُسْتَيْقِنِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	46:32:7	46032007	0	بِمُعْجِزٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	46:34:9	46034009	0	بِٱلْحَقِّ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	48:28:13	48028013	0	بِٱللَّهِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	50:29:7	50029007	0	بِظَلَّـٰمٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	50:45:8	50045008	0	بِجَبَّارٍۢ ۖ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	51:54:5	51054005	0	بِمَلُومٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	52:29:6	52029006	0	بِكَاهِنٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	56:60:7	56060007	0	بِمَسْبُوقِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	58:10:9	58010009	0	بِضَآرِّهِمْ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	68:2:5	68002005	0	بِمَجْنُونٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	69:41:3	69041003	0	بِقَوْلِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	69:42:2	69042002	0	بِقَوْلِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	70:41:8	70041008	0	بِمَسْبُوقِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	75:40:3	75040003	0	بِقَـٰدِرٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	81:22:3	81022003	0	بِمَجْنُونٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	81:24:5	81024005	0	بِضَنِينٍۢ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	81:25:3	81025003	0	بِقَوْلِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	82:16:4	82016004	0	بِغَآئِبِينَ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	86:14:3	86014003	0	بِٱلْهَزْلِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	88:22:3	88022003	0	بِمُصَيْطِرٍ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+659	95:8:3	95008003	0	بِأَحْكَمِ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ (list of the app, _extraBa)						
+660	4:50:8	4050008	0	بِهِۦٓ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+660	18:26:11	18026011	0	بِهِۦ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+660	19:38:2	19038002	0	بِهِمْ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+660	21:47:19	21047019	0	بِنَا	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+660	25:58:10	25058010	0	بِهِۦ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+660	46:8:19	46008019	0	بِهِۦ	بِ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra bāʾ where it is the main piece						
+664	42:11:15	42011015	0	كَمِثْلِهِۦ	كَ	P|P|PREF	remark	only for stress	শুধু জোর দিতে	extra kāf (most grammarians)						
+666	2:154:3	2154003	0	لِمَن	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	3:156:9	3156009	0	لِإِخْوَٰنِهِمْ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	3:168:3	3168003	0	لِإِخْوَٰنِهِمْ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	4:51:13	4051013	0	لِلَّذِينَ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	7:38:26	7038026	0	لِأُولَىٰهُمْ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	7:187:13	7187013	0	لِوَقْتِهَآ	لِ	P|P|PREF	meaning	at	সময়ে	lām of time						
+666	10:12:6	10012006	0	لِجَنۢبِهِۦٓ	لِ	P|P|PREF	meaning	on	ওপর	falling or lying on						
+666	10:77:4	10077004	0	لِلْحَقِّ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	11:31:16	11031016	0	لِلَّذِينَ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	17:78:3	17078003	0	لِدُلُوكِ	لِ	P|P|PREF	meaning	at	সময়ে	lām of time						
+666	17:107:17	17107017	0	لِلْأَذْقَانِ	لِ	P|P|PREF	meaning	on	ওপর	falling or lying on						
+666	17:109:2	17109002	0	لِلْأَذْقَانِ	لِ	P|P|PREF	meaning	on	ওপর	falling or lying on						
+666	18:23:3	18023003	0	لِشَا۟ىْءٍ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	34:43:27	34043027	0	لِلْحَقِّ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	37:103:4	37103004	0	لِلْجَبِينِ	لِ	P|P|PREF	meaning	on	ওপর	falling or lying on						
+666	46:7:9	46007009	0	لِلْحَقِّ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	46:11:4	46011004	0	لِلَّذِينَ	لِ	P|P|PREF	meaning	about	সম্পর্কে	lām of the one spoken about						
+666	59:2:11	59002011	0	لِأَوَّلِ	لِ	P|P|PREF	meaning	at	সময়ে	lām of time						
+673	12:5:8	12005008	0	فَيَكِيدُوا۟	فَ	P|REM|PREF	meaning	lest	পাছে	fāʾ after a forbidding	CAUSL	fāʾ of cause · light	কারণের হারফ · হালকা করে	fāʾ of cause before a present tense verb: makes the verb light (nasb)	মুযারে ফে’লের আগের কারণের ফা: ফে’লকে হালকা করে (নাসব)	فَاء السَّبَبِيَّة
+675	4:129:7	4129007	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+675	4:135:9	4135009	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+675	5:106:40	5106040	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+675	8:19:19	8019019	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+675	61:8:9	61008009	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+675	61:9:12	61009012	0	وَلَوْ	وَ	P|REM|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+684	3:170:14	3170014	0	أَلَّا	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+684	18:48:13	18048013	0	أَلَّن	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+684	53:38:1	53038001	0	أَلَّا	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+684	57:29:5	57029005	0	أَلَّا	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+684	72:16:1	72016001	1	وَأَلَّوِ	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+684	75:3:3	75003003	0	أَلَّن	أَ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	3:73:12	3073012	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	3:147:5	3147005	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	4:6:18	4006018	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	4:135:26	4135026	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	4:176:45	4176045	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	5:2:31	5002031	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	5:19:12	5019012	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	5:49:11	5049011	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	5:80:12	5080012	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	5:113:9	5113009	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	6:23:6	6023006	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	6:25:9	6025009	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	6:70:12	6070012	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	6:131:2	6131002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	6:156:1	6156001	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	7:5:8	7005008	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:63:2	7063002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:69:2	7069002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:82:6	7082006	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:100:9	7100009	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:169:24	7169024	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	7:172:18	7172018	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	9:64:3	9064003	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	9:118:16	9118016	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	10:83:13	10083013	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	10:87:5	10087005	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	11:12:10	11012010	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason						
+685	11:46:20	11046020	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	11:69:12	11069012	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	11:89:5	11089005	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	12:24:7	12024007	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	12:96:2	12096002	0	أَن	أَن	P|SUB	remark	only for stress	শুধু জোর দিতে	extra أَنْ after لَمَّا	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+685	12:100:32	12100032	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	13:31:23	13031023	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	14:22:20	14022020	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	15:54:4	15054004	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	16:15:5	16015005	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	16:92:14	16092014	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason						
+685	17:46:5	17046005	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	17:59:7	17059007	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	17:74:2	17074002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	17:94:10	17094010	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	18:57:18	18057018	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	19:91:1	19091001	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	21:31:5	21031005	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	21:87:7	21087007	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	21:87:14	21087014	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	22:15:4	22015004	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	22:65:17	22065017	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	23:98:4	23098004	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	24:63:21	24063021	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	25:42:7	25042007	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	26:51:8	26051008	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	27:56:6	27056006	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	28:10:11	28010011	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	28:30:13	28030013	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	28:82:17	28082017	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	29:2:5	29002005	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason						
+685	29:24:6	29024006	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	29:29:15	29029015	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	29:33:2	29033002	0	أَن	أَن	P|SUB	remark	only for stress	শুধু জোর দিতে	extra أَنْ after لَمَّا	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+685	30:10:7	30010007	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	31:10:10	31010010	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	34:14:18	34014018	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	35:41:6	35041006	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	38:4:2	38004002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	39:17:4	39017004	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	39:56:1	39056001	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	40:28:11	40028011	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason						
+685	41:22:4	41022004	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	43:5:5	43005005	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	44:20:5	44020005	0	أَن	أَن	P|SUB	meaning	lest	পাছে	أَنْ "lest" after fearing or guarding						
+685	45:25:10	45025010	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	47:29:7	47029007	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	48:12:3	48012003	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	49:2:17	49002017	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	49:6:9	49006009	0	أَن	أَن	P|SUB	meaning	lest, so that … not	পাছে, যাতে … না	أَنْ "lest": what is to be avoided						
+685	50:2:3	50002003	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	59:3:2	59003002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	60:1:21	60001021	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason						
+685	64:7:4	64007004	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	68:14:1	68014001	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	68:49:2	68049002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	72:5:3	72005003	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	72:7:5	72007005	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	72:12:3	72012003	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	72:28:2	72028002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	73:20:21	73020021	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	73:20:32	73020032	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	80:2:1	80002001	0	أَن	أَن	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	84:14:3	84014003	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	90:5:2	90005002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	90:7:2	90007002	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+685	96:7:1	96007001	0	أَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	2:258:9	2258009	0	أَنْ	أَنْ	P|SUB	meaning	that, because	এই কারণে যে	أَنْ "because": the reason	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	4:140:6	4140006	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	5:59:8	5059008	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	7:43:21	7043021	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	7:126:5	7126005	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	9:74:19	9074019	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	10:2:4	10002004	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	16:2:11	16002011	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	26:22:5	26022005	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	28:19:2	28019002	0	أَنْ	أَنْ	P|SUB	remark	only for stress	শুধু জোর দিতে	extra أَنْ after لَمَّا	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+686	30:20:3	30020003	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	30:21:3	30021003	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	42:13:18	42013018	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	48:24:12	48024012	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	49:17:3	49017003	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	49:17:14	49017014	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+686	71:1:6	71001006	0	أَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+687	11:14:9	11014009	1	وَأَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+687	53:39:1	53039001	1	وَأَن	أَن	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+688	6:72:1	6072001	1	وَأَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+688	7:185:12	7185012	1	وَأَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+688	28:31:1	28031001	1	وَأَنْ	أَنْ	P|SUB				label only: no light verb follows	ANN	harf: that	হারফ: যে	أَنْ that makes no verb light here: before a past tense verb or a command, or the light form of أَنَّ	এই আন ফে’লকে হালকা করে না: মাযী বা আমরের আগের আন, কিংবা আন্না-র হালকা রূপ	أَن
+697	8:41:20	8041020	1	وَمَآ	مَآ	P|SUB	meaning	what	যা	"what We sent down": a connecting mā	NREL	connecting ism	ইসমে মাওসূল	connecting ism (relative)	ইসমে মাওসূল: সংযোগকারী ইসম	اِسْم مَوْصُول
+698	2:236:7	2236007	0	مَا	مَا	P|SUB	meaning	as long as	যতক্ষণ	mā of time						
+698	2:282:76	2282076	0	مَا	مَا	P|SUB	remark	only for stress	শুধু জোর দিতে	إِذَا مَا: extra mā; the other 11 such places are tagged SUP	SUP	extra harf	অতিরিক্ত হারফ	extra harf, only for stress	অতিরিক্ত হারফ, শুধু জোর দিতে	حَرْف زَائِد
+698	3:75:19	3075019	0	مَا	مَا	P|SUB	meaning	as long as	যতক্ষণ	mā of time						
+698	5:96:13	5096013	0	مَا	مَا	P|SUB	meaning	as long as	যতক্ষণ	mā of time						
+698	64:16:3	64016003	0	مَا	مَا	P|SUB	meaning	as much as	যতটুকু	mā of extent						
+699	23:115:2	23115002	1	أَنَّمَا	مَا	P|SUB	meaning	only	কেবল, শুধু	أَنَّمَا: the other 11 such places are tagged PREV	PREV	stops the harf before it	বাধাদানের মা	mā that stops the harf before it (إِنَّ …) from giving nasb	বাধাদানের মা: আগের হারফকে (ইন্না …) নাসব দিতে দেয় না	مَا الْكَافَّة
+711	2:170:15	2170015	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+711	5:104:17	5104017	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+711	26:30:2	26030002	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+711	31:21:15	31021015	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+711	39:43:8	39043008	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+711	43:24:2	43024002	1	أَوَلَوْ	وَ	P|SUP|PREF	meaning	even	এমনকি	wāw before لَوْ: "even if"						
+715	12:84:4	12084004	0	يَـٰٓأَسَفَىٰ	يَٰٓ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	4:73:13	4073013	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	5:31:13	5031013	0	يَـٰوَيْلَتَىٰٓ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	6:27:8	6027008	0	يَـٰلَيْتَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	6:31:13	6031013	0	يَـٰحَسْرَتَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	11:72:2	11072002	0	يَـٰوَيْلَتَىٰٓ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	12:19:8	12019008	0	يَـٰبُشْرَىٰ	يَٰ	P|VOC|PREF	meaning	oh!	আহা!	a cry, nobody is called						
+716	18:42:15	18042015	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	18:49:9	18049009	0	يَـٰوَيْلَتَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	19:23:7	19023007	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	21:14:2	21014002	0	يَـٰوَيْلَنَآ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	21:46:8	21046008	0	يَـٰوَيْلَنَآ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	21:97:10	21097010	0	يَـٰوَيْلَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	25:27:7	25027007	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	25:28:1	25028001	0	يَـٰوَيْلَتَىٰ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	28:79:11	28079011	0	يَـٰلَيْتَ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	33:66:7	33066007	0	يَـٰلَيْتَنَآ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	36:26:5	36026005	0	يَـٰلَيْتَ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	36:30:1	36030001	0	يَـٰحَسْرَةً	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	36:52:2	36052002	0	يَـٰوَيْلَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	37:20:2	37020002	0	يَـٰوَيْلَنَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	39:56:4	39056004	0	يَـٰحَسْرَتَىٰ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	43:38:5	43038005	0	يَـٰلَيْتَ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	68:31:2	68031002	0	يَـٰوَيْلَنَآ	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	69:25:7	69025007	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	69:27:1	69027001	0	يَـٰلَيْتَهَا	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	78:40:13	78040013	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						
+716	89:24:2	89024002	0	يَـٰلَيْتَنِى	يَٰ	P|VOC|PREF	meaning	oh!	হায়!	a cry, nobody is called						

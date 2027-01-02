@@ -28,6 +28,7 @@ Future<(QuranRepo, UserStore)> loadApp({Storage? storage}) async {
     language: saved.then((data) => data.language),
     firstSurah: saved.then((data) => data.lastSurah),
     arabicFont: saved.then((data) => data.arabicFont),
+    pieceNotes: true,
   );
   final store = await UserStore.open(repo: repo, storage: place, saved: saved);
   // In memory already, unless the saved place was not a sound one.
