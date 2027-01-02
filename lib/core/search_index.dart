@@ -109,9 +109,14 @@ class SearchIndex {
       for (final target in targets)
         if (!_isKey(target)) ...?_byStem[englishStem(target)],
     };
-    // Another form of the word, only if this one is nowhere: "dogs" for "dog",
-    // "gentleness" for "gentle".
-    if (targets.isEmpty && !_isMeaning(typed, start: true) && !_isMeaning(spelled, start: true)) {
+    // Another form of the word, if this one is nowhere: "dogs" for "dog",
+    // "gentleness" for "gentle". And always for a form with an ending, which
+    // the meaning of one word may have while the places of many say it
+    // otherwise: "opening" is also "open" and "opened", and not only the
+    // "neck opening" of a garment.
+    if (targets.isEmpty &&
+        (_isInflected(spelled) ||
+            !_isMeaning(typed, start: true) && !_isMeaning(spelled, start: true))) {
       words.addAll(
         _byStem[stem] ?? _byStem[englishStem(spelled.replaceFirst(_ending, ''))] ?? const {},
       );
@@ -1015,6 +1020,12 @@ String englishStem(String word) {
   if (w.length > 3) w = w.replaceFirst(_silent, '');
   return _irregular[w] ?? _irregular['${w}e'] ?? w;
 }
+
+final _inflection = RegExp(r'(s|ed|ing)$');
+
+/// Whether [word] is another form than that of [englishStem] by an ending:
+/// "opens", "opened", "opening", not "open" or "glass".
+bool _isInflected(String word) => _inflection.hasMatch(word) && englishStem(word) != word;
 
 // --------------------------------------- words people type, and their answers
 
