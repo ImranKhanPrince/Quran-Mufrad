@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -223,10 +224,7 @@ class RootRow extends StatelessWidget {
           Expanded(
             child: _TwoLines(
               title: note.isEmpty
-                  ? _OneLine(
-                      'Add what this root means',
-                      style: AppType.sys.copyWith(height: 18 / 14).on(c.t3),
-                    )
+                  ? _OneLine(l10n.common.addRootMeaning, style: _hintStyle.on(c.t3))
                   : Text.rich(
                       mixedSpan(
                         context,
@@ -238,7 +236,7 @@ class RootRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
               line: _OneLine(
-                '${item.words.length} of ${counted(root.lemmaIds.length, 'word')} collected',
+                l10n.library.collectedOfRoot(item.words.length, root.lemmaIds.length),
                 style: AppType.meta.on(c.t3),
               ),
             ),
@@ -250,6 +248,11 @@ class RootRow extends StatelessWidget {
     );
   }
 }
+
+/// For a root without a note: 18 high. In Bangla the style keeps its own line,
+/// whose signs an ellipsis would cut in a lower one.
+TextStyle get _hintStyle =>
+    appLanguage.value == AppLanguage.bn ? AppType.sys : AppType.sys.copyWith(height: 18 / 14);
 
 /// Two lines of text, centred in the row without its divider.
 class _TwoLines extends StatelessWidget {

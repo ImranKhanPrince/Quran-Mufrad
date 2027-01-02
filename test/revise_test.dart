@@ -6,6 +6,7 @@ import 'package:mufradat/features/revise/revise_screen.dart';
 import 'package:mufradat/features/revise/revise_session.dart';
 import 'package:mufradat/features/revise/session_plan.dart';
 import 'package:mufradat/features/revise/summary_view.dart';
+import 'package:mufradat/l10n/l10n.dart';
 import 'package:mufradat/ui/shell/shell.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
@@ -274,7 +275,7 @@ void main() {
         'The next word comes back in 1 day. You can still practise a few words.',
       );
       time = DateTime(2026, 12, 27, 1);
-      expect(SessionPlan.of(store).next, 'later today');
+      expect(l10n.revise.waitPhrase(SessionPlan.of(store).next!), 'later today');
       time = DateTime(2026, 12, 27, 4);
       expect(SessionPlan.of(store).headline, '8 words are ready');
       expect(SessionPlan.of(store).next, isNull);

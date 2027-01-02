@@ -22,12 +22,15 @@ enum WordOrigin {
 ///
 /// Each screen that shows words has one, gives it to its [WordPanel] or
 /// `WordSheet`, and listens to it to draw the selection. It notifies when the
-/// word, what is hidden, or [isEditing] changes; for the flags listen to
+/// word, what is hidden, [showsPieceNotes] or [isEditing] changes, and when
+/// [word] is read again in another language; for the flags listen to
 /// `store.watch(lemma)`.
 class WordController extends ChangeNotifier {
   WordController({required this.repo, required this.store}) {
     _selfTest = store.settings.value.selfTest;
+    _pieceMeanings = store.settings.value.pieceMeanings;
     store.settings.addListener(_onSettings);
+    repo.language.addListener(_onDataLanguage);
   }
 
   final QuranRepo repo;
@@ -42,6 +45,8 @@ class WordController extends ChangeNotifier {
   bool _translationsShown = false;
   bool _grammarShown = false;
   late bool _selfTest;
+  late bool _pieceMeanings;
+  bool _disposed = false;
   VoidCallback? _saveNote;
 
   /// The selected occurrence, or null.
@@ -56,15 +61,35 @@ class WordController extends ChangeNotifier {
   }
 
   void _onSettings() {
-    final next = store.settings.value.selfTest;
-    if (next == _selfTest) return;
-    _selfTest = next;
+    final Settings(:selfTest, :pieceMeanings) = store.settings.value;
+    if (selfTest == _selfTest && pieceMeanings == _pieceMeanings) return;
+    _selfTest = selfTest;
+    _pieceMeanings = pieceMeanings;
+    notifyListeners();
+  }
+
+  /// The Quran data is in another language: the same word again, with what it
+  /// means there. All the rest stays as it is.
+  Future<void> _onDataLanguage() async {
+    final loc = _word?.loc;
+    if (loc == null) return;
+    final Word again;
+    try {
+      again = repo.wordIfLoaded(loc) ?? await repo.wordAt(loc);
+    } on Object catch (e) {
+      debugPrint('Mufradat: $loc could not be read again: $e');
+      return;
+    }
+    if (_disposed || _word?.loc != loc || identical(_word, again)) return;
+    _word = again;
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _saveNote = null; // the field saves itself when it leaves the screen
+    repo.language.removeListener(_onDataLanguage);
     store.settings.removeListener(_onSettings);
     super.dispose();
   }
@@ -125,6 +150,9 @@ class WordController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the breakdown says what a harf or a pronoun means.
+  bool get showsPieceNotes => _pieceMeanings;
+
   /// Whether the grammar is on show. It gives no answer away, so the user can
   /// open it while guessing.
   bool get showsGrammar => !isGuessing || _grammarShown;
@@ -165,7 +193,7 @@ class WordController extends ChangeNotifier {
   // ---------------------------------------------------------------- actions
   //
   // Each acts on the selected word and returns the way back: a callback that
-  // restores its whole earlier record. Give that to `UndoBar.show`.
+  // restores its whole earlier record. Give that to `UndoBar.tell`.
 
   VoidCallback _act(void Function(Lemma lemma, WordLoc at) action) {
     final word = _word;

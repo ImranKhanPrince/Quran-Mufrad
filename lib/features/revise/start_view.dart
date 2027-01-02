@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -58,7 +59,7 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
           : const EdgeInsets.fromLTRB(48, 20, 48, 0),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Semantics(header: true, child: Text('Revise', style: AppType.title)),
+        child: Semantics(header: true, child: Text(l10n.common.revise, style: AppType.title)),
       ),
     );
 
@@ -74,8 +75,8 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     EmptyState(
-                      'Collect a word while reading, and revise it here.',
-                      action: 'Open the reader',
+                      l10n.revise.collectToRevise,
+                      action: l10n.common.openReader,
                       onAction: () => AppNav.of(context).go(AppTab.read),
                     ),
                     if (store.collectedCount == 0) const _ImportPointer(),
@@ -107,8 +108,11 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
       ],
     );
     final button = plan.due > 0
-        ? AppButton.primary('Start', onTap: () => widget.onStart(length))
-        : AppButton.primary('Practise', onTap: () => widget.onStart(SessionPlan.practiceLength));
+        ? AppButton.primary(l10n.revise.start, onTap: () => widget.onStart(length))
+        : AppButton.primary(
+            l10n.revise.practise,
+            onTap: () => widget.onStart(SessionPlan.practiceLength),
+          );
 
     if (compact) {
       return SafeArea(
@@ -154,25 +158,26 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
 class _ImportPointer extends StatelessWidget {
   const _ImportPointer();
 
-  static const String _question = 'Used Iqra before?';
-  static const String _answer = 'Import your words in Settings.';
-
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final question = l10n.common.usedBefore;
+    final answer = l10n.common.importInSettings;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: Tappable.builder(
         onTap: () => AppNav.of(context).go(AppTab.settings),
         radius: 4,
-        semanticLabel: '$_question $_answer',
+        semanticLabel: '$question $answer',
         builder: (context, state) => Wrap(
           alignment: WrapAlignment.center,
           children: [
-            Text('$_question ', style: AppType.meta.on(c.t3)),
+            Text('$question ', style: AppType.meta.on(c.t3)),
             Underlined(
               color: state.active ? c.t1 : c.outline,
-              child: Text(_answer, style: AppType.meta.on(c.t2)),
+              // Where the Bangla needs two lines they are of like length, and
+              // the line under them is as wide as the longer one.
+              child: BalancedText(answer, style: AppType.meta.on(c.t2)),
             ),
           ],
         ),

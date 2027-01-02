@@ -39,7 +39,7 @@ class WordCell {
   /// lower.
   final bool deep;
 
-  /// Lines its gloss takes, 1 or 2 (1 when glosses are off).
+  /// Lines its gloss takes (1 when glosses are off).
   final int glossLines;
 
   double get right => left + width;

@@ -23,6 +23,7 @@ class ReaderMetrics {
     required this.translationMaxWidth,
     required this.textScaler,
     required this.showTranslation,
+    this.linkHeight = 0,
   });
 
   /// For a page [width] wide.
@@ -46,6 +47,7 @@ class ReaderMetrics {
       translationMaxWidth: hangs ? 560 : double.infinity,
       textScaler: MediaQuery.textScalerOf(context),
       showTranslation: settings.showTranslation,
+      linkHeight: AppSpace.minTarget,
     );
   }
 
@@ -86,6 +88,14 @@ class ReaderMetrics {
   final TextScaler textScaler;
   final bool showTranslation;
 
+  /// The least height of the foot of an ayah without a translation, where the
+  /// link to the tafsir has to have room to be tapped. With one, the foot is
+  /// always higher than that, and no more is added.
+  final double linkHeight;
+
+  /// [bottom] where the ayah has no translation.
+  double get bottomWithoutText => math.max(bottom, linkHeight);
+
   bool get numberHangs => numberColumn > 0;
 
   /// From the left edge of the page to the text column.
@@ -112,6 +122,7 @@ class ReaderMetrics {
     translationMaxWidth,
     textScaler,
     showTranslation,
+    linkHeight,
   );
 
   @override

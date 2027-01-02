@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' show Tooltip, TooltipTriggerMode;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -16,9 +22,14 @@ import 'revise_session.dart';
 /// The word by itself with its transliteration and pieces: side by side on a
 /// phone, centred under each other on anything larger.
 class CardWord extends StatelessWidget {
-  const CardWord(this.word, {super.key, this.tight = false});
+  const CardWord(this.word, {super.key, this.tight = false, this.notes = false});
 
   final Word word;
+
+  /// Whether a harf and a pronoun say what they mean (the setting "Meanings of
+  /// harf and pronouns"). The card shows its pieces only once it is revealed,
+  /// so the meaning of the main piece gives no answer away.
+  final bool notes;
 
   /// Closer together, on a phone where the card would not fit otherwise.
   final bool tight;
@@ -35,7 +46,7 @@ class CardWord extends StatelessWidget {
             const SizedBox(height: 4),
             Text(word.translit, style: AppType.translitCard, textAlign: TextAlign.center),
             const SizedBox(height: 4),
-            _Pieces(word, centred: true),
+            _Pieces(word, notes: notes, centred: true),
           ],
         ),
       );
@@ -52,7 +63,7 @@ class CardWord extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(word.translit, style: AppType.translitCardCompact),
-                  _Pieces(word),
+                  _Pieces(word, notes: notes),
                 ],
               ),
             ),
@@ -77,32 +88,55 @@ class CardWord extends StatelessWidget {
   }
 }
 
+/// A piece of the word with what it is, and under that what it means where the
+/// notes say so; [under] is empty otherwise.
+typedef _Piece = ({QuranText arabic, String label, String under});
+
 /// The pieces of the word, right to left: "يُؤْمِنُ verb + ونَ subject
 /// pronoun". Where one line is not enough they stand further apart, without
 /// the plus signs: at the end of a line a plus would have nothing after it.
 class _Pieces extends StatelessWidget {
-  const _Pieces(this.word, {this.centred = false});
+  const _Pieces(this.word, {required this.notes, this.centred = false});
 
   static const double _arabic = 19;
   static const double _gap = 7;
   static const double _apart = 18;
 
   final Word word;
+  final bool notes;
   final bool centred;
+
+  _Piece _piece(QuranScript script, int index) {
+    final note = notes ? pieceNote(word, index) : null;
+    final meaning = note?.meaning ?? '';
+    return (
+      arabic: script.spell(word.segments[index].form),
+      label: note?.label ?? segmentLabelParts(word, index).first,
+      under: meaning.isNotEmpty ? '($meaning)' : note?.remark ?? '',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final script = AppScope.of(context).script;
     final style = (centred ? AppType.sys.copyWith(height: 18 / 14) : AppType.gloss).on(c.t3);
-    final pieces = [
-      for (var i = 0; i < word.segments.length; i++)
-        (
-          arabic: script.spell(word.segments[i].form),
-          label: segmentLabelParts(word, i).first,
-        ),
-    ];
-    Widget pieceView(({QuranText arabic, String label}) piece) => Row(
+    final underStyle = AppType.gloss.on(c.t3);
+    final pieces = [for (var i = 0; i < word.segments.length; i++) _piece(script, i)];
+    Widget label(_Piece piece) => piece.under.isEmpty
+        ? Text(piece.label, style: style)
+        // Read out as one: what the piece is, and what it means.
+        : MergeSemantics(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(piece.label, textAlign: TextAlign.right, style: style),
+                Text(piece.under, textAlign: TextAlign.right, style: underStyle),
+              ],
+            ),
+          );
+    Widget pieceView(_Piece piece) => Row(
       mainAxisSize: MainAxisSize.min,
       textDirection: TextDirection.rtl,
       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -110,23 +144,27 @@ class _Pieces extends StatelessWidget {
       children: [
         ArabicText.quran(piece.arabic, size: _arabic, color: c.t2),
         const SizedBox(width: _gap),
-        Flexible(child: Text(piece.label, style: style)),
+        Flexible(child: label(piece)),
       ],
     );
     return LayoutBuilder(
       builder: (context, constraints) {
         var line = (pieces.length - 1) * (2 * _gap + textWidth(context, '+', style));
         for (final piece in pieces) {
+          final under = piece.under.isEmpty ? 0.0 : textWidth(context, piece.under, underStyle);
           line +=
               piece.arabic.width(_arabic) +
               _gap +
-              textWidth(context, piece.label, style);
+              math.max(textWidth(context, piece.label, style), under);
         }
         final oneLine = line.ceil() <= constraints.maxWidth;
         return Wrap(
           textDirection: TextDirection.rtl,
           alignment: centred ? WrapAlignment.center : WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
+          // With a second line under a label the Arabic stays on one line.
+          crossAxisAlignment: pieces.any((p) => p.under.isNotEmpty)
+              ? WrapCrossAlignment.start
+              : WrapCrossAlignment.center,
           spacing: oneLine ? _gap : _apart,
           children: [
             for (final (i, piece) in pieces.indexed)
@@ -245,7 +283,7 @@ class CardAnswers extends StatelessWidget {
 
   Widget _answer(Flag flag, {required bool large}) {
     if (!card.before.applicable(flag)) {
-      return _None(flag == Flag.root ? 'No root' : noFamily);
+      return _None(flag == Flag.root ? l10n.common.noRoot : noFamily);
     }
     return switch (flag) {
       Flag.root => _RootAnswer(words: words, root: words.repo.rootOf(card.lemma)!, large: large),
@@ -258,6 +296,7 @@ class CardAnswers extends StatelessWidget {
         words: words,
         word: word,
         lemma: card.lemma,
+        revealed: card.revealed,
         textKey: meaningKey,
       ),
     };
@@ -283,8 +322,6 @@ class _RootAnswer extends StatelessWidget {
   const _RootAnswer({required this.words, required this.root, required this.large});
 
   static const double _lineHeight = 44;
-  static const String _hint = 'Add what this root means';
-  static const String _shortHint = 'Add a note';
 
   final WordController words;
   final RootInfo root;
@@ -295,7 +332,9 @@ class _RootAnswer extends StatelessWidget {
       LayoutBuilder(builder: (context, constraints) => _build(context, constraints.maxWidth));
 
   Widget _build(BuildContext context, double width) {
-    final uses = '${grouped(root.count)}×';
+    final uses = l10n.common.times(root.count);
+    final hint = l10n.common.addRootMeaning;
+    final shortHint = l10n.common.addNote;
     final usesStyle = AppType.gloss.copyWith(height: 18 / 13).on(AppColors.of(context).t3);
     final right = textWidth(context, uses, usesStyle) + AppIcons.chevronRight.size;
     // In a narrow column a wide root gets a little smaller.
@@ -314,7 +353,7 @@ class _RootAnswer extends StatelessWidget {
     final beside =
         !large &&
         note.isEmpty &&
-        left + textWidth(context, _shortHint, WordNote.hintStyle) + 20 + 12 + right <= width;
+        left + textWidth(context, shortHint, WordNote.hintStyle) + 20 + 12 + right <= width;
     // Beside the letters the invitation stands on their line.
     final baseline = beside
         ? _lineHeight / 2 + WordNote.hintBaseline(context)
@@ -328,7 +367,7 @@ class _RootAnswer extends StatelessWidget {
         Tappable(
           onTap: () => AppNav.of(context).openRoot(root),
           outset: const EdgeInsets.symmetric(horizontal: 6),
-          semanticLabel: '${root.spaced}. Open root page, ${root.count} uses',
+          semanticLabel: l10n.common.openRootPage(root.spaced, root.count),
           child: _letters(
             context,
             fullSize * scale,
@@ -339,9 +378,9 @@ class _RootAnswer extends StatelessWidget {
         WordNote(
           controller: words,
           text: note,
-          hint: _hint,
-          shortHint: beside ? _shortHint : null,
-          name: 'Root note',
+          hint: hint,
+          shortHint: beside ? shortHint : null,
+          name: l10n.common.rootNote,
           minHeight: _lineHeight,
           onSave: (text) => words.store.setRootNote(root, text),
           frame: (context, child, {required editing}) => !beside || editing
@@ -425,35 +464,110 @@ class _FamilyAnswer extends StatelessWidget {
   }
 }
 
-/// The meaning in this ayah, the largest Latin text on the card, and how the
-/// word came to mean it.
-class _MeaningAnswer extends StatelessWidget {
+/// The meaning in this ayah, the largest text on the card after the Arabic,
+/// and how the word came to mean it. Once it is revealed, holding the meaning
+/// opens pictures of it; a tap does what it did before.
+class _MeaningAnswer extends StatefulWidget {
   const _MeaningAnswer({
     required this.words,
     required this.word,
     required this.lemma,
+    required this.revealed,
     this.textKey,
   });
 
   final WordController words;
   final Word word;
   final Lemma lemma;
+  final bool revealed;
   final GlobalKey? textKey;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(word.gloss.trim(), key: textKey, style: AppType.answer),
-      WordNote(
-        controller: words,
-        text: words.store.entryOf(lemma)?.note ?? '',
-        hint: lemma.hasRoot ? 'Add how it morphed' : 'Add a note',
-        name: 'Note on how it morphed',
-        // 20 high at least, 44 to touch; the meaning is not tappable.
-        reach: 24,
-        onSave: (text) => words.store.setNote(lemma, text),
+  State<_MeaningAnswer> createState() => _MeaningAnswerState();
+}
+
+class _MeaningAnswerState extends State<_MeaningAnswer> {
+  final GlobalKey _area = GlobalKey();
+
+  /// Whether [position] is on the meaning. The target of the note under it
+  /// reaches up over its lower part, so this cannot be asked of the meaning's
+  /// own hit test.
+  bool _onMeaning(Offset position) {
+    final box = _area.currentContext?.findRenderObject();
+    return box is RenderBox && (Offset.zero & box.size).contains(box.globalToLocal(position));
+  }
+
+  Future<void> _pictures() async {
+    unawaited(HapticFeedback.lightImpact());
+    final opened = await openLink(pictureSearch(widget.lemma.glossEn));
+    if (!opened && mounted) UndoBar.tell(context, () => l10n.links.noBrowser);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _MeaningAnswer(:words, :word, :lemma) = widget;
+    final held = widget.revealed && lemma.glossEn.trim().isNotEmpty;
+    final c = AppColors.of(context);
+    // Only Android has a name for the long press itself; elsewhere a hint says
+    // the same as a sentence.
+    final named = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return RawGestureDetector(
+      excludeFromSemantics: true, // the meaning says it
+      gestures: {
+        if (held)
+          _HoldOn: GestureRecognizerFactoryWithHandlers<_HoldOn>(
+            () => _HoldOn(debugOwner: this),
+            (hold) => hold
+              ..accepts = _onMeaning
+              ..onLongPress = _pictures,
+          ),
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            key: _area,
+            child: Semantics(
+              hint: held && !named ? l10n.links.picturesHint : null,
+              onLongPressHint: held && named ? l10n.links.picturesAction : null,
+              onLongPress: held ? _pictures : null,
+              // For the mouse only.
+              child: Tooltip(
+                message: held ? l10n.links.pictures : '',
+                triggerMode: TooltipTriggerMode.manual,
+                excludeFromSemantics: true,
+                waitDuration: const Duration(milliseconds: 500),
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  borderRadius: BorderRadius.circular(AppRadius.row),
+                ),
+                textStyle: AppType.meta.on(c.onAccent),
+                child: Text(word.gloss.trim(), key: widget.textKey, style: AppType.answer),
+              ),
+            ),
+          ),
+          WordNote(
+            controller: words,
+            text: words.store.entryOf(lemma)?.note ?? '',
+            hint: lemma.hasRoot ? l10n.common.addMorphNote : l10n.common.addNote,
+            name: l10n.common.morphNote,
+            // 20 high at least, 44 to touch; the meaning is not tappable.
+            reach: 24,
+            onSave: (text) => words.store.setNote(lemma, text),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+  }
+}
+
+/// A long press that only a pointer [accepts] takes part in.
+class _HoldOn extends LongPressGestureRecognizer {
+  _HoldOn({super.debugOwner});
+
+  late bool Function(Offset position) accepts;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      accepts(event.position) && super.isPointerAllowed(event);
 }

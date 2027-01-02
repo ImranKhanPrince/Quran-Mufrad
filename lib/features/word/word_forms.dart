@@ -1,4 +1,5 @@
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 
 /// One cell of "Forms in the Quran": a form of the word's verb, or a noun
 /// made from it, that occurs in the Quran.
@@ -38,13 +39,13 @@ List<WordForm> attestedForms(QuranRepo repo, Lemma lemma) {
   final forms = <WordForm>[];
   for (final cell in cells) {
     // `nounKind` is the [Lemma.kind] of a form that is a noun.
-    final (label, tense, nounKind) = switch (cell.kind) {
-      SarfForm.perfect => ('perfect', 'PERF', null),
-      SarfForm.imperfect => ('imperfect', 'IMPF', null),
-      SarfForm.command => ('command', 'IMPV', null),
-      SarfForm.verbalNoun => ('verbal noun', null, 'VN'),
-      SarfForm.activeParticiple => ('active participle', null, 'ACT_PCPL'),
-      SarfForm.passiveParticiple => ('passive participle', null, 'PASS_PCPL'),
+    final (tense, nounKind) = switch (cell.kind) {
+      SarfForm.perfect => ('PERF', null),
+      SarfForm.imperfect => ('IMPF', null),
+      SarfForm.command => ('IMPV', null),
+      SarfForm.verbalNoun => (null, 'VN'),
+      SarfForm.activeParticiple => (null, 'ACT_PCPL'),
+      SarfForm.passiveParticiple => (null, 'PASS_PCPL'),
     };
     final text = cell.text;
     if (text == null) continue;
@@ -52,7 +53,15 @@ List<WordForm> attestedForms(QuranRepo repo, Lemma lemma) {
         ? verb
         : family.where((l) => l.kind == nounKind && l.text == text).firstOrNull;
     if (owner == null) continue;
-    forms.add(WordForm(kind: cell.kind, label: label, text: text, lemma: owner, tense: tense));
+    forms.add(
+      WordForm(
+        kind: cell.kind,
+        label: l10n.word.form(cell.kind),
+        text: text,
+        lemma: owner,
+        tense: tense,
+      ),
+    );
   }
   return forms;
 }

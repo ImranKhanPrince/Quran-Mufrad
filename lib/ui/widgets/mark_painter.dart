@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../core/core.dart' show Flag, WordMark;
+import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 
@@ -269,13 +270,12 @@ void paintWordMark(
 /// What a screen reader says about [mark]: "Learning. Root known, family
 /// known, meaning not yet." Empty for a word that cannot be collected.
 String describeMark(WordMark mark) {
-  if (mark.remembered) return 'Remembered.';
+  if (mark.remembered) return l10n.library.spokenRemembered;
   if (mark.learning) {
-    final parts = [
+    return l10n.library.spokenLearning([
       for (final f in Flag.values)
-        if (mark.applicable(f)) '${f.name} ${mark.knows(f) ? 'known' : 'not yet'}',
-    ].join(', ');
-    return 'Learning. ${parts[0].toUpperCase()}${parts.substring(1)}.';
+        if (mark.applicable(f)) (f, mark.knows(f)),
+    ]);
   }
-  return mark.familiarRoot ? 'Not collected. You have met its root.' : 'Not collected.';
+  return mark.familiarRoot ? l10n.library.spokenMetRoot : l10n.library.spokenNotCollected;
 }

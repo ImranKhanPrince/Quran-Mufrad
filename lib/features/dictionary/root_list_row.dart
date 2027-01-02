@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -62,19 +63,19 @@ class _RootListRowState extends State<RootListRow> with WhileVisible {
         : _Meanings('', others: dictionary.summaryOf(root));
     final figures = rootFigures(root, _status.collected);
     final state = _status.known
-        ? 'Root known.'
+        ? l10n.dictionary.rootKnown
         : _status.collected > 0
-        ? 'Root not known yet.'
+        ? l10n.dictionary.rootNotKnown
         : '';
     return ListRow(
       onTap: widget.onTap,
-      semanticLabel: [
-        root.spaced,
-        ?via?.text,
-        meanings.spoken,
-        figures,
-        state,
-      ].join('. '),
+      semanticLabel: l10n.dictionary.rootRowSpoken(
+        root: root.spaced,
+        word: via?.text,
+        meanings: meanings.spoken,
+        figures: rootFiguresSpoken(root, _status.collected),
+        state: state,
+      ),
       title: meanings,
       detail: _Detail(figures),
       arabic: ArabicText(root.spaced, size: ListRow.arabicSize),
@@ -100,7 +101,12 @@ class WordListRow extends StatelessWidget {
       valueListenable: AppScope.of(context).store.watch(lemma),
       builder: (context, mark, _) => ListRow(
         onTap: onTap,
-        semanticLabel: '${lemma.text}. ${meanings.spoken}. $figures. ${describeMark(mark)}',
+        semanticLabel: l10n.dictionary.wordRowSpoken(
+          word: lemma.text,
+          meanings: meanings.spoken,
+          figures: wordFiguresSpoken(lemma),
+          mark: describeMark(mark),
+        ),
         title: meanings,
         detail: _Detail(figures),
         arabic: ArabicWord(lemma.text, size: ListRow.arabicSize),
@@ -121,7 +127,8 @@ class _Meanings extends StatelessWidget {
   final String also;
   final String others;
 
-  String get _also => also.isEmpty ? '' : '${first.isEmpty ? '' : ', '}also “$also”';
+  String get _also =>
+      also.isEmpty ? '' : l10n.dictionary.alsoMatched(also, afterGloss: first.isNotEmpty);
   String get _others => others.isEmpty ? '' : '${first.isEmpty ? '' : ', '}$others';
 
   String get spoken => '$first$_also$_others';
@@ -158,6 +165,8 @@ class _Meanings extends StatelessWidget {
   }
 }
 
+/// The figures under the meanings. In Bangla they are wider, and a narrow row
+/// has the height for a second line of them.
 class _Detail extends StatelessWidget {
   const _Detail(this.text);
 
@@ -166,7 +175,7 @@ class _Detail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    maxLines: 1,
+    maxLines: appLanguage.value == AppLanguage.bn ? 2 : 1,
     overflow: TextOverflow.ellipsis,
     style: AppType.meta.on(AppColors.of(context).t3),
   );

@@ -1,4 +1,5 @@
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import 'extent_table.dart';
 
 /// Height of a place row, before the text size: a line of Arabic over a line
@@ -87,10 +88,7 @@ ExtentTable<OccurrenceRow> occurrenceTable(
 String lemmaFacts(Lemma lemma) {
   final kind = lemmaKindLabel(lemma);
   final family = familyInfo(lemma.form);
-  return [
-    '${kind[0].toUpperCase()}${kind.substring(1)}',
-    if (family != null) family.title,
-  ].join(' · ');
+  return [l10n.common.sentence(kind), if (family != null) family.title].join(' · ');
 }
 
 /// "Family I" where [lemma] is at [loc] a verb of another family than its own,

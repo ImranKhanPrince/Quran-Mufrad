@@ -9,6 +9,7 @@ import 'app_language.dart';
 import 'bangla_search.dart';
 import 'grammar.dart';
 import 'models.dart';
+import 'piece_notes.dart';
 import 'quran_script.dart';
 import 'search_index.dart';
 
@@ -104,11 +105,18 @@ class QuranRepo {
   ///
   /// [language] is the one the user has chosen. Without it the data is English;
   /// then, and as long as it stays so, no Bangla file is opened.
+  ///
+  /// With [pieceNotes] the meanings of harf and pronouns (90 KB) are read
+  /// beside the lexicon and put in use, so that [pieceNote] has them: the app
+  /// asks for them. If they cannot be read there are none, and the rest loads
+  /// all the same. Without it they are not read; [loadPieceNotes] reads them
+  /// later.
   static Future<QuranRepo> load({
     AssetBundle? bundle,
     FutureOr<AppLanguage>? language,
     FutureOr<int>? firstSurah,
     FutureOr<ArabicFont>? arabicFont,
+    bool pieceNotes = false,
   }) async {
     final b = bundle ?? rootBundle;
     final meta = _read(b, 'meta.json', _surahList);
@@ -120,8 +128,9 @@ class QuranRepo {
     final first = firstSurah == null ? null : _readFirst(b, firstSurah, tags, chosen);
 
     final script = arabicFont == null ? null : _readFirstScript(b, arabicFont);
+    final pieces = pieceNotes ? _readPieces(b) : null;
 
-    final (surahs, words, deepWords, tagStrings, ready, madinah, texts) = await (
+    final (surahs, words, deepWords, tagStrings, ready, madinah, texts, pieceTable) = await (
       meta,
       lexicon,
       deep,
@@ -129,6 +138,7 @@ class QuranRepo {
       first ?? Future.value(),
       script ?? Future.value(),
       bangla ?? Future<_Bangla?>.value(),
+      pieces ?? Future<PieceTable?>.value(),
     ).wait;
     final repo = QuranRepo._(
       List.unmodifiable(surahs),
@@ -143,7 +153,27 @@ class QuranRepo {
     }
     repo._madinah.value = madinah;
     if (texts != null) repo._show(texts);
+    if (pieceNotes) repo._usePieces(pieceTable);
     return repo;
+  }
+
+  /// Reads the meanings of harf and pronouns and puts them in use, if [load]
+  /// did not. Completes with whether they are there now.
+  Future<bool> loadPieceNotes() async {
+    if (!hasPieceNotes) _usePieces(await _readPieces(_bundle));
+    return hasPieceNotes;
+  }
+
+  void _usePieces(PieceTable? table) => installPieceTable(table, (key) => _byKey[key]?.id);
+
+  /// Null when it cannot be read: then no piece has a note.
+  static Future<PieceTable?> _readPieces(AssetBundle bundle) async {
+    try {
+      return await _read(bundle, 'pieces.json', PieceTable.fromJson);
+    } on Object catch (e) {
+      debugPrint('Mufradat: the meanings of harf and pronouns could not be read: $e');
+      return null;
+    }
   }
 
   /// English if the choice cannot be read: that is for the store to tell.

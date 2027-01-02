@@ -301,12 +301,8 @@ void main() {
       expect(tester.state(find.byType(SettingsScreen)), same(settings));
 
       await app.tapText('রিভিশন');
-      expect(position('2 of 5').hitTestable(), findsOneWidget);
+      expect(position('২ / ৫').hitTestable(), findsOneWidget);
       await app.tapText('পড়ুন');
-      // The word panel is not translated yet: its English label "Meaning",
-      // upright as Bangla is, is 1 wider than its column. Take this line out
-      // with the translation.
-      tester.takeException();
       expect(tester.state(find.byType(ReaderScreen)), same(reader));
       expect(app.selectedWord, word);
       expect(firstLine(), reading);

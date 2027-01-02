@@ -48,20 +48,24 @@ class LineRow extends ReaderRow {
   final bool hangsNumber;
 }
 
-/// The end of an ayah: the translation (when it is on), the space below, and
-/// the line to the next ayah.
+/// The end of an ayah: the translation (when it is on), the space below with the
+/// link to the tafsir in it, and the line to the next ayah.
 class FootRow extends ReaderRow {
   const FootRow({
     required super.ayah,
     required super.height,
     required this.text,
     required this.textHeight,
+    required this.spaceBelow,
     required this.hasDivider,
   });
 
   /// The translation, or null when translations are off.
   final String? text;
   final double textHeight;
+
+  /// The empty strip above the dividing line.
+  final double spaceBelow;
   final bool hasDivider;
 
   /// Where the translation ends, 0 without one.
@@ -118,6 +122,7 @@ class ReaderBlocks {
     final lines = layoutOf(number).lines;
     final translation = metrics.showTranslation ? surah.ayah(number).translation : null;
     final textHeight = translation == null ? 0.0 : _heightOf(translation);
+    final spaceBelow = translation == null ? metrics.bottomWithoutText : metrics.bottom;
     final hasDivider = number < last;
     return List.unmodifiable([
       if (!metrics.numberHangs)
@@ -134,11 +139,12 @@ class ReaderBlocks {
         ayah: number,
         height:
             ((translation == null ? 0 : ReaderMetrics.translationGap + textHeight) +
-                    metrics.bottom +
+                    spaceBelow +
                     (hasDivider ? 1 : 0))
                 .ceilToDouble(),
         text: translation,
         textHeight: textHeight,
+        spaceBelow: spaceBelow,
         hasDivider: hasDivider,
       ),
     ]);

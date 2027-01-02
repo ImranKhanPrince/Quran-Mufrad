@@ -9,13 +9,17 @@ import 'tappable.dart';
 /// the chevron has 6 of air inside its box.
 class BackLink extends StatelessWidget {
   /// Back to the place that [label] names, in the language that is on.
-  const BackLink(String this.label, {super.key, this.onTap});
+  const BackLink(String this.label, {super.key, this.onTap}) : shown = null;
 
-  /// The way back without a name: "Back".
-  const BackLink.plain({super.key, this.onTap}) : label = null;
+  /// The way back without a name: "Back". [shown] is a shorter word for it
+  /// where that does not fit; screen readers still hear "Back".
+  const BackLink.plain({super.key, this.onTap, this.shown}) : label = null;
 
   /// Null for the plain way back.
   final String? label;
+
+  /// What the plain way back shows, if not "Back".
+  final String? shown;
 
   /// Without it the link closes the page it is on, also while a word sheet
   /// is open there.
@@ -44,7 +48,7 @@ class BackLink extends StatelessWidget {
             children: [
               AppIcon(AppIcons.chevronLeft, color: color),
               const SizedBox(width: AppSpace.s6),
-              Text(label ?? l10n.common.back, style: AppType.barAction.on(color)),
+              Text(label ?? shown ?? l10n.common.back, style: AppType.barAction.on(color)),
               const SizedBox(width: AppSpace.s6),
             ],
           ),

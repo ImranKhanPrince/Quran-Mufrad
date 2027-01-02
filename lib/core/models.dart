@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
+
 /// Position of one word in the Quran. All three numbers are 1-based.
 @immutable
 class WordLoc {
@@ -16,8 +18,9 @@ class WordLoc {
   /// One integer that sorts in Quran order: surah·1e6 + ayah·1e3 + word.
   int get packed => surah * 1000000 + ayah * 1000 + word;
 
-  /// "2:3"
-  String get ayahLabel => '$surah:$ayah';
+  /// "2:3", in the digits of the app's language: for the screen, not for
+  /// saving or comparing ([label], [packed]).
+  String get ayahLabel => l10n.common.place(surah, ayah);
 
   /// "2:3:2"
   String get label => '$surah:$ayah:$word';
@@ -356,7 +359,8 @@ class Ayah {
   final String translation;
   final List<Word> words;
 
-  String get label => '$surah:$number';
+  /// "2:3", like [WordLoc.ayahLabel].
+  String get label => l10n.common.place(surah, number);
 }
 
 @immutable

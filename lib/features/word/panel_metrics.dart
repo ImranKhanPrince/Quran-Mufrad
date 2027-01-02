@@ -1,6 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
+
+/// [style] with a line of [line] logical pixels, where the panel sets it closer
+/// or wider than the type scale does. Bangla keeps the line of its own style: a
+/// closer one has no room for its signs.
+TextStyle onLine(TextStyle style, double line) =>
+    appLanguage.value == AppLanguage.bn ? style : style.copyWith(height: line / style.fontSize!);
 
 /// The measures of the word panel that differ between window sizes (design
 /// spec 7.4).

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -22,7 +23,7 @@ class SessionView extends StatefulWidget {
   State<SessionView> createState() => _SessionViewState();
 }
 
-class _SessionViewState extends State<SessionView> {
+class _SessionViewState extends State<SessionView> with FollowsDataLanguage {
   final FocusNode _keys = FocusNode(debugLabel: 'flashcard');
   late final WordController _words;
   bool _started = false;
@@ -56,6 +57,12 @@ class _SessionViewState extends State<SessionView> {
     _words.dispose();
     _keys.dispose();
     super.dispose();
+  }
+
+  /// The surah of the card after this one was read in the other language.
+  @override
+  void onDataLanguage() {
+    if (!_session.isFinished) _loadNext();
   }
 
   void _onSession() {
@@ -112,7 +119,7 @@ class _SessionViewState extends State<SessionView> {
   void _remember() {
     _words.endEditing();
     final undo = _session.markRemembered();
-    UndoBar.show(context, 'Marked remembered', onUndo: undo);
+    UndoBar.tell(context, () => l10n.common.markedRemembered, onUndo: undo);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -222,6 +229,7 @@ class _SessionBar extends StatelessWidget {
     final side = compact ? 20.0 : 28.0;
     final line = compact ? side : 0.0;
     final count = AppType.action.weight(400).on(c.t2);
+    final position = l10n.common.ofTotal(session.position, session.total);
     return SizedBox(
       height: scaled(context, compact ? 48 : 56),
       child: Stack(
@@ -251,23 +259,23 @@ class _SessionBar extends StatelessWidget {
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: _BarAction('End session', onTap: onEnd),
+                    child: _BarAction(l10n.card.endSession, onTap: onEnd),
                   ),
                 ),
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: '${session.position}', style: count.weight(600).on(c.t1)),
-                      TextSpan(text: ' of ${session.total}'),
+                      TextSpan(text: position.number, style: count.weight(600).on(c.t1)),
+                      TextSpan(text: position.rest),
                     ],
                   ),
                   style: count,
-                  semanticsLabel: 'Word ${session.position} of ${session.total}',
+                  semanticsLabel: l10n.card.wordOfSession(session.position, session.total),
                 ),
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: _BarAction('Skip', onTap: onSkip),
+                    child: _BarAction(l10n.card.skip, onTap: onSkip),
                   ),
                 ),
               ],

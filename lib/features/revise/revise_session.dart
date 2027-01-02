@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import 'session_plan.dart';
 
 /// One word of a session: whether its answer is showing and what the user
@@ -60,9 +61,9 @@ class ReviseCard extends ChangeNotifier {
   /// button makes it pointless.
   String? get allLabel => switch (applicable.length) {
     < 2 => null,
-    _ when gotAll => 'Clear',
-    2 => 'Both',
-    _ => 'All three',
+    _ when gotAll => l10n.revise.clearAll,
+    2 => l10n.revise.both,
+    _ => l10n.revise.allThree,
   };
 
   void toggleAll() {
@@ -77,14 +78,14 @@ class ReviseCard extends ChangeNotifier {
 
   /// When the word returns if it is graded like this.
   String get comesBack {
-    if (!gotAll) return 'Comes back soon';
+    if (!gotAll) return l10n.revise.comesBack((kind: WaitKind.soon, count: 0));
     final now = _store.now.millisecondsSinceEpoch;
     final next = review(
       _store.entryOf(lemma)?.sched ?? const Sched(),
       allCorrect: true,
       nowMs: now,
     );
-    return 'Comes back ${next.waitLabel(now)}';
+    return l10n.revise.comesBack(next.waitLabel(now));
   }
 }
 
@@ -332,32 +333,21 @@ class ReviseSummary {
   };
 
   /// "9 words revised"
-  String get headline => stats.words == 1 ? '1 word revised' : '${stats.words} words revised';
+  String get headline => l10n.revise.wordsRevised(stats.words);
 
   /// "You knew more than last time on two of them.", or null when nothing got
   /// better or there was no last time.
   String? get comparison {
     final last = this.last;
     if (last == null || last.words == 0) return null;
-    const plain = 'You knew more than last time.';
+    final plain = l10n.revise.knewMore;
     if (improvedWords == 0) return stats.score > last.score ? plain : null;
     if (stats.words == 1) return plain;
-    final count = improvedWords == stats.words ? 'all' : _inWords[improvedWords];
-    return 'You knew more than last time on $count of them.';
+    return improvedWords == stats.words
+        ? l10n.revise.knewMoreOnAll
+        : l10n.revise.knewMoreOn(improvedWords);
   }
-
-  static const List<String> _inWords = [
-    'none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', //
-    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
-    'nineteen', 'twenty',
-  ];
 
   /// "meaning, new today", "root and meaning, new today"
-  static String describeGain(List<Flag> flags) {
-    final names = [for (final f in flags) f.name];
-    final list = names.length < 2
-        ? names.join()
-        : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
-    return '$list, new today';
-  }
+  static String describeGain(List<Flag> flags) => l10n.revise.newToday(flags);
 }
