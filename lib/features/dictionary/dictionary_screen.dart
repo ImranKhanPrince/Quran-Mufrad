@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -22,7 +23,8 @@ class DictionaryScreen extends StatefulWidget {
   State<DictionaryScreen> createState() => _DictionaryScreenState();
 }
 
-class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
+class _DictionaryScreenState extends State<DictionaryScreen>
+    with WhileVisible, FollowsDataLanguage {
   final TextEditingController _query = TextEditingController();
   final FocusNode _queryFocus = FocusNode();
 
@@ -52,6 +54,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
   /// What was typed, once it holds more than spaces.
   String _searched = '';
   List<RootMatch> _matches = const [];
+
+  /// The language the app had when [_matches] were found.
+  AppLanguage _foundIn = defaultAppLanguage;
   DictionaryRows? _results;
 
   /// Whether [RootDictionary.loadSearch] is still at work. Until then a search
@@ -156,6 +161,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
 
   void _search() => setState(() {
     _matches = _searched.isEmpty ? const [] : _find();
+    _foundIn = _dictionary.repo.language.value;
     _results = _searched.isEmpty ? null : _resultRows();
   });
 
@@ -164,10 +170,29 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
   DictionaryRows _resultRows() =>
       DictionaryRows.results(_matches, query: _searched, rowHeight: _rowHeight);
 
+  /// Bangla is searched only while the app is in Bangla. What was found by a
+  /// Bangla word stays listed when the language changes under it.
+  bool get _keepsMatches =>
+      _foundIn == AppLanguage.bn &&
+      _dictionary.repo.language.value != AppLanguage.bn &&
+      BanglaText.isBangla(_searched);
+
+  /// The meanings in the rows of a result are made from the Quran data, which
+  /// is in another language now. The list stays where it is.
+  @override
+  void onDataLanguage() {
+    if (_results == null) return;
+    if (_keepsMatches) {
+      setState(() => _results = _resultRows());
+    } else {
+      _search();
+    }
+  }
+
   /// The rows follow the store by themselves. Only the user's root notes can
   /// change what a search finds.
   void _onStore() {
-    if (_results == null) return;
+    if (_results == null || _keepsMatches) return;
     List<Object?> listed(List<RootMatch> matches) => [
       for (final m in matches) (m.root, m.via, m.kind),
     ];
@@ -277,7 +302,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
   );
 
   Widget get _field => SearchField(
-    hint: 'Root, word or meaning',
+    hint: l10n.dictionary.searchHint,
     controller: _query,
     focusNode: _queryFocus,
     onClear: _clear,
@@ -323,7 +348,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: AppSpace.s8,
             children: [
-              Semantics(header: true, child: Text('Dictionary', style: AppType.title.on(c.t1))),
+              Semantics(
+                header: true,
+                child: Text(l10n.common.dictionary, style: AppType.title.on(c.t1)),
+              ),
               SegmentedControl(
                 segments: {for (final order in DictionaryOrder.values) order: order.label},
                 value: _order,
@@ -399,7 +427,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Semantics(
                 header: true,
-                child: Text('Dictionary', style: AppType.titlePane.on(c.t1)),
+                child: Text(l10n.common.dictionary, style: AppType.titlePane.on(c.t1)),
               ),
             ),
             const SizedBox(height: 14),
@@ -441,7 +469,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> with WhileVisible {
         padding: EdgeInsets.only(bottom: below),
         child: _searchLoading
             ? null
-            : EmptyState('No root or word matches.', action: 'Clear search', onAction: _clear),
+            : EmptyState(
+                l10n.dictionary.noMatch,
+                action: l10n.common.clearSearch,
+                onAction: _clear,
+              ),
       );
     }
     final searching = _results != null;
