@@ -112,7 +112,7 @@ void main() {
       'لَمَسُ|لمس': WordLoc(6, 7, 7), // not لَـٰمَسْتُمُ of 4:43
       'دَلَّ|دلل': WordLoc(20, 40, 6),
       'دَنا|دنو': WordLoc(53, 8, 2), // not يُدْنِينَ of 33:59
-      'تَمارَ|مري': WordLoc(53, 55, 4), // not يُمَارُونَ of 42:18
+      'رَأَى|رأي': WordLoc(2, 55, 8), // not أَرَىٰكُم of 3:152
     };
     for (final MapEntry(:key, value: loc) in passed.entries) {
       expect(repo.firstWordIfReady(repo.lemmaByKey(key)!)!.loc, loc, reason: key);

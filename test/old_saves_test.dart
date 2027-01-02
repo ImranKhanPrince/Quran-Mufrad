@@ -206,7 +206,7 @@ void main() {
 
       test('a place that is another word by now is kept, and another one opens', () async {
         // Collected at 14:43 هَوَآءٌ, 11:42 يَـٰبُنَىَّ, 33:4 أَدْعِيَآءَكُمْ and 7:22 فَدَلَّىٰهُمَا, which
-        // have entries of their own now.
+        // have entries of their own now, and at 4:5 قِيَـٰمًا, which was in قائِم.
         var moved = 0;
         for (final e in store.entries) {
           for (final at in e.sources) {
@@ -216,8 +216,8 @@ void main() {
           }
         }
         // In build 3 the word at 7:22 had its own entry already, in build 4 all
-        // four.
-        expect(moved, switch (build) { 'build-2' => 4, 'build-3' => 3, _ => 0 });
+        // four of the first. Only the file of build 5 has the word of 4:5.
+        expect(moved, switch (build) { 'build-2' => 4, 'build-3' => 3, 'build-4' => 0, _ => 1 });
       });
     });
   }

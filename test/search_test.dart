@@ -433,7 +433,8 @@ void main() {
       // Nor مَوْلَى, 1 of 21.
       expect(names('lord'), ['ربب', 'خلف', 'أخذ', 'صفو']);
       expect(names('water').first, 'موه');
-      expect(names('water'), unorderedEquals(['موه', 'سقي', 'حمم', 'عين', 'غسل', 'ورد']));
+      // شِرْب among them: "a turn to drink, a share of water".
+      expect(names('water'), unorderedEquals(['موه', 'سقي', 'حمم', 'عين', 'شرب', 'غسل', 'ورد']));
       expect(names('he'), isNot(contains('كون')));
       for (final q in ['know', 'give', 'he', 'believ']) {
         expect(names(q), isNot(contains('أله')), reason: q);

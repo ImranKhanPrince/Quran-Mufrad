@@ -185,8 +185,9 @@ void main() {
     // No word of the data has these.
     expect(grammar.alsoUnderFamily(12), 'দশ বাবের বাইরেও আছে');
     expect(grammar.placesOfFamily(3, 12), '৩টি জায়গা দশ বাবের বাইরে');
-    final moved = repo.lemmas.firstWhere((l) => lemmaOtherFamilies(l) == '4 places are family I');
-    expect(inBangla(() => lemmaTwinNote(repo, moved)), '৪টি জায়গায় বাব ১');
+    // رَأَى holds four places of أَرَى (أَغْنَى no longer holds those of غَنِيَ).
+    final moved = repo.lemmas.firstWhere((l) => lemmaOtherFamilies(l) == '4 places are family IV');
+    expect(inBangla(() => lemmaTwinNote(repo, moved)), '৪টি জায়গায় বাব ৪');
   });
 
   test('what these surahs do not have is there as well', () {
