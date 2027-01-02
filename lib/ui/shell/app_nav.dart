@@ -48,8 +48,9 @@ abstract class AppNav {
   /// was opened from, whose gloss stays hidden while it is being guessed.
   ///
   /// [back] names the view it is opened from, if the tab's name does not say
-  /// it well enough.
-  void openRoot(RootInfo root, {Lemma? from, String? back});
+  /// it well enough. It is asked each time the page is built, so that the name
+  /// follows the language.
+  void openRoot(RootInfo root, {Lemma? from, String Function()? back});
 
   /// Opens the list of every place [lemma] occurs, inside the content area.
   void openOccurrences(Lemma lemma);
@@ -120,7 +121,7 @@ class RecordingAppNav implements AppNav {
   }
 
   @override
-  void openRoot(RootInfo root, {Lemma? from, String? back}) =>
+  void openRoot(RootInfo root, {Lemma? from, String Function()? back}) =>
       calls.add('openRoot ${root.letters}${from == null ? '' : ' from ${from.text}'}');
 
   @override

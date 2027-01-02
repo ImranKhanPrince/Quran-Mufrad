@@ -1,18 +1,21 @@
 import '../../core/core.dart';
-import '../../ui/widgets/counts.dart';
+import '../../l10n/l10n.dart';
 
 /// The two lists of the Library.
 enum LibraryView { words, roots }
 
 /// The single choice among the Library's filters.
 enum StatusFilter {
-  all('All'),
-  learning('Learning'),
-  remembered('Remembered');
+  all,
+  learning,
+  remembered;
 
-  const StatusFilter(this.label);
-
-  final String label;
+  /// In the language that is on.
+  String get label => switch (this) {
+    all => l10n.library.allStatus,
+    learning => l10n.common.learning,
+    remembered => l10n.common.remembered,
+  };
 }
 
 /// A root with the words the user has collected from it.
@@ -209,9 +212,7 @@ class _Query {
 }
 
 /// "14 words from 11 roots".
-String librarySummary(int words, int roots) => roots == 0
-    ? counted(words, 'word')
-    : '${counted(words, 'word')} from ${counted(roots, 'root')}';
+String librarySummary(int words, int roots) => l10n.library.summary(words, roots);
 
 /// "Family IV · verb", with " · remembered" when that applies. With [repo] two
 /// entries that look alike say so: "noun · listed twice" (design spec 7.8).
@@ -221,7 +222,10 @@ String describeEntry(WordEntry entry, {QuranRepo? repo}) {
   return [
     ?familyInfo(entry.lemma.form)?.title,
     lemmaKindLabel(entry.lemma),
-    if (twin.isNotEmpty) twin else if (entry.status == WordStatus.remembered) 'remembered',
+    if (twin.isNotEmpty)
+      twin
+    else if (entry.status == WordStatus.remembered)
+      l10n.library.rememberedInLine,
   ].join(' · ');
 }
 
@@ -234,5 +238,5 @@ String _twinNote(QuranRepo repo, Lemma lemma) {
       repo.lemmasOfRoot(root).any(
         (l) => l.id != lemma.id && l.text == lemma.text && l.form == lemma.form,
       );
-  return isTwice ? 'listed twice' : '';
+  return isTwice ? l10n.library.listedTwice : '';
 }

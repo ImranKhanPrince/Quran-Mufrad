@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../shell/breakpoints.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
@@ -60,7 +61,7 @@ class AppChip extends StatelessWidget {
     return 2 * (_padding + 1) +
         (dash ? 6 + _gap : 0) +
         measure(label, 600) +
-        (count == null ? 0 : _gap + measure('$count', 400));
+        (count == null ? 0 : _gap + measure(l10n.library.filterCount(count!), 400));
   }
 
   @override
@@ -98,7 +99,10 @@ class AppChip extends StatelessWidget {
             Text(label, style: AppType.action.weight(selected ? 600 : 500).on(color)),
             if (count != null) ...[
               SizedBox(width: _gap),
-              Text('$count', style: AppType.action.weight(400).on(selected ? c.onAccent : c.t3)),
+              Text(
+                l10n.library.filterCount(count),
+                style: AppType.action.weight(400).on(selected ? c.onAccent : c.t3),
+              ),
             ],
           ],
         ),
@@ -387,7 +391,7 @@ class _SearchFieldState extends State<SearchField> {
                 if (clears)
                   Tappable(
                     onTap: widget.onClear,
-                    semanticLabel: 'Clear search',
+                    semanticLabel: l10n.common.clearSearch,
                     focusOffset: -4,
                     child: SizedBox.square(
                       dimension: AppSpace.minTarget,
@@ -653,11 +657,12 @@ class Veil extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Tap to reveal',
+              l10n.library.tapToReveal,
               softWrap: false,
               style: AppType.action.copyWith(height: 18 / 14).on(c.t2),
             ),
-            if (metBefore) Text('Met before', softWrap: false, style: AppType.gloss.on(c.t3)),
+            if (metBefore)
+              Text(l10n.library.metBefore, softWrap: false, style: AppType.gloss.on(c.t3)),
           ],
         ),
       ),
