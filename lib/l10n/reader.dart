@@ -42,6 +42,9 @@ abstract interface class ReaderText {
   /// for.
   String surahRow(String meaning, int ayahs, {int? ayah});
 
+  /// [surahRow] without an ayah, where that does not fit on the line.
+  String surahRowShort(String meaning, int ayahs);
+
   // ------------------------------------------------------- the page of a root
 
   /// Over the user's note on the root.
@@ -104,6 +107,8 @@ final class ReaderEn implements ReaderText {
   String surahRow(String meaning, int ayahs, {int? ayah}) => ayah == null
       ? '$meaning · ${_common.number(ayahs)}'
       : '$meaning · ayah ${_common.number(ayah)} of ${_common.number(ayahs)}';
+  @override
+  String surahRowShort(String meaning, int ayahs) => '$meaning · ${_common.number(ayahs)}';
 
   @override
   String get rootMeaning => 'What this root means to you';
@@ -161,6 +166,8 @@ final class ReaderBn implements ReaderText {
   String surahRow(String meaning, int ayahs, {int? ayah}) => ayah == null
       ? '$meaning · ${_common.ayahs(ayahs)}'
       : '$meaning · আয়াত ${_common.ofTotal(ayah, ayahs)}';
+  @override
+  String surahRowShort(String meaning, int ayahs) => '$meaning · ${_common.number(ayahs)}';
 
   @override
   String get rootMeaning => 'এই মূল আপনার কাছে কী বোঝায়';

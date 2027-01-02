@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
+import '../word/know_rows.dart' show textWidth;
 import 'surah_search.dart';
 
 /// The list of surahs with its search (design spec 9.2, "Surahs").
@@ -199,12 +200,19 @@ class _SurahRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final surah = hit.surah;
-    Widget details(int? ayah) => Text(
-      l10n.reader.surahRow(surah.meaning, surah.ayahCount, ayah: ayah),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
-      style: AppType.meta.on(c.t3),
+    Widget details(int? ayah) => LayoutBuilder(
+      builder: (context, box) {
+        final facts = l10n.reader.surahRow(surah.meaning, surah.ayahCount, ayah: ayah);
+        return Text(
+          ayah != null || textWidth(context, facts, AppType.meta) <= box.maxWidth
+              ? facts
+              : l10n.reader.surahRowShort(surah.meaning, surah.ayahCount),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.meta.on(c.t3),
+        );
+      },
     );
     return Tappable(
       onTap: onTap,
