@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'app_language.dart';
 import 'quran_script.dart';
 import 'storage.dart';
 import 'user_store.dart' show Settings;
@@ -161,6 +162,13 @@ class SavedData {
     final saved = (settings ?? words)?['settings'];
     return ArabicFont.values.asNameMap()[saved is Map ? saved['arabicFont'] : null] ??
         const Settings().arabicFont;
+  }
+
+  /// The language the app will start in, as [UserStore.open] reads it.
+  AppLanguage get language {
+    final saved = (settings ?? words)?['settings'];
+    return AppLanguage.values.asNameMap()[saved is Map ? saved['language'] : null] ??
+        const Settings().language;
   }
 
   /// The longest that the start waits for the shared folder, once for reading

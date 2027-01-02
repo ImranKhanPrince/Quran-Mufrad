@@ -2442,7 +2442,12 @@ void main() {
           for (final key in ['words', 'rootNotes', 'familyNotes', 'lastSession']) {
             expect(now[key], had[key], reason: key);
           }
-          expect(now['settings'], {'arabicFont': 'madinah', ...had['settings'] as Map});
+          expect(now['settings'], {
+            'arabicFont': 'madinah',
+            'language': 'en', // the default of the tests
+            'pieceMeanings': false,
+            ...had['settings'] as Map,
+          });
           expect(store.notice.value, isNull);
         }
 

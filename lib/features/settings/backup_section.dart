@@ -144,7 +144,6 @@ class _BackupSectionState extends State<BackupSection> {
     final store = AppScope.of(context).store;
     return SettingsSection(
       label: 'Backup',
-      first: true,
       children: [
         ValueListenableBuilder(
           valueListenable: store.notice,

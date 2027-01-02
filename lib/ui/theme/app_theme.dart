@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart' show AppLanguage, appLanguage;
 import 'app_colors.dart';
 import 'app_type.dart';
 
 /// The two [ThemeData]s. Material supplies only plumbing (routes, text
 /// selection, scrolling); nothing in the app uses its look.
 abstract final class AppThemes {
-  static final ThemeData light = _build(AppColors.light);
-  static final ThemeData dark = _build(AppColors.dark);
+  static final Map<(AppLanguage, Brightness), ThemeData> _made = {};
 
-  static ThemeData of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+  // One for each language, because the text styles differ.
+  static ThemeData get light => of(Brightness.light);
+  static ThemeData get dark => of(Brightness.dark);
+
+  static ThemeData of(Brightness brightness) => _made[(appLanguage.value, brightness)] ??= _build(
+    brightness == Brightness.dark ? AppColors.dark : AppColors.light,
+  );
 
   /// Transparent system bars with icons that contrast with the theme.
   static SystemUiOverlayStyle systemBars(Brightness brightness) {
@@ -47,6 +53,7 @@ abstract final class AppThemes {
       ),
       extensions: [c],
       fontFamily: AppType.sans,
+      fontFamilyFallback: const [AppType.banglaSans],
       textTheme: TextTheme(
         titleLarge: AppType.title.on(c.t1),
         titleMedium: AppType.rowTitle.on(c.t1),

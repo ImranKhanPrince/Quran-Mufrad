@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'app_language.dart';
 import 'models.dart';
 import 'quran_repo.dart';
 import 'quran_script.dart';
@@ -331,6 +332,7 @@ enum AppTheme { system, light, dark }
 @immutable
 class Settings {
   const Settings({
+    AppLanguage? language,
     this.theme = AppTheme.system,
     this.arabicScale = 1.0,
     this.arabicFont = ArabicFont.madinah,
@@ -338,10 +340,17 @@ class Settings {
     this.showGloss = false,
     this.selfTest = true,
     this.collectOnTap = true,
+    this.pieceMeanings = false,
     this.sessionLength = 5,
     this.lastSurah = 1,
     this.lastAyah = 1,
-  });
+  }) : _language = language;
+
+  /// Null where nothing says: a `const` cannot have a variable as its default.
+  final AppLanguage? _language;
+
+  /// The language of the app's text and of the meanings.
+  AppLanguage get language => _language ?? defaultAppLanguage;
 
   final AppTheme theme;
 
@@ -364,6 +373,9 @@ class Settings {
   /// Tapping an uncollected word in the reader also collects it.
   final bool collectOnTap;
 
+  /// Show what each harf and pronoun means in the breakdown of a word.
+  final bool pieceMeanings;
+
   /// The session length last chosen on the Revise start screen.
   final int sessionLength;
 
@@ -372,6 +384,7 @@ class Settings {
   final int lastAyah;
 
   Settings copyWith({
+    AppLanguage? language,
     AppTheme? theme,
     double? arabicScale,
     ArabicFont? arabicFont,
@@ -379,11 +392,13 @@ class Settings {
     bool? showGloss,
     bool? selfTest,
     bool? collectOnTap,
+    bool? pieceMeanings,
     int? sessionLength,
     int? lastSurah,
     int? lastAyah,
   }) =>
       Settings(
+        language: language ?? _language,
         theme: theme ?? this.theme,
         arabicScale: (arabicScale ?? this.arabicScale).clamp(0.8, 1.6),
         arabicFont: arabicFont ?? this.arabicFont,
@@ -391,12 +406,14 @@ class Settings {
         showGloss: showGloss ?? this.showGloss,
         selfTest: selfTest ?? this.selfTest,
         collectOnTap: collectOnTap ?? this.collectOnTap,
+        pieceMeanings: pieceMeanings ?? this.pieceMeanings,
         sessionLength: sessionLength ?? this.sessionLength,
         lastSurah: lastSurah ?? this.lastSurah,
         lastAyah: lastAyah ?? this.lastAyah,
       );
 
   Map<String, Object?> _toJson() => {
+        'language': language.name,
         'theme': theme.name,
         'arabicScale': arabicScale,
         'arabicFont': arabicFont.name,
@@ -404,16 +421,20 @@ class Settings {
         'showGloss': showGloss,
         'selfTest': selfTest,
         'collectOnTap': collectOnTap,
+        'pieceMeanings': pieceMeanings,
         'sessionLength': sessionLength,
         'lastSurah': lastSurah,
         'lastAyah': lastAyah,
       };
 
-  /// Reads what it can: a value that is missing or of the wrong type keeps
-  /// its default.
-  static Settings _fromJson(Object? j) {
-    if (j is! Map<String, dynamic>) return const Settings();
-    return const Settings().copyWith(
+  /// Reads what it can: a value that is missing or of the wrong type stays as
+  /// it is [here]. That is the default at a start. With settings from another
+  /// window or from a file it is what the app has now: one of an older version
+  /// does not know every setting, and must not reset those.
+  static Settings _fromJson(Object? j, {Settings here = const Settings()}) {
+    if (j is! Map<String, dynamic>) return here;
+    return here.copyWith(
+      language: AppLanguage.values.asNameMap()[j['language']],
       theme: AppTheme.values.asNameMap()[j['theme']],
       arabicScale: _as<num>(j['arabicScale'])?.toDouble(),
       arabicFont: ArabicFont.values.asNameMap()[j['arabicFont']],
@@ -421,6 +442,7 @@ class Settings {
       showGloss: _as(j['showGloss']),
       selfTest: _as(j['selfTest']),
       collectOnTap: _as(j['collectOnTap']),
+      pieceMeanings: _as(j['pieceMeanings']),
       sessionLength: _as(j['sessionLength']),
       lastSurah: _as(j['lastSurah']),
       lastAyah: _as(j['lastAyah']),
@@ -430,6 +452,7 @@ class Settings {
   @override
   bool operator ==(Object other) =>
       other is Settings &&
+      other.language == language &&
       other.theme == theme &&
       other.arabicScale == arabicScale &&
       other.arabicFont == arabicFont &&
@@ -437,13 +460,14 @@ class Settings {
       other.showGloss == showGloss &&
       other.selfTest == selfTest &&
       other.collectOnTap == collectOnTap &&
+      other.pieceMeanings == pieceMeanings &&
       other.sessionLength == sessionLength &&
       other.lastSurah == lastSurah &&
       other.lastAyah == lastAyah;
 
   @override
-  int get hashCode => Object.hash(theme, arabicScale, arabicFont, showTranslation, showGloss,
-      selfTest, collectOnTap, sessionLength, lastSurah, lastAyah);
+  int get hashCode => Object.hash(language, theme, arabicScale, arabicFont, showTranslation,
+      showGloss, selfTest, collectOnTap, pieceMeanings, sessionLength, lastSurah, lastAyah);
 }
 
 /// [value] if it is a [T], otherwise null.
@@ -1739,8 +1763,12 @@ class UserStore {
       }
       if (_settingsDirty) return;
       final here = _settings.value;
-      _settings.value = Settings._fromJson(document['settings'])
+      final theirs = document['settings'];
+      _settings.value = Settings._fromJson(theirs, here: here)
           .copyWith(lastSurah: here.lastSurah, lastAyah: here.lastAyah);
+      // A window of an older version has dropped what it does not know. The
+      // next start must find it again.
+      if (theirs is Map && !here._toJson().keys.every(theirs.containsKey)) _scheduleSettings();
     } catch (e) {
       debugPrint('Mufradat: the settings of another window are unreadable: $e');
     }
@@ -1789,7 +1817,7 @@ class UserStore {
       _merge(content, base: _Content());
     } else {
       _replaceWords(content);
-      _settings.value = _sane(content.settings);
+      _settings.value = _sane(Settings._fromJson(document['settings'], here: _settings.value));
       _scheduleSettings();
       // Replacing everything by mistake should not cost the backup as well.
       _wordsAtStart = 0;

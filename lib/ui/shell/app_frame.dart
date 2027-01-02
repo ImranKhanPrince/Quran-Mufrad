@@ -4,6 +4,7 @@ import '../../core/core.dart';
 import '../theme/theme.dart';
 import 'app_nav.dart';
 import 'app_scope.dart';
+import 'language_scope.dart';
 import 'undo_bar.dart';
 
 /// One screen by itself, with everything it needs from the app: theme, text
@@ -23,6 +24,8 @@ import 'undo_bar.dart';
 ///
 /// The Arabic font is the one of the store's settings, if [repo] has it in
 /// memory, otherwise Amiri: load it first with `repo.script(font)`.
+///
+/// The language is that of the store's settings too, and follows them.
 ///
 /// There is no navigation bar or rail, so [child] gets the whole window. To
 /// see a screen with them, pump `MufradatApp`.
@@ -57,19 +60,24 @@ class _AppFrameState extends State<AppFrame> {
     store: widget.store,
     child: AppNavScope(
       nav: widget.nav ?? _ownNav,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppThemes.of(widget.brightness),
-        themeAnimationDuration: Duration.zero,
-        // The undo bar is above the navigator here, so that pages the screen
-        // opens inside the content area find it, as they do in the shell.
-        builder: (context, child) => clampTextScale(
-          Material(
-            color: AppColors.of(context).bg,
-            child: UndoBarHost(child: child!),
+      child: LanguageScope(
+        builder: (context) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: MaterialLanguage.locale,
+          supportedLocales: MaterialLanguage.supported,
+          localizationsDelegates: MaterialLanguage.delegates,
+          theme: AppThemes.of(widget.brightness),
+          themeAnimationDuration: Duration.zero,
+          // The undo bar is above the navigator here, so that pages the screen
+          // opens inside the content area find it, as they do in the shell.
+          builder: (context, child) => clampTextScale(
+            Material(
+              color: AppColors.of(context).bg,
+              child: UndoBarHost(child: child!),
+            ),
           ),
+          home: Material(type: MaterialType.transparency, child: widget.child),
         ),
-        home: Material(type: MaterialType.transparency, child: widget.child),
       ),
     ),
   );

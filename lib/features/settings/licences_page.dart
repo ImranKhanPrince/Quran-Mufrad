@@ -2,43 +2,41 @@ import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'settings_parts.dart';
 
-const _sources = [
-  ('Quran text and grammar', 'Quranic Arabic Corpus morphology, via the quran-morphology project'),
-  ('Dictionary forms of verbs', 'Wiktionary via kaikki.org, CC BY-SA 4.0, and Qutrub, GPL'),
-  ('Word text, glosses and transliteration', 'Quran.com'),
-  ('Word text for the Madinah font', 'Quran.com, its QPC Hafs text'),
-  ('Translation', 'Saheeh International'),
+/// Each text and where it is from.
+List<(String, String)> get _sources => [
+  (l10n.settings.quranAndGrammar, l10n.settings.quranAndGrammarFrom),
+  (l10n.settings.verbForms, l10n.settings.verbFormsFrom),
+  (l10n.settings.wordText, 'Quran.com'),
+  (l10n.settings.wordTextMadinah, l10n.settings.wordTextMadinahFrom),
+  (l10n.common.translation, 'Saheeh International'),
 ];
 
 const _kfgqpcLicence = 'assets/licenses/KFGQPC-Hafs.txt';
 
-const _fonts = [
-  (
-    'KFGQPC Uthmanic Script HAFS',
-    '“Madinah” in Settings: the words of the Quran and of the dictionary, in the text that '
-        'Quran.com calls QPC Hafs. By the King Fahd Glorious Quran Printing Complex.',
-    _kfgqpcLicence,
-  ),
-  (
-    'Amiri Quran',
-    '“Amiri” in Settings. Roots, single letters and surah names are always in this font.',
-    'assets/licenses/OFL-AmiriQuran.txt',
-  ),
-  (
-    'Mufradat Sans',
-    'Source Sans 3, cut to the characters the app needs',
-    'assets/licenses/OFL-SourceSans3.txt',
-  ),
-  (
-    'Mufradat Serif',
-    'Source Serif 4, cut to the characters the app needs',
-    'assets/licenses/OFL-SourceSerif4.txt',
-  ),
+/// The fonts with their licence files.
+const _fonts = {
+  'KFGQPC Uthmanic Script HAFS': _kfgqpcLicence,
+  'Amiri Quran': 'assets/licenses/OFL-AmiriQuran.txt',
+  'Mufradat Sans': 'assets/licenses/OFL-SourceSans3.txt',
+  'Mufradat Serif': 'assets/licenses/OFL-SourceSerif4.txt',
+  'Mufradat Bangla Sans': 'assets/licenses/OFL-NotoSansBengali.txt',
+  'Mufradat Bangla Serif': 'assets/licenses/OFL-NotoSerifBengali.txt',
+};
+
+/// What each of [_fonts] is for, or is made from, in the same order.
+List<String> get _fontUses => [
+  l10n.settings.madinahUse,
+  l10n.settings.amiriUse,
+  l10n.settings.cutFrom('Source Sans 3'),
+  l10n.settings.cutFrom('Source Serif 4'),
+  l10n.settings.cutFrom('Noto Sans Bengali'),
+  l10n.settings.cutFrom('Noto Serif Bengali'),
 ];
 
 /// The paragraphs of a licence file. Lines broken by hand for a wide terminal
@@ -82,7 +80,7 @@ class LicencesPage extends StatefulWidget {
 
 class _LicencesPageState extends State<LicencesPage> {
   late final Future<List<List<String>>> _licences = Future.wait([
-    for (final (_, _, asset) in _fonts)
+    for (final asset in _fonts.values)
       rootBundle
           .loadString(asset)
           .then((text) => licenceParagraphs(text, isWrapped: asset != _kfgqpcLicence)),
@@ -115,7 +113,10 @@ class _LicencesPageState extends State<LicencesPage> {
             column(
               SizedBox(
                 height: scaled(context, 48),
-                child: const Align(alignment: Alignment.centerLeft, child: BackLink('Settings')),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: BackLink(l10n.common.settings),
+                ),
               ),
               outset: 6, // the chevron has 6 of air inside its box
             ),
@@ -127,11 +128,11 @@ class _LicencesPageState extends State<LicencesPage> {
                   final blocks = <Widget>[
                     Semantics(
                       header: true,
-                      child: Text('Text, fonts and licences', style: AppType.title.on(c.t1)),
+                      child: Text(l10n.settings.licences, style: AppType.title.on(c.t1)),
                     ),
                     const SizedBox(height: AppSpace.s12),
                     SettingsSection(
-                      label: 'Text',
+                      label: l10n.settings.licencesOfText,
                       first: true,
                       children: [
                         for (final (what, from) in _sources)
@@ -141,10 +142,10 @@ class _LicencesPageState extends State<LicencesPage> {
                           ),
                       ],
                     ),
-                    for (final (i, (name, use, _)) in _fonts.indexed) ...[
+                    for (final (i, name) in _fonts.keys.indexed) ...[
                       SettingsSection(
-                        label: i == 0 ? 'Fonts' : null,
-                        children: [SettingsText(name, subtitle: use)],
+                        label: i == 0 ? l10n.settings.licencesOfFonts : null,
+                        children: [SettingsText(name, subtitle: _fontUses[i])],
                       ),
                       if (licences != null)
                         for (final paragraph in licences[i])
