@@ -355,11 +355,18 @@ class _FlashcardViewState extends State<FlashcardView>
                 children: [
                   rise,
                   if (prompt)
-                    const Positioned(top: 14, left: 0, right: 0, child: _Prompt(centred: true)),
+                    const Positioned(
+                      top: 14,
+                      left: 0,
+                      right: 0,
+                      child: _Prompt(centred: true, over: true),
+                    ),
                 ],
               )
             else ...[
-              if (prompt) const _Prompt(centred: false),
+              // Under the ayah, aligned as it is: centred from 600, also in
+              // a low window.
+              if (prompt) _Prompt(centred: !compact),
               rise,
             ],
             if (buttonsScroll && showButtons) ...[grading, actions],
@@ -458,14 +465,17 @@ class _UndoRegion extends StatelessWidget {
 
 /// "Say the answer to yourself first.", under the ayah of the first sessions.
 class _Prompt extends StatelessWidget {
-  const _Prompt({required this.centred});
+  const _Prompt({required this.centred, this.over = false});
 
   final bool centred;
+
+  /// Whether it lies over the room of the hidden answer, rather than above it.
+  final bool over;
 
   @override
   Widget build(BuildContext context) => CardColumn(
     child: Padding(
-      padding: EdgeInsets.only(top: centred ? 0 : 12),
+      padding: EdgeInsets.only(top: over ? 0 : 12),
       child: Text(
         l10n.card.prompt,
         textAlign: centred ? TextAlign.center : TextAlign.start,

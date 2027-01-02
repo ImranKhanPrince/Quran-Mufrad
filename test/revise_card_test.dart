@@ -295,6 +295,27 @@ void main() {
       expect(find.text('Say the answer to yourself first.'), findsNothing);
     });
 
+    for (final language in AppLanguage.values) {
+      shotTest('in a wide, low window the prompt is centred under the ayah (${language.name})', (
+        tester,
+      ) async {
+        final env = await _env(tester, [_verb, _noun], reviews: 9, language: language);
+        final session = await _open(tester, env, size: ShotSize.desktop);
+        tester.view.physicalSize = const Size(900, 480) * tester.view.devicePixelRatio;
+        await settle(tester);
+        expect(session.prompts, isTrue);
+        final prompt = find.text(L10n.of(language).card.prompt);
+        expect(prompt, findsOneWidget);
+        expect(tester.widget<Text>(prompt).textAlign, TextAlign.center);
+        final ayah = tester.getRect(find.byType(AyahBlock));
+        final text = tester.getRect(prompt);
+        expect(text.center.dx, moreOrLessEquals(ayah.center.dx, epsilon: 1));
+        expect(text.top, greaterThan(ayah.bottom));
+        expect(tester.takeException(), isNull);
+        await snap(tester, 'rev-card-prompt-900x480-${language.name}');
+      });
+    }
+
     testWidgets('a word asked for the first time has no last time', (tester) async {
       final env = await _env(tester, [_verb], reviews: 0);
       await _open(tester, env);
@@ -583,8 +604,9 @@ Future<ShotEnv> _env(
   List<WordLoc> locs, {
   int box = 0,
   int reviews = 20,
+  AppLanguage language = AppLanguage.en,
 }) async {
-  final env = await ShotEnv.load(tester, empty: true);
+  final env = await ShotEnv.load(tester, empty: true, language: language);
   final now = shotNow.millisecondsSinceEpoch;
   for (final (i, loc) in locs.indexed) {
     final lemma = _lemma(env, loc);
