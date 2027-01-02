@@ -157,18 +157,24 @@ class SavedData {
     return 1;
   }
 
-  /// The font the app will start in, as [UserStore.open] reads it.
-  ArabicFont get arabicFont {
-    final saved = (settings ?? words)?['settings'];
-    return ArabicFont.values.asNameMap()[saved is Map ? saved['arabicFont'] : null] ??
-        const Settings().arabicFont;
-  }
-
   /// The language the app will start in, as [UserStore.open] reads it.
   AppLanguage get language {
-    final saved = (settings ?? words)?['settings'];
-    return AppLanguage.values.asNameMap()[saved is Map ? saved['language'] : null] ??
-        const Settings().language;
+    for (final document in [settings, words]) {
+      if (document?['settings'] case {'language': final String name}) {
+        if (AppLanguage.values.asNameMap()[name] case final language?) return language;
+      }
+    }
+    return const Settings().language;
+  }
+
+  /// The font the app will start in, as [UserStore.open] reads it.
+  ArabicFont get arabicFont {
+    for (final document in [settings, words]) {
+      if (document?['settings'] case {'arabicFont': final String name}) {
+        if (ArabicFont.values.asNameMap()[name] case final font?) return font;
+      }
+    }
+    return const Settings().arabicFont;
   }
 
   /// The longest that the start waits for the shared folder, once for reading

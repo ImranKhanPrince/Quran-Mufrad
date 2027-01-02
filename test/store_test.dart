@@ -2629,6 +2629,94 @@ void main() {
       expect(a.familyNote(4), 'to cause');
     });
 
+    test('reviews of both are counted, once each', () async {
+      final a = await open(_Tab(browser));
+      final b = await open(_Tab(browser));
+      final asleep = await open(_Tab(browser, deaf: true));
+      void grade(UserStore tab, Lemma lemma) {
+        now = now.add(const Duration(seconds: 30));
+        tab.grade(lemma, root: true, family: true, meaning: true);
+      }
+
+      int count(UserStore tab) => tab.reviewDays().fold(0, (sum, day) => sum + day.reviews);
+      for (var n = 0; n < 3; n++) {
+        grade(a, amana);
+        grade(b, kitab);
+        grade(asleep, amana);
+        await a.flush();
+        await pumpEventQueue();
+        await b.flush();
+        await asleep.flush();
+        await pumpEventQueue();
+      }
+      expect([a, b, asleep].map(count), [9, 9, 9]);
+      expect(a.lastAnswers(amana), hasLength(5));
+      expect(b.lastAnswers(amana), a.lastAnswers(amana));
+    });
+
+    test('what an older build in another tab leaves out is put back, in one write', () async {
+      final a = await open(_Tab(browser));
+      a.grade(amana, root: true, family: true, meaning: true);
+      a.updateSettings((s) => s.copyWith(language: AppLanguage.en, pieceMeanings: true));
+      await a.flush();
+      await pumpEventQueue();
+      // It saves a word, and its settings, as it knows them.
+      final document = decode(browser.words!)..remove('reviewLog');
+      document['savedAt'] += 1000;
+      (document['words'] as Map)[kitab.key] = {'s': 'l', 'src': <int>[], 'a': 1, 'u': 1};
+      browser.words = jsonEncode(document);
+      browser.settings = '{"settings":{"theme":"dark"}}';
+      final old = _Tab(browser);
+      browser.written
+        ..add((old, ChangedElsewhere.words))
+        ..add((old, ChangedElsewhere.settings));
+      var writes = 0;
+      final heard = browser.written.stream.listen((_) => writes++);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(wordsIn(browser.words), {amana.key, kitab.key});
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      expect(writes, 1);
+      expect(a.reviewDays().single.reviews, 1);
+      final now = a.settings.value;
+      expect((now.theme, now.language, now.pieceMeanings), (AppTheme.dark, AppLanguage.en, true));
+      await heard.cancel();
+    });
+
+    test('a tab with nothing of its own puts the log back with its timer, not at once', () async {
+      // Every tab hears of a save at the same moment. One that wrote at once,
+      // only to put the log back, could write over what another tab, with a
+      // change of its own, is just saving. Real time: the timer is 1.5 s.
+      final a = await open(_Tab(browser), autosave: true);
+      addTearDown(a.dispose);
+      a.grade(amana, root: true, family: true, meaning: true);
+      await a.flush();
+      await pumpEventQueue();
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      // An older build in another tab saves a word, without the log.
+      final document = decode(browser.words!)..remove('reviewLog');
+      document['savedAt'] += 1000;
+      (document['words'] as Map)[kitab.key] = {'s': 'l', 'src': <int>[], 'a': 1, 'u': 1};
+      browser.words = jsonEncode(document);
+      var writes = 0;
+      final heard = browser.written.stream.listen((event) {
+        if (event.$2 == ChangedElsewhere.words) writes++;
+      });
+      addTearDown(heard.cancel);
+      browser.written.add((_Tab(browser), ChangedElsewhere.words));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(writes, 1, reason: 'only the other tab has written so far');
+      expect(decode(browser.words!)['reviewLog'], isNull);
+      expect(a.entries.map((entry) => entry.lemma), containsAll([amana, kitab]));
+      expect(a.reviewDays().single.reviews, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 2000));
+      expect(writes, 2);
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      expect(wordsIn(browser.words), {amana.key, kitab.key});
+      await Future<void>.delayed(const Duration(milliseconds: 2000));
+      expect(writes, 2, reason: 'and then it is quiet');
+    });
+
     test('a notice dismissed in one tab stays away from the other', () async {
       final doc = decode(await documentOf(3));
       (doc['words'] as Map)[amana.key] = 'broken';
