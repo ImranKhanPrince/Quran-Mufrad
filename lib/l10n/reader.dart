@@ -11,6 +11,9 @@ abstract interface class ReaderText {
   /// The switch for the line under each word, in the bar.
   String get gloss;
 
+  /// The way back of a visit in the bar, where its whole word does not fit.
+  String get backShort;
+
   /// For screen readers: the surah in the bar, which opens the list.
   String chooseSurah(int number, String name);
 
@@ -83,6 +86,8 @@ final class ReaderEn implements ReaderText {
   @override
   String get gloss => 'Gloss';
   @override
+  String get backShort => 'Back';
+  @override
   String chooseSurah(int number, String name) =>
       'Surah ${_common.number(number)}, $name. Choose a surah';
   @override
@@ -141,6 +146,8 @@ final class ReaderBn implements ReaderText {
 
   @override
   String get gloss => 'শব্দার্থ';
+  @override
+  String get backShort => 'ফিরুন';
   @override
   String chooseSurah(int number, String name) =>
       'সূরা ${_common.number(number)}, $name। সূরা বেছে নিন';

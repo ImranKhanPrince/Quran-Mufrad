@@ -179,7 +179,12 @@ class TranslationVeil extends StatelessWidget {
                   l10n.reader.translationHidden,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppType.note.copyWith(fontStyle: FontStyle.italic).on(c.t3),
+                  // Bangla has no italic.
+                  style: AppType.note
+                      .copyWith(
+                        fontStyle: appLanguage.value == AppLanguage.bn ? null : FontStyle.italic,
+                      )
+                      .on(c.t3),
                 ),
               ),
               const SizedBox(width: 12),

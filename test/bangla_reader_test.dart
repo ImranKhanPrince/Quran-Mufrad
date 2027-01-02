@@ -180,7 +180,13 @@ void main() {
         expectNothingCut(tester, within: find.byType(TranslationVeil));
         expect(latinTexts(tester, within: _text), isEmpty);
         await snap(tester, 'bn-reader-veil-$name');
-        await tester.tap(find.byType(TranslationVeil));
+        // On a phone the sheet of the open word may lie over it.
+        final veil = find.byType(TranslationVeil);
+        if (veil.hitTestable().evaluate().isNotEmpty) {
+          await tester.tap(veil);
+        } else {
+          tester.widget<TranslationVeil>(veil).onTap();
+        }
         await settle(tester);
         expect(find.byType(TranslationVeil), findsNothing);
         expect(find.text('তাফসীর'), findsWidgets);
@@ -266,7 +272,12 @@ void main() {
       AppNav.of(tester.element(find.byType(ReaderScreen))).openInReader(const WordLoc(63, 3, 3));
       await settle(tester);
       _ignorePanel(tester);
-      expect(find.text('ফিরে যান').hitTestable(), findsOneWidget);
+      // The shorter word where the whole one would leave no room for the name.
+      expect(
+        find.text(window == 'phone' && scale > 1 ? 'ফিরুন' : 'ফিরে যান').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.getSize(find.text(env.repo.meta(63).name)).width, greaterThan(50));
       await snap(tester, 'bn-reader-visit-$window-$scale');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

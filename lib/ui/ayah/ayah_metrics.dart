@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart' show ArabicFont, Settings;
-import '../../l10n/l10n.dart' show AppLanguage, appLanguage;
+import '../../l10n/l10n.dart' show AppLanguage;
+import '../shell/app_scope.dart';
 import '../shell/breakpoints.dart';
 import '../theme/theme.dart';
 import '../widgets/mark_painter.dart';
@@ -53,7 +54,8 @@ class AyahMetrics {
       language = AppLanguage.en;
 
   /// The reader's measures for this window, the user's Arabic size and the
-  /// system text size.
+  /// system text size. The glosses are measured in the language the Quran data
+  /// is in, which follows a change of the setting a moment later.
   factory AyahMetrics.readerOf(BuildContext context, Settings settings) {
     final window = WindowClass.of(context);
     final (size, gap) = switch (window) {
@@ -66,7 +68,7 @@ class AyahMetrics {
       gap: gap,
       showGloss: settings.showGloss,
       glossScale: MediaQuery.textScalerOf(context).scale(_glossSize) / _glossSize,
-      language: appLanguage.value,
+      language: AppScope.of(context).repo.language.value,
     );
   }
 
