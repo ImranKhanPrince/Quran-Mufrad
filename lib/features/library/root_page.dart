@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -43,13 +44,7 @@ class _RootPageState extends State<RootPage> with WordHost {
   late final List<RootGroup> _groups = rootGroups(repo, widget.root);
 
   /// The page is always opened from the tab on screen.
-  late final String _tabName = switch (AppNav.of(context).tab.value) {
-    AppTab.read => 'Read',
-    AppTab.revise => 'Revise',
-    AppTab.library => 'Library',
-    AppTab.dictionary => 'Dictionary',
-    AppTab.settings => 'Settings',
-  };
+  late final AppTab _tab = AppNav.of(context).tab.value;
 
   late Lemma? _guessed = widget.from;
 
@@ -86,6 +81,9 @@ class _RootPageState extends State<RootPage> with WordHost {
       wide,
       MediaQuery.textScalerOf(context),
       AppScope.of(context).script.font,
+      // The kinds of word are in the one, the meanings in the other.
+      appLanguage.value,
+      repo.language.value,
     );
     if (key != _measuredFor) {
       _measuredFor = key;
@@ -119,7 +117,9 @@ class _RootPageState extends State<RootPage> with WordHost {
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: EdgeInsets.only(left: backLeft),
-                child: widget.overPage ? const BackLink.plain() : BackLink(widget.back ?? _tabName),
+                child: widget.overPage
+                    ? const BackLink.plain()
+                    : BackLink(widget.back ?? _tab.label),
               ),
             ),
           ),
@@ -174,10 +174,6 @@ class _Hero extends StatelessWidget {
     required this.onEdit,
   });
 
-  static const String _label = 'What this root means to you';
-
-  /// For the room beside wide roots.
-  static const String _shortLabel = 'What it means to you';
   static const double _gap = 16;
 
   final RootInfo root;
@@ -191,11 +187,13 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppScope(:repo, :store) = AppScope.of(context);
     final c = AppColors.of(context);
+    final label = l10n.reader.rootMeaning;
+    final shortLabel = l10n.reader.rootMeaningShort;
     final summary = showSummary ? RootDictionary.of(repo).summaryOf(root) : '';
     final inQuran = summary.isEmpty
         ? null
         : Text(
-            'In the Quran: $summary',
+            l10n.reader.inQuran(summary),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppType.meta.on(c.t3),
@@ -221,10 +219,10 @@ class _Hero extends StatelessWidget {
                           children: [
                             LayoutBuilder(
                               builder: (context, box) => Text(
-                                textWidth(context, _label, AppType.label) <= box.maxWidth
-                                    ? _label
-                                    : _shortLabel,
-                                semanticsLabel: _label,
+                                textWidth(context, label, AppType.label) <= box.maxWidth
+                                    ? label
+                                    : shortLabel,
+                                semanticsLabel: label,
                                 style: AppType.label.on(c.t3),
                               ),
                             ),
@@ -251,7 +249,7 @@ class _Hero extends StatelessWidget {
                           ? 360
                           : (box.maxWidth -
                                     _gap -
-                                    textWidth(context, _shortLabel, AppType.label).ceil())
+                                    textWidth(context, shortLabel, AppType.label).ceil())
                                 .clamp(150, 210),
                     ),
                     child: FittedBox(
@@ -302,19 +300,19 @@ class _FiguresLine extends StatelessWidget {
     final c = AppColors.of(context);
     final size = wide ? AppType.barAction.weight(400) : AppType.sys;
     final style = size.copyWith(height: 22 / size.fontSize!).on(c.t2);
-    Widget figure(int n, String unit) => Text.rich(
+    Widget figure(Counted figure) => Text.rich(
       TextSpan(
         style: style,
         children: [
-          TextSpan(text: grouped(n), style: style.weight(600).on(c.t1)),
-          TextSpan(text: ' $unit'),
+          TextSpan(text: figure.number, style: style.weight(600).on(c.t1)),
+          TextSpan(text: figure.rest),
         ],
       ),
     );
     final parts = [
-      (figures.uses, figures.uses == 1 ? 'use' : 'uses'),
-      (figures.words, figures.words == 1 ? 'word' : 'words'),
-      (figures.collected, 'collected'),
+      l10n.common.uses(figures.uses),
+      l10n.common.words(figures.words),
+      l10n.reader.collectedWords(figures.collected),
     ];
     const markGap = 7.0;
     return Padding(
@@ -324,9 +322,9 @@ class _FiguresLine extends StatelessWidget {
           var spacing = wide ? 32.0 : 18.0;
           var known = figures.knownLabel;
           double needed() => [
-            for (final (n, unit) in parts)
-              textWidth(context, grouped(n), style.weight(600)) +
-                  textWidth(context, ' $unit', style) +
+            for (final Counted(:number, :rest) in parts)
+              textWidth(context, number, style.weight(600)) +
+                  textWidth(context, rest, style) +
                   spacing,
             MarkSize.sm.slot + markGap + textWidth(context, known, style),
           ].fold(0, (sum, part) => sum + part);
@@ -337,7 +335,7 @@ class _FiguresLine extends StatelessWidget {
           return Wrap(
             spacing: spacing,
             children: [
-              for (final (n, unit) in parts) figure(n, unit),
+              for (final part in parts) figure(part),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

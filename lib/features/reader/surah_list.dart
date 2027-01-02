@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -37,7 +38,7 @@ class SurahList extends StatefulWidget {
   State<SurahList> createState() => _SurahListState();
 }
 
-class _SurahListState extends State<SurahList> {
+class _SurahListState extends State<SurahList> with FollowsDataLanguage {
   final TextEditingController _query = TextEditingController();
   ScrollController? _scroll;
   double _rowHeight = 0;
@@ -86,6 +87,11 @@ class _SurahListState extends State<SurahList> {
     }
   }
 
+  /// What was typed may be a name or a meaning in the language that is gone.
+  @override
+  void onDataLanguage() =>
+      setState(() => _hits = searchSurahs(AppScope.of(context).repo.surahs, _query.text));
+
   void _showCurrent() {
     if (!mounted || !_scroll!.hasClients || _query.text.isNotEmpty) return;
     final position = _scroll!.position;
@@ -109,14 +115,14 @@ class _SurahListState extends State<SurahList> {
     final c = AppColors.of(context);
     final padding = MediaQuery.paddingOf(context);
     final field = SearchField(
-      hint: 'Surah or 2:255',
+      hint: l10n.reader.surahHint,
       controller: _query,
       onSubmitted: (_) {
         if (_query.text.trim().isNotEmpty && _hits.isNotEmpty) _pick(_hits.first);
       },
     );
     final Widget list = _hits.isEmpty
-        ? const EmptyState('No surah with that name.')
+        ? EmptyState(l10n.reader.noSurah)
         : ListView.builder(
             controller: _scroll,
             padding: _isPage
@@ -147,12 +153,15 @@ class _SurahListState extends State<SurahList> {
                 child: ValueListenableBuilder(
                   valueListenable: widget.ayah,
                   builder: (context, ayah, _) =>
-                      BackLink('${widget.current}:$ayah', onTap: widget.onBack),
+                      BackLink(l10n.common.place(widget.current, ayah), onTap: widget.onBack),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Semantics(header: true, child: Text('Surahs', style: AppType.title)),
+                child: Semantics(
+                  header: true,
+                  child: Text(l10n.reader.surahs, style: AppType.title),
+                ),
               ),
               Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: field),
             ] else ...[
@@ -191,7 +200,7 @@ class _SurahRow extends StatelessWidget {
     final c = AppColors.of(context);
     final surah = hit.surah;
     Widget details(int? ayah) => Text(
-      '${surah.meaning} · ${ayah == null ? '' : 'ayah $ayah of '}${surah.ayahCount}',
+      l10n.reader.surahRow(surah.meaning, surah.ayahCount, ayah: ayah),
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
@@ -206,7 +215,7 @@ class _SurahRow extends StatelessWidget {
           SizedBox(
             width: scaled(context, 22),
             child: Text(
-              '${surah.number}',
+              l10n.common.number(surah.number),
               textAlign: TextAlign.right,
               softWrap: false,
               style: AppType.action.weight(400).on(c.t3),

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -63,8 +66,8 @@ class ReaderBar extends StatelessWidget {
                   child: _SurahName(surah: surah, onTap: onSurahs),
                 ),
               ),
-              _Toggle('Translation', on: settings.showTranslation, onTap: onTranslation),
-              _Toggle('Gloss', on: settings.showGloss, onTap: onGloss),
+              _Toggle(l10n.common.translation, on: settings.showTranslation, onTap: onTranslation),
+              _Toggle(l10n.reader.gloss, on: settings.showGloss, onTap: onGloss),
             ],
           ),
         ),
@@ -98,7 +101,7 @@ class _SurahName extends StatelessWidget {
     final name = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('${surah.number}', style: AppType.bar.weight(400).on(c.t3)),
+        Text(l10n.common.number(surah.number), style: AppType.bar.weight(400).on(c.t3)),
         const SizedBox(width: 7),
         Flexible(
           child: Text(
@@ -107,7 +110,7 @@ class _SurahName extends StatelessWidget {
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             // Room for descenders, which the line height of 1 cuts at the "…".
-            style: AppType.bar.copyWith(height: 1.3),
+            style: AppType.bar.copyWith(height: math.max(1.3, AppType.bar.height!)),
           ),
         ),
         if (button) ...[
@@ -123,7 +126,7 @@ class _SurahName extends StatelessWidget {
       return Tappable.builder(
         onTap: onTap,
         radius: AppRadius.row,
-        semanticLabel: 'Surah ${surah.number}, ${surah.name}. Choose a surah',
+        semanticLabel: l10n.reader.chooseSurah(surah.number, surah.name),
         builder: (context, _) => SizedBox(height: AppSpace.minTarget, child: name),
       );
     }
@@ -133,7 +136,7 @@ class _SurahName extends StatelessWidget {
         const SizedBox(width: 14),
         Flexible(
           child: Text(
-            '${surah.meaning} · ${surah.ayahCount} ayahs',
+            l10n.reader.surahFacts(surah.meaning, surah.ayahCount),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.meta.on(c.t3),
