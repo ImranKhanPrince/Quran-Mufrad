@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/ayah/ayah.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
@@ -43,7 +44,7 @@ class FlashcardView extends StatefulWidget {
   State<FlashcardView> createState() => _FlashcardViewState();
 }
 
-class _FlashcardViewState extends State<FlashcardView> {
+class _FlashcardViewState extends State<FlashcardView> with FollowsDataLanguage {
   /// In a window lower than this the grade buttons scroll with the rest.
   static const double _lowWindow = 560;
 
@@ -83,6 +84,20 @@ class _FlashcardViewState extends State<FlashcardView> {
     if (!mounted) return;
     setState(() => _place = place);
     if (widget.card.revealed) _showAnswers();
+  }
+
+  /// The same place with the texts of the other language. What is revealed,
+  /// opened and scrolled to stays.
+  @override
+  void onDataLanguage() {
+    final place = _place;
+    // If there is none yet, [_load] is still at it.
+    if (place != null) unawaited(_readAgain(place.word.loc));
+  }
+
+  Future<void> _readAgain(WordLoc loc) async {
+    final place = await readCardPlace(widget.words.repo, loc);
+    if (mounted) setState(() => _place = place);
   }
 
   void _onCard() {
@@ -179,7 +194,8 @@ class _FlashcardViewState extends State<FlashcardView> {
               crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
                 Text(
-                  '${widget.words.repo.meta(place.ayah.surah).name} ${place.ayah.label}',
+                  '${widget.words.repo.meta(place.ayah.surah).name} '
+                  '${l10n.common.place(place.ayah.surah, place.ayah.number)}',
                   style: AppType.gloss.weight(500).on(AppColors.of(context).t3),
                 ),
                 if (!compact) const SizedBox(height: 2),
@@ -196,7 +212,7 @@ class _FlashcardViewState extends State<FlashcardView> {
           if (windowed)
             Padding(
               padding: EdgeInsets.only(top: 4, bottom: compact ? 10 : 12),
-              child: TextLink('Show the whole ayah', onTap: () => setState(() => _whole = true)),
+              child: TextLink(l10n.card.wholeAyah, onTap: () => setState(() => _whole = true)),
             ),
         ],
       ),
@@ -222,7 +238,12 @@ class _FlashcardViewState extends State<FlashcardView> {
             const Hairline(),
           ] else
             SizedBox(height: windowed ? 14 : 26),
-          CardWord(place.word, tight: tight),
+          CardWord(
+            place.word,
+            tight: tight,
+            notes: _store.settings.value.pieceMeanings,
+            revealed: card.revealed,
+          ),
           CardAnswers(
             card: card,
             word: place.word,
@@ -235,17 +256,22 @@ class _FlashcardViewState extends State<FlashcardView> {
     );
     final grading = CardColumn(child: CardGrading(card));
     final reveal = CardActions(
-      right: AppButton.primary('Reveal', height: 48, keyCap: 'Space', onTap: widget.onReveal),
+      right: AppButton.primary(
+        l10n.card.reveal,
+        height: 48,
+        keyCap: 'Space',
+        onTap: widget.onReveal,
+      ),
     );
     final actions = CardActions(
       left: AppButton.outlined(
-        'Mark remembered',
+        l10n.common.markRemembered,
         height: 48,
         keyCap: 'R',
         onTap: widget.onRemember,
       ),
       right: AppButton.primary(
-        widget.isLast ? 'Finish' : 'Next word',
+        widget.isLast ? l10n.card.finish : l10n.card.nextWord,
         height: 48,
         keyCap: 'Enter',
         onTap: widget.onNext,

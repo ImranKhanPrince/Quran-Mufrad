@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 
 /// Widest the flashcard gets.
@@ -11,11 +12,8 @@ const double cardMaxWidth = 880;
 /// Side padding of the flashcard and the summary.
 double cardGutter(BuildContext context) => WindowClass.of(context).isCompact ? 20 : 48;
 
-String flagName(Flag flag) => switch (flag) {
-  Flag.root => 'Root',
-  Flag.family => 'Family',
-  Flag.meaning => 'Meaning',
-};
+/// The name of a mark as a label: "Root".
+String flagName(Flag flag) => l10n.common.flag(flag);
 
 /// The flashcard's column: gutters, and at most [cardMaxWidth] in the middle.
 class CardColumn extends StatelessWidget {

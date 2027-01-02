@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
 import 'buttons.dart';
 
@@ -81,7 +82,7 @@ Future<T?> showAppModal<T>(BuildContext context, {required WidgetBuilder builder
     showGeneralDialog<T>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close',
+      barrierLabel: l10n.common.close,
       barrierColor: AppColors.of(context).scrim,
       transitionDuration: AppMotion.control.of(context),
       pageBuilder: (context, _, _) => SafeArea(child: Center(child: builder(context))),

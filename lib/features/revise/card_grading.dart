@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -24,8 +25,8 @@ class CardGrading extends StatelessWidget {
       padding: EdgeInsets.only(top: compact ? 7 : 12, bottom: compact ? 7 : 10),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          const ask = 'What did you get?';
-          const how = 'Tap each one you knew';
+          final ask = l10n.card.whatDidYouGet;
+          final how = l10n.card.tapWhatYouKnew;
           final needed =
               textWidth(context, ask, AppType.label) +
               10 +
@@ -156,10 +157,10 @@ class _GradeButton extends StatelessWidget {
                       child: _Fit(
                         Text(
                           !applies
-                              ? 'Does not apply'
+                              ? l10n.card.doesNotApply
                               : on
-                              ? 'Got it'
-                              : 'Not yet',
+                              ? l10n.card.gotIt
+                              : l10n.common.notYet,
                           softWrap: false,
                           style: state.on(applies ? c.t2 : c.t3),
                         ),
@@ -186,7 +187,7 @@ class _GradeButton extends StatelessWidget {
     return Tappable.builder(
       onTap: () => card.toggle(flag),
       toggled: on,
-      semanticLabel: '${flagName(flag)}, ${on ? 'got it' : 'not yet'}',
+      semanticLabel: l10n.card.gradeButton(flag, got: on),
       builder: (context, state) => content(state.active),
     );
   }
@@ -220,11 +221,11 @@ class _Outcome extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Last time', style: style),
+            Text(l10n.card.lastTime, style: style),
             const SizedBox(width: 8),
             FlagMark(card.before),
             const SizedBox(width: 8),
-            Text('now', style: style),
+            Text(l10n.card.now, style: style),
             const SizedBox(width: 8),
             FlagMark(card.now),
           ],

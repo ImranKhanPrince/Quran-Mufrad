@@ -11,6 +11,23 @@ CardPlace? cardPlaceIfLoaded(QuranRepo repo, UserStore store, Lemma lemma) {
 
 /// The place where [lemma] was collected, or its first occurrence.
 Future<CardPlace> loadCardPlace(QuranRepo repo, UserStore store, Lemma lemma) async {
+  // A change of the language in the middle empties what is in memory: look
+  // again, so that the place does not give way to the first occurrence.
+  while (true) {
+    final language = repo.language.value;
+    final place = await _findPlace(repo, store, lemma);
+    if (language == repo.language.value) return place;
+  }
+}
+
+/// The place at [loc] in the language the Quran data is in now: an [Ayah] and a
+/// [Word] stay in the language they were read in.
+Future<CardPlace> readCardPlace(QuranRepo repo, WordLoc loc) async {
+  final ayah = await repo.ayahAt(loc);
+  return (ayah: ayah, word: ayah.words[loc.word - 1]);
+}
+
+Future<CardPlace> _findPlace(QuranRepo repo, UserStore store, Lemma lemma) async {
   final entry = store.entryOf(lemma);
   if (entry != null) {
     final loc = await store.cardLocation(entry);
