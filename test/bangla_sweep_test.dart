@@ -14,6 +14,8 @@ import 'package:mufradat/features/revise/start_view.dart';
 import 'package:mufradat/features/revise/summary_view.dart';
 import 'package:mufradat/features/settings/backup_section.dart';
 import 'package:mufradat/features/settings/settings_screen.dart';
+import 'package:mufradat/features/statistics/statistics_charts.dart';
+import 'package:mufradat/features/statistics/statistics_page.dart';
 import 'package:mufradat/features/word/word_panel.dart';
 import 'package:mufradat/features/word/word_sections.dart';
 import 'package:mufradat/l10n/l10n.dart';
@@ -137,6 +139,7 @@ Future<void> _banglaNotes(ShotEnv env) async {
 
 void main() {
   group('on a phone', _phone);
+  group('statistics', _statistics);
   group('on the desktop', _desktop);
   group('backup and import', _backup);
 }
@@ -227,12 +230,32 @@ void _phone() {
     for (var card = 0; find.byType(SummaryView).evaluate().isEmpty; card++) {
       expect(card, lessThan(40), reason: 'the summary comes');
       await sweep.tap(find.text(bn.card.reveal).hitTestable().last);
-      if (card == 0) await sweep.look('card-revealed');
+      if (card == 0) {
+        // Nothing known yet: the step line of a miss. Then all of it known:
+        // the step line of a word that moves up.
+        await sweep.look('card-revealed');
+        expect(find.byType(StepLine), findsOneWidget);
+        await sweep.tap(find.text(bn.revise.allThree).hitTestable().last);
+        expect(find.byType(StepLine), findsOneWidget);
+        await sweep.look('card-got-it');
+      }
       final next = find.text(bn.card.nextWord).hitTestable();
       await sweep.tap(next.evaluate().isNotEmpty ? next.last : find.text(bn.card.finish).last);
     }
+    expect(find.text(bn.revise.movedUp(1)), findsOneWidget);
     await sweep.look('summary');
     await sweep.tap(find.text(bn.revise.done).last);
+
+    // Statistics, with weeks of answers now; a day chosen on the chart.
+    await sweep.tap(find.text(bn.statistics.title).last);
+    expect(find.byType(StatisticsPage), findsOneWidget);
+    expect(find.byType(DayBars), findsOneWidget);
+    await sweep.look('statistics');
+    await sweep.tap(find.byType(DayBars));
+    await sweep.look('statistics-day');
+    await tester.drag(find.byType(StatisticsPage), const Offset(0, -2000));
+    await sweep.look('statistics-end');
+    await sweep.back();
 
     // Settings, down to the backup.
     await sweep.tap(find.text(bn.common.settings).last);
@@ -241,6 +264,41 @@ void _phone() {
     await tester.drag(find.byType(SettingsScreen), const Offset(0, -2000));
     await sweep.look('settings-backup');
 
+    expect(sweep.found, isEmpty);
+    semantics.dispose();
+  });
+}
+
+void _statistics() {
+  shotTest('the Statistics page with no word, and in its first days', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final env = await ShotEnv.load(tester, language: AppLanguage.bn, empty: true);
+    final repo = env.repo;
+    final common = [...repo.lemmas]..sort((a, b) => b.count.compareTo(a.count));
+    for (final lemma in common.take(5)) {
+      env.store.collect(lemma);
+    }
+    await pumpShot(tester, MufradatApp(repo: repo, store: env.store), ShotSize.phone);
+    final sweep = _Sweep(tester, repo);
+    final bn = L10n.bn;
+    await sweep.tap(find.text(bn.common.revise).last);
+    await sweep.tap(find.text(bn.statistics.title).last);
+    expect(find.byType(StatisticsPage), findsOneWidget);
+    expect(find.text(bn.statistics.statsFirst), findsOneWidget);
+    await sweep.look('statistics-first');
+
+    // The first answer: one day counted, and since when.
+    env.store.grade(common.first, root: true, family: true, meaning: true);
+    await settle(tester);
+    expect(find.byType(DayBars), findsOneWidget);
+    await sweep.look('statistics-one');
+
+    for (final lemma in common.take(5)) {
+      env.store.remove(lemma);
+    }
+    await settle(tester);
+    expect(find.text(bn.statistics.statsEmpty), findsOneWidget);
+    await sweep.look('statistics-empty');
     expect(sweep.found, isEmpty);
     semantics.dispose();
   });
