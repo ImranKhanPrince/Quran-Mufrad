@@ -8,9 +8,8 @@ class ReviseHeadline extends StatelessWidget {
   const ReviseHeadline(this.headline, {super.key, this.explanation});
 
   /// 15.5 / 23, between `body` and `translation`.
-  static final TextStyle _explanation = AppType.body
-      .weight(400)
-      .copyWith(fontSize: 15.5, height: 23 / 15.5);
+  static TextStyle get _explanation =>
+      AppType.body.weight(400).copyWith(fontSize: 15.5, height: 23 / 15.5);
 
   final String headline;
   final String? explanation;

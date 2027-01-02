@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -59,8 +60,8 @@ class SummaryView extends StatelessWidget {
           CardActions(
             left: another == null
                 ? null
-                : AppButton.outlined('Another round', height: 48, onTap: another),
-            right: AppButton.primary('Done', height: 48, onTap: onDone),
+                : AppButton.outlined(l10n.revise.anotherRound, height: 48, onTap: another),
+            right: AppButton.primary(l10n.revise.done, height: 48, onTap: onDone),
           ),
         ],
       ),
@@ -84,8 +85,12 @@ class _FlagRow extends StatelessWidget {
         children: [
           SingleFlagMark(FlagMark.allKnown, flag),
           const SizedBox(width: 10),
-          Expanded(child: Text(flagName(flag), style: AppType.body)),
-          Text('$known of $of', style: AppType.sys.on(AppColors.of(context).t3)),
+          Expanded(child: Text(l10n.common.flag(flag), style: AppType.body)),
+          Text(
+            l10n.common.ofTotal(known, of).text,
+            semanticsLabel: l10n.revise.knownOfSpoken(known, of),
+            style: AppType.sys.on(AppColors.of(context).t3),
+          ),
         ],
       ),
     ),

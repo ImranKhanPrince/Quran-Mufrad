@@ -1,4 +1,5 @@
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 
 /// What the Revise start screen offers: which words wait, how long a session
 /// may be, and how it is put into words (design spec 9.2).
@@ -8,7 +9,7 @@ class SessionPlan {
     required this.canPractise,
     required this.preview,
     required this.next,
-  }) : lengths = lengthsFor(due);
+  });
 
   factory SessionPlan.of(UserStore store) {
     final waiting = store.dueNow();
@@ -20,7 +21,7 @@ class SessionPlan {
     );
   }
 
-  static String? _nextOf(UserStore store) {
+  static Wait? _nextOf(UserStore store) {
     final due = store.nextDue?.millisecondsSinceEpoch;
     return due == null ? null : Sched(due: due).waitLabel(store.now.millisecondsSinceEpoch);
   }
@@ -61,20 +62,20 @@ class SessionPlan {
   /// The first words that wait, at most nine.
   final List<Lemma> preview;
 
-  /// When nothing is due, how long until the next word is: "in 1 day".
-  final String? next;
+  /// When nothing is due, how long until the next word is.
+  final Wait? next;
 
   /// The choices of the length control, shortest first, with their labels.
   /// Empty when there is nothing to choose.
-  final Map<int, String> lengths;
+  Map<int, String> get lengths => lengthsFor(due);
 
   /// The lengths on offer for [due] waiting words: those below the total, and
   /// all of them. Above [maxLength] the total is not mentioned.
   static Map<int, String> lengthsFor(int due) => {
     if (due > _steps.first)
       for (final step in _steps)
-        if (step < due) step: '$step words',
-    if (due > _steps.first && due <= maxLength) due: 'All $due',
+        if (step < due) step: l10n.common.words(step).text,
+    if (due > _steps.first && due <= maxLength) due: l10n.revise.allWords(due),
   };
 
   /// The length to begin with: the [last] choice, or the nearest shorter one
@@ -90,20 +91,17 @@ class SessionPlan {
 
   /// "9 words are ready"
   String get headline => switch (due) {
-    0 => 'Nothing is waiting',
-    1 => '1 word is ready',
-    > maxLength => 'Some words are ready',
-    _ => '$due words are ready',
+    0 => l10n.revise.nothingWaiting,
+    > maxLength => l10n.revise.someReady,
+    _ => l10n.revise.wordsReady(due),
   };
 
   /// "About 3 minutes. Stop whenever you like, the rest will wait."
   String explanationFor(int length) {
     if (due == 0) {
-      const practise = 'You can still practise a few words.';
-      return next == null ? practise : 'The next word comes back $next. $practise';
+      final next = this.next;
+      return next == null ? l10n.revise.canPractise : l10n.revise.nextComesBack(next);
     }
-    final minutes = (length * _secondsPerWord / 60).ceil();
-    return 'About $minutes ${minutes == 1 ? 'minute' : 'minutes'}. '
-        'Stop whenever you like, the rest will wait.';
+    return l10n.revise.aboutMinutes((length * _secondsPerWord / 60).ceil());
   }
 }
