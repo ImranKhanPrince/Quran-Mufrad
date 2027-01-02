@@ -61,6 +61,7 @@ class _AppFrameState extends State<AppFrame> {
     child: AppNavScope(
       nav: widget.nav ?? _ownNav,
       child: LanguageScope(
+        data: widget.repo.language,
         builder: (context) => MaterialApp(
           debugShowCheckedModeBanner: false,
           locale: MaterialLanguage.locale,

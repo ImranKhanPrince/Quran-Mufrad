@@ -25,11 +25,11 @@ class MufradatApp extends StatefulWidget {
 
 class _MufradatAppState extends State<MufradatApp> {
   late final ShellController _shell = ShellController(
-    rootPage: (root, from, back) => RootPage(root: root, from: from, back: back),
+    rootPage: (root, from, back, {required overPage}) =>
+        RootPage(root: root, from: from, back: back, overPage: overPage),
     occurrencesPage: (lemma) => OccurrencesPage(lemma: lemma),
   );
   late AppTheme _theme = widget.store.settings.value.theme;
-  late AppLanguage _language = widget.store.settings.value.language;
 
   @override
   void initState() {
@@ -44,7 +44,6 @@ class _MufradatAppState extends State<MufradatApp> {
     old.store.settings.removeListener(_onSettings);
     widget.store.settings.addListener(_onSettings);
     _theme = widget.store.settings.value.theme;
-    _language = widget.store.settings.value.language;
   }
 
   @override
@@ -56,24 +55,10 @@ class _MufradatAppState extends State<MufradatApp> {
 
   /// Settings change often (the reading place is one); only the theme, the
   /// Arabic font and the language concern the whole app, and [AppData] sees to
-  /// the font and to the language of the app's own text.
+  /// the font and to the language.
   void _onSettings() {
-    final Settings(:theme, :language) = widget.store.settings.value;
+    final theme = widget.store.settings.value.theme;
     if (theme != _theme) setState(() => _theme = theme);
-    if (language != _language) {
-      _language = language;
-      _onLanguage(language);
-    }
-  }
-
-  /// The user has chosen another language. The app's own text needs nothing
-  /// from here: [AppData] changes `l10n`, and [LanguageScope] builds all again.
-  void _onLanguage(AppLanguage language) {
-    // TODO(lead): CONNECT THE QURAN DATA HERE. Tell widget.repo that the
-    // meanings, the translation and the names of the surahs are wanted in
-    // [language]; once they are loaded, the screens have to build again. At the
-    // start the language is given to QuranRepo.load in main.dart (loadApp),
-    // with `saved.then((data) => data.language)`.
   }
 
   static Widget _screenOf(AppTab tab) => switch (tab) {
@@ -91,6 +76,7 @@ class _MufradatAppState extends State<MufradatApp> {
     child: AppNavScope(
       nav: _shell,
       child: LanguageScope(
+        data: widget.repo.language,
         builder: (context) => MaterialApp(
           title: l10n.settings.appName,
           debugShowCheckedModeBanner: false,

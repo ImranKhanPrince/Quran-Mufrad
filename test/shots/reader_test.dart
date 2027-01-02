@@ -488,7 +488,7 @@ class _App extends StatefulWidget {
 
 class _AppState extends State<_App> {
   final ShellController _shell = ShellController(
-    rootPage: (_, _, _) => const SizedBox(),
+    rootPage: (_, _, _, {required overPage}) => const SizedBox(),
     occurrencesPage: (_) => const SizedBox(),
   );
 

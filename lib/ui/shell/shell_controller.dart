@@ -10,7 +10,10 @@ import 'app_nav.dart';
 
 /// Builds the page of a root. A parameter so that the shell can be tested
 /// without the real screens.
-typedef RootPageBuilder = Widget Function(RootInfo root, Lemma? from, String? back);
+/// [overPage]: the page stands above another page of its tab, so its way back
+/// is the plain one, whatever [back] names.
+typedef RootPageBuilder =
+    Widget Function(RootInfo root, Lemma? from, String? back, {required bool overPage});
 
 /// Builds the page of all places a word occurs.
 typedef OccurrencesPageBuilder = Widget Function(Lemma lemma);
@@ -136,7 +139,7 @@ class ShellController extends ChangeNotifier implements AppNav {
     if (_top.root?.id == root.id) return; // already on this page
     // Above another page it is the plain way back.
     final overPage = isPageOpen;
-    _open(_ShellPage(root: root), (_) => rootPage(root, from, overPage ? l10n.common.back : back));
+    _open(_ShellPage(root: root), (_) => rootPage(root, from, back, overPage: overPage));
   }
 
   @override

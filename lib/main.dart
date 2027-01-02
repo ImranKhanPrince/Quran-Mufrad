@@ -16,7 +16,7 @@ void main() {
 /// user's words, the surah he left off in, so that the reader opens with its
 /// text, and the Arabic font he chose, so that no other shows first. The
 /// language is known before all that, also to the page that says that the data
-/// could not be read.
+/// could not be read, and the Quran data is read in it.
 @visibleForTesting
 Future<(QuranRepo, UserStore)> loadApp({Storage? storage}) async {
   final place = storage ?? Storage.platform();
@@ -25,6 +25,7 @@ Future<(QuranRepo, UserStore)> loadApp({Storage? storage}) async {
     return data;
   });
   final repo = await QuranRepo.load(
+    language: saved.then((data) => data.language),
     firstSurah: saved.then((data) => data.lastSurah),
     arabicFont: saved.then((data) => data.arabicFont),
   );
