@@ -120,6 +120,10 @@ abstract interface class CommonText {
   /// The plain way back, as label and for screen readers.
   String get back;
 
+  /// [back] where its whole word does not fit, such as the way back of a visit
+  /// in the reader's bar.
+  String get backShort;
+
   /// For screen readers: the way back to [label], which is what is seen.
   String backTo(String label);
 
@@ -270,6 +274,8 @@ final class CommonEn implements CommonText {
   String get openReader => 'Open the reader';
   @override
   String get back => 'Back';
+  @override
+  String get backShort => 'Back';
   @override
   String backTo(String label) => 'Back to $label';
 
@@ -438,6 +444,8 @@ final class CommonBn implements CommonText {
   String get openReader => 'কুরআন খুলুন';
   @override
   String get back => 'ফিরে যান';
+  @override
+  String get backShort => 'ফিরুন';
   @override
   String backTo(String label) => 'ফিরে যান: $label';
 
