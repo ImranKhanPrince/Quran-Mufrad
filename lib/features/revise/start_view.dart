@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
@@ -5,11 +7,12 @@ import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
+import '../statistics/statistics_page.dart';
 import 'revise_text.dart';
 import 'session_plan.dart';
 
 /// Revise before a session: what is waiting, how much of it to take, and
-/// "Start" (design spec 9.2).
+/// "Start", with the way to the statistics beside the title (design spec 9.2).
 class StartView extends StatefulWidget {
   const StartView({super.key, required this.onStart});
 
@@ -57,9 +60,30 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
       padding: compact
           ? const EdgeInsets.fromLTRB(20, 12, 20, 0)
           : const EdgeInsets.fromLTRB(48, 20, 48, 0),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Semantics(header: true, child: Text(l10n.common.revise, style: AppType.title)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: 16,
+        children: [
+          Flexible(
+            child: Semantics(header: true, child: Text(l10n.common.revise, style: AppType.title)),
+          ),
+          // With no word collected there is nothing to count.
+          if (store.collectedCount > 0)
+            // Room in the row for the 44 a finger needs: a touch outside it
+            // would be lost. The link is a line of 20 at the usual text size.
+            Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: math.max(0, (AppSpace.minTarget - scaled(context, 20)) / 2),
+              ),
+              child: TextLink(
+                l10n.statistics.title,
+                onTap: () =>
+                    Navigator.of(context).push(instantRoute<void>((_) => const StatisticsPage())),
+              ),
+            ),
+        ],
       ),
     );
 
@@ -97,12 +121,17 @@ class _StartViewState extends State<StartView> with WidgetsBindingObserver {
         ReviseHeadline(plan.headline, explanation: plan.explanationFor(length)),
         if (plan.lengths.isNotEmpty) ...[
           const SizedBox(height: 24),
-          SegmentedControl<int>(
-            segments: plan.lengths,
-            value: length,
-            minWidth: 220,
-            onChanged: (n) =>
-                store.updateSettings((s) => s.copyWith(sessionLength: plan.remembered(n))),
+          // Three choices in large text can be wider than the narrowest phone;
+          // then they are drawn smaller.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SegmentedControl<int>(
+              segments: plan.lengths,
+              value: length,
+              minWidth: 220,
+              onChanged: (n) =>
+                  store.updateSettings((s) => s.copyWith(sessionLength: plan.remembered(n))),
+            ),
           ),
         ],
       ],

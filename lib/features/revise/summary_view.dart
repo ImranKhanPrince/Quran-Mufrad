@@ -9,13 +9,15 @@ import 'card_actions.dart';
 import 'revise_text.dart';
 import 'revise_session.dart';
 
-/// After a session: what was known, and what is new (design spec 9.2).
-class SummaryView extends StatelessWidget {
+/// After a session: what was known, what is new, and what moved on (design
+/// spec 9.2).
+class SummaryView extends StatefulWidget {
   const SummaryView({
     super.key,
     required this.summary,
     required this.onAnotherRound,
     required this.onDone,
+    this.next,
   });
 
   static const double _columnWidth = 350;
@@ -26,10 +28,36 @@ class SummaryView extends StatelessWidget {
   final VoidCallback? onAnotherRound;
   final VoidCallback onDone;
 
+  /// How long until the next word is due, or null when no word waits for
+  /// that. Said only while no other round is on offer.
+  final Wait? next;
+
+  @override
+  State<SummaryView> createState() => _SummaryViewState();
+}
+
+class _SummaryViewState extends State<SummaryView> {
+  @override
+  void initState() {
+    super.initState();
+    // One touch as the summary opens, the same whatever the result: it is for
+    // the sitting.
+    Haptics.touch();
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = WindowClass.of(context).isCompact;
-    final another = onAnotherRound;
+    final c = AppColors.of(context);
+    final summary = widget.summary;
+    final another = widget.onAnotherRound;
+    final next = widget.next;
+    final flags = Flag.values.where((flag) => summary.outOf(flag) > 0);
+    // What moved, each line only if it is true.
+    final moved = [
+      if (summary.movedUp > 0) l10n.revise.movedUp(summary.movedUp),
+      if (another == null && next != null) l10n.revise.nextWordComesBack(next),
+    ];
     return SafeArea(
       bottom: false,
       child: Column(
@@ -38,20 +66,30 @@ class SummaryView extends StatelessWidget {
             child: CentredScroll(
               padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 48),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _columnWidth),
+                constraints: const BoxConstraints(maxWidth: SummaryView._columnWidth),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ReviseHeadline(summary.headline, explanation: summary.comparison),
                     const SizedBox(height: 24),
                     const Hairline(),
-                    for (final flag in Flag.values)
-                      if (summary.outOf(flag) > 0) ...[
-                        _FlagRow(flag, known: summary.knownOf(flag), of: summary.outOf(flag)),
-                        const Hairline(),
-                      ],
+                    // Under each row, in place of a hairline, how much of it
+                    // was known.
+                    for (final (index, flag) in flags.indexed) ...[
+                      _FlagRow(flag, known: summary.knownOf(flag), of: summary.outOf(flag)),
+                      GrowLine(
+                        share: summary.knownOf(flag) / summary.outOf(flag),
+                        color: c.flag(flag),
+                        index: index,
+                      ),
+                    ],
                     if (summary.gains.isNotEmpty) const SizedBox(height: 20),
                     for (final gain in summary.gains) _GainRow(gain.lemma, gain.flags),
+                    if (moved.isNotEmpty) const SizedBox(height: 16),
+                    for (final (index, line) in moved.indexed) ...[
+                      if (index > 0) const SizedBox(height: 4),
+                      BalancedText(line, style: AppType.meta.on(c.t2)),
+                    ],
                   ],
                 ),
               ),
@@ -61,7 +99,7 @@ class SummaryView extends StatelessWidget {
             left: another == null
                 ? null
                 : AppButton.outlined(l10n.revise.anotherRound, height: 48, onTap: another),
-            right: AppButton.primary(l10n.revise.done, height: 48, onTap: onDone),
+            right: AppButton.primary(l10n.revise.done, height: 48, onTap: widget.onDone),
           ),
         ],
       ),
@@ -79,8 +117,8 @@ class _FlagRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: SizedBox(
-      // The line is part of the 44.
-      height: scaled(context, 44) - 1,
+      // The line of 2 under it is part of the 44.
+      height: scaled(context, 44) - 2,
       child: Row(
         children: [
           SingleFlagMark(FlagMark.allKnown, flag),
