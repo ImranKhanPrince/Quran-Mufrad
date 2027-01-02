@@ -1,15 +1,16 @@
 import '../../core/core.dart';
-import '../../ui/widgets/counts.dart';
+import '../../l10n/l10n.dart';
 import 'extent_table.dart';
 
 /// How the dictionary is ordered while nothing is typed.
 enum DictionaryOrder {
-  alphabetical('A to Z'),
-  mostUsed('Most used');
+  alphabetical,
+  mostUsed;
 
-  const DictionaryOrder(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    alphabetical => l10n.dictionary.orderAlphabetical,
+    mostUsed => l10n.dictionary.orderMostUsed,
+  };
 }
 
 /// One line of the dictionary list.
@@ -191,26 +192,31 @@ String otherGlosses(RootDictionary dictionary, RootInfo root, Lemma via, {int ma
 }
 
 /// "12 roots", "1 root"
-String rootCount(int count) => counted(count, 'root');
+String rootCount(int count) => l10n.dictionary.roots(count);
 
 /// "12 roots · 1 word": what a search found.
 String resultCount(List<RootMatch> matches) {
   final roots = matches.where((match) => match.root != null).length;
-  final words = matches.length - roots;
-  return [
-    if (roots > 0 || words == 0) rootCount(roots),
-    if (words > 0) counted(words, 'word'),
-  ].join(' · ');
+  return l10n.dictionary.found(roots: roots, words: matches.length - roots);
 }
 
 /// "77× · proper noun"
-String wordFigures(Lemma lemma) => '${grouped(lemma.count)}× · ${lemmaKindLabel(lemma)}';
+String wordFigures(Lemma lemma) => l10n.dictionary.wordFigures(lemma.count, lemmaKindLabel(lemma));
+
+/// [wordFigures] for screen readers.
+String wordFiguresSpoken(Lemma lemma) =>
+    l10n.dictionary.wordFiguresSpoken(lemma.count, lemmaKindLabel(lemma));
 
 /// "879× · 15 words · 4 collected"
-String rootFigures(RootInfo root, int collected) {
-  return [
-    '${grouped(root.count)}×',
-    counted(root.lemmaIds.length, 'word'),
-    if (collected > 0) '$collected collected',
-  ].join(' · ');
-}
+String rootFigures(RootInfo root, int collected) => l10n.dictionary.rootFigures(
+  uses: root.count,
+  words: root.lemmaIds.length,
+  collected: collected,
+);
+
+/// [rootFigures] for screen readers.
+String rootFiguresSpoken(RootInfo root, int collected) => l10n.dictionary.rootFiguresSpoken(
+  uses: root.count,
+  words: root.lemmaIds.length,
+  collected: collected,
+);

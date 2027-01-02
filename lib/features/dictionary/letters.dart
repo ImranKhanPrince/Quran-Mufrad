@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 
@@ -211,7 +212,7 @@ class _Letter extends StatelessWidget {
       inGroup: true,
       focusOffset: -2,
       minSize: Size(width, AppSpace.minTarget),
-      semanticLabel: 'Letter $letter',
+      semanticLabel: l10n.dictionary.letterSpoken(letter),
       child: SizedBox(
         width: width,
         height: AppSpace.minTarget,

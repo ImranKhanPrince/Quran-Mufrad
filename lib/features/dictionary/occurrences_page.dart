@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
@@ -96,7 +97,10 @@ class _OccurrencesPageState extends State<OccurrencesPage> {
                                     text: repo.meta(surah).name,
                                     style: AppType.body.on(c.t1),
                                     children: [
-                                      TextSpan(text: ' · $count', style: AppType.meta.on(c.t3)),
+                                      TextSpan(
+                                        text: ' · ${l10n.common.number(count)}',
+                                        style: AppType.meta.on(c.t3),
+                                      ),
                                     ],
                                   ),
                                   arabic: ArabicText(
@@ -165,10 +169,7 @@ class _Header extends StatelessWidget {
                         if (root != null) _RootLetters(root),
                       ],
                     ),
-                    Text(
-                      '${counted(lemma.count, 'place')} in the Quran',
-                      style: AppType.meta.on(c.t3),
-                    ),
+                    Text(l10n.dictionary.placesInQuran(lemma.count), style: AppType.meta.on(c.t3)),
                     if (others.isNotEmpty) Text(others, style: AppType.meta.on(c.t3)),
                   ],
                 ),
@@ -212,7 +213,7 @@ class _RootLetters extends StatelessWidget {
     final height = scaled(context, 24);
     return Tappable(
       onTap: () => AppNav.of(context).openRoot(root),
-      semanticLabel: 'Open root page, ${root.spaced}',
+      semanticLabel: l10n.dictionary.openRootPage(root.spaced),
       outset: const EdgeInsets.symmetric(horizontal: AppSpace.s6),
       child: SizedBox(
         height: height,
@@ -247,7 +248,7 @@ class _Place extends StatefulWidget {
   State<_Place> createState() => _PlaceState();
 }
 
-class _PlaceState extends State<_Place> {
+class _PlaceState extends State<_Place> with FollowsDataLanguage {
   static const double _arabicSize = 26;
 
   Ayah? _ayah;
@@ -260,6 +261,21 @@ class _PlaceState extends State<_Place> {
     _asked = true;
     _ayah = AppScope.of(context).repo.surahIfLoaded(widget.loc.surah)?.ayah(widget.loc.ayah);
     if (_ayah == null) _request();
+  }
+
+  /// The translation and the gloss come with the ayah, so it is read again. A
+  /// row that still waits for it gets it in the new language by itself.
+  @override
+  void onDataLanguage() {
+    if (_ayah == null) return;
+    final repo = AppScope.of(context).repo;
+    final ready = repo.surahIfLoaded(widget.loc.surah)?.ayah(widget.loc.ayah);
+    if (ready != null) {
+      setState(() => _ayah = ready);
+    } else {
+      // What is there stays until the other has been read.
+      _request();
+    }
   }
 
   /// Asks for the ayah, but not while the list flies past: a fling through the
