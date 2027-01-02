@@ -6,11 +6,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'bangla_search.dart';
 import 'grammar.dart';
 import 'models.dart';
 
 /// For every dictionary word the spellings it has in the Quran and the English
 /// words that translate it. Lists are indexed by [Lemma.id].
+///
+/// For Bangla there is a [bangla] index beside it.
 ///
 /// The full index is an asset made by tool/search_index.py, see
 /// `QuranRepo.loadSearchIndex`. [SearchIndex.basic] stands in for it until it
@@ -46,7 +49,7 @@ class SearchIndex {
     return SearchIndex._(
       forms,
       [for (final f in forms) withoutHamza(f)],
-      [for (final l in lemmas) ' ${englishWords(l.gloss).join(' ')} '],
+      [for (final l in lemmas) ' ${englishWords(l.glossEn).join(' ')} '],
       const {'to', 'he', 'she', 'it', 'they', 'the', 'a', 'an', 'is', 'was', 'will', 'has', 'and'},
     );
   }
@@ -70,6 +73,11 @@ class SearchIndex {
 
   /// The words of [meanings] that are names, in lower case as there.
   final Set<String> names;
+
+  /// What a Bangla query is looked for in. Null while the app is in English, and
+  /// until it is loaded. Only `QuranRepo` sets it, so that whoever has this index
+  /// searches in the language of the app.
+  BanglaIndex? bangla;
 
   SearchIndex withLooseForms(List<String> looseForms) =>
       SearchIndex._(forms, looseForms, meanings, functionWords, names);
@@ -204,7 +212,7 @@ class SearchIndex {
   final Map<int, String> _texts = {};
 
   Iterable<String> _tellingGloss(Lemma lemma) =>
-      englishWords(lemma.gloss).where((word) => !functionWords.contains(word)).toSet();
+      englishWords(lemma.glossEn).where((word) => !functionWords.contains(word)).toSet();
 
   /// Whether the gloss of [lemma] says nothing but the word with this [stem].
   bool _meansJust(Lemma lemma, String stem) {

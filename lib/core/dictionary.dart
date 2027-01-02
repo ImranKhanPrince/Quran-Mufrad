@@ -1,12 +1,14 @@
 /// The root dictionary: every root of the Quran in dictionary order, with
 /// search by root letters, by any word as it stands in the Quran and by English
-/// meaning.
+/// or Bangla meaning.
 library;
 
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'app_language.dart';
+import 'bangla_search.dart';
 import 'grammar.dart';
 import 'models.dart';
 import 'quran_repo.dart';
@@ -55,7 +57,7 @@ enum RootMatchKind {
   /// A word of the Quran is, or starts with, the query, in any of its forms.
   word,
 
-  /// The English glosses of a word have the query.
+  /// The English glosses of a word have the query, or its Bangla ones.
   meaning,
 }
 
@@ -76,7 +78,8 @@ class RootMatch {
   /// case: "believers" for the query "believ". A name has its capital:
   /// "Moses". It comes from any place where [via] occurs, or is the English
   /// name of what the word names, so it need not be in its gloss: "say" finds
-  /// قالَ, whose gloss is "he said", and "moses" مُوسَى, "Musa".
+  /// قالَ, whose gloss is "he said", and "moses" مُوسَى, "Musa". For a Bangla query it
+  /// is the Bangla word that matched.
   final String english;
 }
 
@@ -107,10 +110,11 @@ enum _Rank {
   /// Three or more letters somewhere in a word.
   wordPart,
 
-  /// A whole word of the English glosses that is a usual one for the word.
+  /// A whole word of the glosses that is a usual one for the word.
   meaning,
 
-  /// One that stands in few of its glosses: often about its neighbours.
+  /// One that stands in few of its glosses, often about its neighbours, or a
+  /// Bangla one that only sounds like what was typed.
   meaningRare,
   meaningStart;
 
@@ -291,6 +295,9 @@ class RootDictionary {
   /// Made from the dictionary words alone, for a search before the full index
   /// is there.
   late final SearchIndex _basic = SearchIndex.basic(repo.lemmas);
+
+  /// The same for Bangla. Only made while the app shows it.
+  late final BanglaIndex _basicBangla = BanglaIndex.basic(repo.lemmas);
   SearchIndex? _full;
 
   final ValueNotifier<bool> _searchReady = ValueNotifier(false);
@@ -314,7 +321,7 @@ class RootDictionary {
     _searchReady.value = true;
   }
 
-  /// A short English summary of [root]: the glosses of its most used
+  /// A short summary of [root]: the glosses of its most used
   /// dictionary words, e.g. "believed, a believer, faith".
   String summaryOf(RootInfo root, {int max = 3}) {
     final seen = <String>{};
@@ -350,6 +357,10 @@ class RootDictionary {
   /// words by others that people type: "village", "taqwa" (see
   /// [SearchIndex.read]).
   ///
+  /// While the app is in Bangla, a Bangla query is looked for in the same way in
+  /// the Bangla glosses and dictionary meanings (see [BanglaIndex]). English is
+  /// found in both languages of the app.
+  ///
   /// One or two letters match only whole words and the start of roots and of
   /// dictionary words, unless there are none.
   ///
@@ -362,13 +373,24 @@ class RootDictionary {
     final q = foldForSearch(query);
     if (q.isEmpty) return const [];
     final arabic = SearchRules.isArabic(q);
-    final hits = arabic ? _searchArabic(_withLongAlif(query)) : _searchEnglish(q);
+    final bangla = !arabic && repo.language.value == AppLanguage.bn && BanglaText.isBangla(q);
+    final hits = arabic
+        ? _searchArabic(_withLongAlif(query))
+        : bangla
+        ? _searchBangla(query)
+        : _searchEnglish(q);
     if (noteOf != null) {
+      String fold(String text) {
+        final folded = foldForSearch(text);
+        return bangla ? BanglaText.near(BanglaText.normal(folded)) : folded;
+      }
+
+      final typed = fold(query);
       for (final r in repo.roots) {
         final note = noteOf(r);
         if (note.isEmpty) continue;
-        final folded = ' ${foldForSearch(note)}';
-        if (folded.contains(q.length < 3 ? ' $q' : q)) hits.addRoot(r, _Rank.note);
+        final folded = ' ${fold(note)}';
+        if (folded.contains(typed.length < 3 ? ' $typed' : typed)) hits.addRoot(r, _Rank.note);
       }
     }
     return _sorted(hits);
@@ -596,5 +618,34 @@ class RootDictionary {
       }
       hits.addLemma(l, rank, plain ? places * _Rank.plainShare : places, english: english);
     }
+  }
+
+  // ------------------------------------------------------------------ Bangla
+
+  _Hits _searchBangla(String query) {
+    final index = _full?.bangla ?? _basicBangla;
+    final hits = _addMeanings(index.find(repo.lemmas, query), _Hits());
+    // No word means all of it: each for itself.
+    if (hits.isEmpty) {
+      hits.addEach(
+        [for (final found in index.findEach(repo.lemmas, query)) _addMeanings(found, _Hits())],
+        _Rank.meaning,
+      );
+    }
+    return hits;
+  }
+
+  _Hits _addMeanings(BanglaMeanings found, _Hits hits) {
+    found.forEach((id, meaning) {
+      final (:word, :places, :whole, :spelled, :plain) = meaning;
+      final lemma = repo.lemmas[id];
+      final rank = !whole
+          ? _Rank.meaningStart
+          : spelled && places * 10 >= lemma.count
+          ? _Rank.meaning
+          : _Rank.meaningRare;
+      hits.addLemma(lemma, rank, plain ? places * _Rank.plainShare : places, english: word);
+    });
+    return hits;
   }
 }

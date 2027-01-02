@@ -99,7 +99,7 @@ class _Pieces extends StatelessWidget {
       for (var i = 0; i < word.segments.length; i++)
         (
           arabic: script.spell(word.segments[i].form),
-          label: segmentLabel(word, i).split(' · ').first,
+          label: segmentLabelParts(word, i).first,
         ),
     ];
     Widget pieceView(({QuranText arabic, String label}) piece) => Row(
@@ -252,7 +252,7 @@ class CardAnswers extends StatelessWidget {
       // The family of this place; the flag is about the word's own.
       Flag.family => switch (familyInfo(card.lemma.formAt(word.loc))) {
         final family? => _FamilyAnswer(family, large: large),
-        null => const _None(noFamily),
+        null => _None(noFamily),
       },
       Flag.meaning => _MeaningAnswer(
         words: words,

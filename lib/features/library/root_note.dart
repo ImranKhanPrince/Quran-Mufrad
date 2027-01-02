@@ -130,7 +130,7 @@ class _RootMeaningNoteState extends State<RootMeaningNote> with WidgetsBindingOb
 
   Widget _buildField(BuildContext context) {
     final c = AppColors.of(context);
-    final style = widget.style.copyWith(fontFamilyFallback: const [AppType.arabicFamily]);
+    final style = widget.style.copyWith(fontFamilyFallback: AppType.typedFallback);
     final keyboardUser = FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _focus.unfocus},

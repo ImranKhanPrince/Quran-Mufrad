@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/ayah/ayah.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
@@ -19,14 +21,14 @@ class AppearanceSection extends StatelessWidget {
     return ValueListenableBuilder(
       valueListenable: store.settings,
       builder: (context, settings, _) => SettingsSection(
-        label: 'Appearance',
+        label: l10n.settings.appearance,
         children: [
           _ChoiceRow(
-            label: 'Theme',
-            segments: const {
-              AppTheme.system: 'System',
-              AppTheme.light: 'Light',
-              AppTheme.dark: 'Dark',
+            label: l10n.settings.theme,
+            segments: {
+              AppTheme.system: l10n.settings.themeSystem(onWeb: kIsWeb),
+              AppTheme.light: l10n.settings.themeLight,
+              AppTheme.dark: l10n.settings.themeDark,
             },
             value: settings.theme,
             onChanged: (theme) => store.updateSettings((s) => s.copyWith(theme: theme)),
@@ -69,7 +71,12 @@ class _ChoiceRow<T> extends StatelessWidget {
       runSpacing: AppSpace.s4,
       children: [
         SettingsText(label),
-        SegmentedControl<T>(segments: segments, value: value, onChanged: onChanged),
+        // On the narrowest phones with the largest text the three themes are
+        // wider than the page in Bangla.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SegmentedControl<T>(segments: segments, value: value, onChanged: onChanged),
+        ),
       ],
     ),
   );
@@ -160,8 +167,11 @@ class _ArabicFontRowState extends State<_ArabicFontRow> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _ChoiceRow(
-        label: 'Arabic font',
-        segments: const {ArabicFont.madinah: 'Madinah', ArabicFont.amiri: 'Amiri'},
+        label: l10n.settings.arabicFont,
+        segments: {
+          ArabicFont.madinah: l10n.settings.madinah,
+          ArabicFont.amiri: l10n.settings.amiri,
+        },
         value: _loading ? _chosen : _shown,
         onChanged: _choose,
       ),
@@ -172,7 +182,7 @@ class _ArabicFontRowState extends State<_ArabicFontRow> {
           child: Semantics(
             liveRegion: true,
             child: Text(
-              'That font could not be loaded.',
+              l10n.settings.fontNotLoaded,
               style: AppType.meta.on(AppColors.of(context).t2),
             ),
           ),
@@ -187,7 +197,7 @@ class _ArabicSizeRow extends StatelessWidget {
   final double value;
   final ValueChanged<double> onChanged;
 
-  static String _percent(double v) => '${(v * 100).round()}%';
+  static String _percent(double v) => l10n.common.percent((v * 100).round());
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -195,7 +205,7 @@ class _ArabicSizeRow extends StatelessWidget {
     child: Row(
       children: [
         // The slider says both to screen readers.
-        const ExcludeSemantics(child: SettingsText('Arabic size')),
+        ExcludeSemantics(child: SettingsText(l10n.settings.arabicSize)),
         const SizedBox(width: 14),
         Expanded(
           child: AppSlider(
@@ -203,7 +213,7 @@ class _ArabicSizeRow extends StatelessWidget {
             min: 0.8,
             max: 1.6,
             step: 0.05,
-            semanticLabel: 'Arabic size',
+            semanticLabel: l10n.settings.arabicSize,
             format: _percent,
             onChanged: onChanged,
           ),

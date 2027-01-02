@@ -179,7 +179,7 @@ class _FlashcardViewState extends State<FlashcardView> {
               crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
                 Text(
-                  '${widget.words.repo.meta(place.ayah.surah).nameEn} ${place.ayah.label}',
+                  '${widget.words.repo.meta(place.ayah.surah).name} ${place.ayah.label}',
                   style: AppType.gloss.weight(500).on(AppColors.of(context).t3),
                 ),
                 if (!compact) const SizedBox(height: 2),

@@ -4,9 +4,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'app_language.dart';
 import 'models.dart';
 import 'quran_repo.dart';
 import 'quran_script.dart';
+import 'review_log.dart';
 import 'saved_data.dart';
 import 'scheduler.dart';
 import 'storage.dart';
@@ -331,6 +333,7 @@ enum AppTheme { system, light, dark }
 @immutable
 class Settings {
   const Settings({
+    AppLanguage? language,
     this.theme = AppTheme.system,
     this.arabicScale = 1.0,
     this.arabicFont = ArabicFont.madinah,
@@ -338,10 +341,17 @@ class Settings {
     this.showGloss = false,
     this.selfTest = true,
     this.collectOnTap = true,
+    this.pieceMeanings = false,
     this.sessionLength = 5,
     this.lastSurah = 1,
     this.lastAyah = 1,
-  });
+  }) : _language = language;
+
+  /// Null where nothing says: a `const` cannot have a variable as its default.
+  final AppLanguage? _language;
+
+  /// The language of the app's text and of the meanings.
+  AppLanguage get language => _language ?? defaultAppLanguage;
 
   final AppTheme theme;
 
@@ -364,6 +374,9 @@ class Settings {
   /// Tapping an uncollected word in the reader also collects it.
   final bool collectOnTap;
 
+  /// Show what each harf and pronoun means in the breakdown of a word.
+  final bool pieceMeanings;
+
   /// The session length last chosen on the Revise start screen.
   final int sessionLength;
 
@@ -372,6 +385,7 @@ class Settings {
   final int lastAyah;
 
   Settings copyWith({
+    AppLanguage? language,
     AppTheme? theme,
     double? arabicScale,
     ArabicFont? arabicFont,
@@ -379,11 +393,13 @@ class Settings {
     bool? showGloss,
     bool? selfTest,
     bool? collectOnTap,
+    bool? pieceMeanings,
     int? sessionLength,
     int? lastSurah,
     int? lastAyah,
   }) =>
       Settings(
+        language: language ?? _language,
         theme: theme ?? this.theme,
         arabicScale: (arabicScale ?? this.arabicScale).clamp(0.8, 1.6),
         arabicFont: arabicFont ?? this.arabicFont,
@@ -391,12 +407,14 @@ class Settings {
         showGloss: showGloss ?? this.showGloss,
         selfTest: selfTest ?? this.selfTest,
         collectOnTap: collectOnTap ?? this.collectOnTap,
+        pieceMeanings: pieceMeanings ?? this.pieceMeanings,
         sessionLength: sessionLength ?? this.sessionLength,
         lastSurah: lastSurah ?? this.lastSurah,
         lastAyah: lastAyah ?? this.lastAyah,
       );
 
   Map<String, Object?> _toJson() => {
+        'language': language.name,
         'theme': theme.name,
         'arabicScale': arabicScale,
         'arabicFont': arabicFont.name,
@@ -404,16 +422,20 @@ class Settings {
         'showGloss': showGloss,
         'selfTest': selfTest,
         'collectOnTap': collectOnTap,
+        'pieceMeanings': pieceMeanings,
         'sessionLength': sessionLength,
         'lastSurah': lastSurah,
         'lastAyah': lastAyah,
       };
 
-  /// Reads what it can: a value that is missing or of the wrong type keeps
-  /// its default.
-  static Settings _fromJson(Object? j) {
-    if (j is! Map<String, dynamic>) return const Settings();
-    return const Settings().copyWith(
+  /// Reads what it can: a value that is missing or of the wrong type stays as
+  /// it is [here]. That is the default at a start. With settings from another
+  /// window or from a file it is what the app has now: one of an older version
+  /// does not know every setting, and must not reset those.
+  static Settings _fromJson(Object? j, {Settings here = const Settings()}) {
+    if (j is! Map<String, dynamic>) return here;
+    return here.copyWith(
+      language: AppLanguage.values.asNameMap()[j['language']],
       theme: AppTheme.values.asNameMap()[j['theme']],
       arabicScale: _as<num>(j['arabicScale'])?.toDouble(),
       arabicFont: ArabicFont.values.asNameMap()[j['arabicFont']],
@@ -421,6 +443,7 @@ class Settings {
       showGloss: _as(j['showGloss']),
       selfTest: _as(j['selfTest']),
       collectOnTap: _as(j['collectOnTap']),
+      pieceMeanings: _as(j['pieceMeanings']),
       sessionLength: _as(j['sessionLength']),
       lastSurah: _as(j['lastSurah']),
       lastAyah: _as(j['lastAyah']),
@@ -430,6 +453,7 @@ class Settings {
   @override
   bool operator ==(Object other) =>
       other is Settings &&
+      other.language == language &&
       other.theme == theme &&
       other.arabicScale == arabicScale &&
       other.arabicFont == arabicFont &&
@@ -437,13 +461,14 @@ class Settings {
       other.showGloss == showGloss &&
       other.selfTest == selfTest &&
       other.collectOnTap == collectOnTap &&
+      other.pieceMeanings == pieceMeanings &&
       other.sessionLength == sessionLength &&
       other.lastSurah == lastSurah &&
       other.lastAyah == lastAyah;
 
   @override
-  int get hashCode => Object.hash(theme, arabicScale, arabicFont, showTranslation, showGloss,
-      selfTest, collectOnTap, sessionLength, lastSurah, lastAyah);
+  int get hashCode => Object.hash(language, theme, arabicScale, arabicFont, showTranslation,
+      showGloss, selfTest, collectOnTap, pieceMeanings, sessionLength, lastSurah, lastAyah);
 }
 
 /// [value] if it is a [T], otherwise null.
@@ -592,6 +617,7 @@ class UserStore {
   final Map<String, Map<String, Object?>> _unreadable = {}; // damaged records, by section
   final Map<String, String> _rootNotes = {};
   final Map<int, String> _familyNotes = {};
+  final ReviewLog _log = ReviewLog();
   final Map<int, int> _rootKnown = {}; // root id -> words with the root flag
   final Map<int, ValueNotifier<WordMark>> _marks = {};
   final _changes = _Signal();
@@ -704,7 +730,7 @@ class UserStore {
       }
     }
     if (saved.settings case final own?) {
-      _settings.value = _sane(Settings._fromJson(own['settings']));
+      _settings.value = _sane(Settings._fromJson(own['settings'], here: _settings.value));
       notice ??= RecoveryNotice.fromJson(own['notice']);
       _earlierDone = _as(own['earlierDone']);
       _moving = RecoveryNotice.fromJson(own['moving']);
@@ -934,6 +960,16 @@ class UserStore {
   /// The session before the one in progress, or null if there was none.
   SessionStats? get lastSession => _lastSession;
 
+  /// The reviews of the [last] study days up to today, oldest first: only days
+  /// with reviews.
+  List<ReviewDay> reviewDays({int last = 28}) => _log.days(now: _clock(), last: last);
+
+  /// The first study day whose reviews are counted, or null before any.
+  DateTime? get firstReviewDay => _log.firstDay;
+
+  /// The last answers to [lemma], oldest first, at most five.
+  List<PastAnswer> lastAnswers(Lemma lemma) => _log.answers(lemma.key);
+
   /// The current time as the store sees it (tests fix the clock).
   DateTime get now => _clock();
 
@@ -968,11 +1004,21 @@ class UserStore {
     final r = lemma.hasRoot && root;
     final f = lemma.hasFamily && family;
     final allCorrect = meaning && (r || !lemma.hasRoot) && (f || !lemma.hasFamily);
+    final now = _clock();
+    _log.add(
+      lemma.key,
+      now: now,
+      last: e.sched.last,
+      root: r,
+      family: f,
+      meaning: meaning,
+      allKnown: allCorrect,
+    );
     _put(e._copy(
       root: r,
       family: f,
       meaning: meaning,
-      sched: review(e.sched, allCorrect: allCorrect, nowMs: _now),
+      sched: review(e.sched, allCorrect: allCorrect, nowMs: now.millisecondsSinceEpoch),
     ));
   }
 
@@ -1365,8 +1411,15 @@ class UserStore {
 
   Future<void> _saveWords() async {
     try {
+      final own = _wordsDirty;
       await _takeChanged();
       if (!_wordsDirty) return;
+      // Without changes of its own this window was only told of another one's
+      // save, and has something to put back that an older build left out. Every
+      // window hears of that save at the same moment: one that writes now
+      // could write over what another is just saving. The timer that
+      // _takeChanged has set writes it, after reading once more.
+      if (!own && _timed) return;
       _wordsDirty = false;
       final document = _document(past: _past);
       final savedAt = _savedAt;
@@ -1504,6 +1557,15 @@ class UserStore {
     if (_past.length == 1 && savedAtOf(text) == loaded.savedAt) return true;
     final backup = _Content.of(repo, decodeDocument(text));
     _backupAt = backup.savedAt;
+    // Whatever becomes of its words, its reviews are counted. Answers to words
+    // that are not here are kept, but are no reason to write: they are never
+    // written. If the backup brings such a word back, the merge below writes.
+    final news = backup.log.hasMoreThan(_log, _isThere);
+    _log.unite(backup.log);
+    if (news) {
+      _changes.fire();
+      _scheduleSave();
+    }
     if (_followedBy(backup) case final base?) {
       _merge(backup, base: base.words);
       _wordsAtStart = math.max(_wordsAtStart, backup.count);
@@ -1526,7 +1588,9 @@ class UserStore {
       _backupHasMore = true;
       return false;
     }
-    return backup.savedAt >= loaded.savedAt && !loaded.hasMoreThan([backup]);
+    return backup.savedAt >= loaded.savedAt &&
+        !loaded.hasMoreThan([backup]) &&
+        !_log.hasMoreThan(backup.log, _isThere);
   }
 
   /// The state that the last changes in [backup] were made to: it says so
@@ -1706,6 +1770,8 @@ class UserStore {
     } else {
       _replaceWords(theirs);
       _savedAt = math.max(_savedAt, theirs.savedAt);
+      // An older build in the other window does not know the log.
+      if (_log.hasMoreThan(theirs.log, _isThere)) _scheduleSave();
     }
     _takeSession(theirs);
     _refresh();
@@ -1739,8 +1805,12 @@ class UserStore {
       }
       if (_settingsDirty) return;
       final here = _settings.value;
-      _settings.value = Settings._fromJson(document['settings'])
+      final theirs = document['settings'];
+      _settings.value = Settings._fromJson(theirs, here: here)
           .copyWith(lastSurah: here.lastSurah, lastAyah: here.lastAyah);
+      // A window of an older version has dropped what it does not know. The
+      // next start must find it again.
+      if (theirs is Map && !here._toJson().keys.every(theirs.containsKey)) _scheduleSettings();
     } catch (e) {
       debugPrint('Mufradat: the settings of another window are unreadable: $e');
     }
@@ -1789,7 +1859,7 @@ class UserStore {
       _merge(content, base: _Content());
     } else {
       _replaceWords(content);
-      _settings.value = _sane(content.settings);
+      _settings.value = _sane(Settings._fromJson(document['settings'], here: _settings.value));
       _scheduleSettings();
       // Replacing everything by mistake should not cost the backup as well.
       _wordsAtStart = 0;
@@ -1828,6 +1898,7 @@ class UserStore {
         'rootNotes': _rootNotes,
         'familyNotes': {for (final e in _familyNotes.entries) '${e.key}': e.value},
         'settings': _settings.value._toJson(),
+        'reviewLog': ?_log.toJson(_isThere),
         if (_lastSession != null) 'lastSession': _lastSession!._toJson(),
         if (_unreadable.isNotEmpty) 'unreadable': _unreadable,
       };
@@ -1902,6 +1973,12 @@ class UserStore {
       };
 
 
+  /// Whether the word [key] is among those that are written.
+  bool _isThere(String key) => switch (repo.lemmaByKey(key)) {
+        null => _orphans.containsKey(key),
+        final lemma => _entries.containsKey(lemma.id),
+      };
+
   /// The words and notes as they are. Not a copy.
   _Content get _present => _Content(
         entries: _entries,
@@ -1910,7 +1987,8 @@ class UserStore {
         familyNotes: _familyNotes,
       );
 
-  /// Puts [content] in place of all words, notes and the last session.
+  /// Puts [content] in place of all words, notes and the last session. Reviews
+  /// stay counted.
   void _replaceWords(_Content content) {
     _entries
       ..clear()
@@ -1928,6 +2006,7 @@ class UserStore {
       ..clear()
       ..addAll(content.familyNotes);
     _lastSession = content.lastSession;
+    _log.unite(content.log);
     _changedAt = content.savedAt;
     _countRoots();
   }
@@ -1972,6 +2051,7 @@ class UserStore {
       both: join,
     );
     _orphans.addAll(theirs.orphans);
+    _log.unite(theirs.log);
     for (final MapEntry(key: section, value: records) in theirs.unreadable.entries) {
       _unreadable[section] = {...?_unreadable[section], ...records};
     }
@@ -2163,6 +2243,7 @@ class _Content {
     content
       ..settings = Settings._fromJson(document['settings'])
       ..lastSession = SessionStats._fromJson(document['lastSession'])
+      ..log = ReviewLog.read(document['reviewLog'], repo.currentKey)
       ..savedAt = savedAtIn(document)
       ..after = _as(document['after'])
       ..past = _Past.read(repo, document['unseen'], content);
@@ -2181,6 +2262,7 @@ class _Content {
   final Map<int, String> familyNotes;
   Settings settings = const Settings();
   SessionStats? lastSession;
+  ReviewLog log = ReviewLog();
   int savedAt = 0;
 
   /// In a backup: the `savedAt` of the save its last changes did not reach.

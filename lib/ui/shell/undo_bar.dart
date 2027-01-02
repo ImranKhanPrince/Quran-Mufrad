@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart' show QuranText;
+import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'breakpoints.dart';
@@ -14,15 +15,27 @@ import 'breakpoints.dart';
 /// ```dart
 /// final before = store.entryOf(lemma);
 /// store.collect(lemma, at: word.loc);
-/// UndoBar.show(context, 'Collected', word: script.plainTextOf(word),
+/// UndoBar.tell(context, () => l10n.common.collectedNow, word: script.plainTextOf(word),
 ///     onUndo: () => store.restore(lemma, before));
 /// ```
 abstract final class UndoBar {
   /// Shows [message] for six seconds, replacing a bar that is still up. With
   /// [onUndo] null it is a plain confirmation without "Undo". A [word] of the
   /// Quran or the dictionary comes after the message, in its own font.
+  ///
+  /// The message is a function, so that it is in the right language also when
+  /// that changes while the bar is up.
+  static void tell(
+    BuildContext context,
+    String Function() message, {
+    QuranText? word,
+    VoidCallback? onUndo,
+  }) => _hostOf(context)._show(message, word, onUndo);
+
+  /// [tell] for a message that is the same in every language, or one that is
+  /// not in `l10n` yet.
   static void show(BuildContext context, String message, {QuranText? word, VoidCallback? onUndo}) =>
-      _hostOf(context)._show(message, word, onUndo);
+      tell(context, () => message, word: word, onUndo: onUndo);
 
   /// Takes the bar away early.
   static void hide(BuildContext context) => _hostOf(context)._hide();
@@ -38,10 +51,18 @@ abstract final class UndoBar {
 /// Make a new one for each occasion: every message is announced to screen
 /// readers once, however often it has to make way and come back.
 class StandingMessage {
-  StandingMessage(this.text, {required this.action, required this.onAction});
+  StandingMessage(String text, {required String action, required VoidCallback onAction})
+    : this.live(() => text, action: () => action, onAction: onAction);
 
-  final String text;
-  final String action;
+  /// With a [text] and an [action] that follow the language.
+  StandingMessage.live(this._text, {required String Function() action, required this.onAction})
+    : _action = action;
+
+  final String Function() _text;
+  final String Function() _action;
+
+  String get text => _text();
+  String get action => _action();
   final VoidCallback onAction;
 
   bool _announced = false;
@@ -164,10 +185,12 @@ class UndoBarHostState extends State<UndoBarHost> with SingleTickerProviderState
     _opacity = CurvedAnimation(parent: _fade, curve: AppMotion.undoBar.curve);
   }
 
-  void _show(String message, QuranText? word, VoidCallback? onUndo) {
+  void _show(String Function() message, QuranText? word, VoidCallback? onUndo) {
     _timer?.cancel();
     _timer = Timer(AppMotion.undoStay, _hide);
-    setState(() => _enter(_Content(message, word: word, action: 'Undo', onAction: onUndo)));
+    setState(
+      () => _enter(_Content(message, word: word, action: () => l10n.common.undo, onAction: onUndo)),
+    );
   }
 
   /// Takes the undo bar away. A standing message is not one.
@@ -364,17 +387,17 @@ class _Content {
       announce = true;
 
   _Content.of(StandingMessage this.standing)
-    : message = standing.text,
+    : message = standing._text,
       word = null,
-      action = standing.action,
+      action = standing._action,
       onAction = standing.onAction,
       announce = !standing._announced {
     standing!._announced = true;
   }
 
-  final String message;
+  final String Function() message;
   final QuranText? word;
-  final String action;
+  final String Function() action;
 
   /// Null for a confirmation without a button.
   final VoidCallback? onAction;
@@ -402,7 +425,7 @@ class _Bar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final style = AppType.barAction.on(c.onAccent);
-    final message = content.message;
+    final message = content.message();
     final standing = content.standing != null;
     return Semantics(
       container: true,
@@ -436,7 +459,7 @@ class _Bar extends StatelessWidget {
                 focusColor: c.onAccent,
                 builder: (context, _) => Underlined(
                   color: c.onAccent,
-                  child: Text(content.action, style: style.weight(600)),
+                  child: Text(content.action(), style: style.weight(600)),
                 ),
               ),
             ],

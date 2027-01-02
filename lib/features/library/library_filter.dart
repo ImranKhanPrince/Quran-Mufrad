@@ -62,7 +62,8 @@ bool _hasStatus(WordEntry entry, StatusFilter status) => switch (status) {
 ///
 /// With [index] (`QuranRepo.loadSearchIndex`) a word is also found by the
 /// English of every place it occurs and by its spellings in the Quran. That
-/// never takes away a word found without it.
+/// never takes away a word found without it. While the app is in Bangla, Bangla
+/// is looked for in the same way.
 List<WordEntry> filterWords(
   QuranRepo repo,
   List<WordEntry> entries,
@@ -115,6 +116,9 @@ class _Query {
   _Query(this._repo, String typed, this._index) {
     final text = foldForSearch(SearchRules.withLastHamza(typed.trim()));
     _isArabic = SearchRules.isArabic(text);
+    _bangla = !_isArabic && _repo.language.value == AppLanguage.bn && BanglaText.isBangla(text)
+        ? text
+        : null;
     _words = _isArabic ? text.split(' ') : englishWords(text);
     // Root letters may be typed with or without spaces between them.
     _text = _isArabic ? _words.join() : text;
@@ -125,10 +129,17 @@ class _Query {
   final QuranRepo _repo;
   final SearchIndex? _index;
   late final bool _isArabic;
+
+  /// What was typed if it is Bangla, and the app is as well.
+  late final String? _bangla;
   late final String _text;
   late final List<String> _words;
 
-  bool isIn(String folded) => folded.contains(_text);
+  bool isIn(String folded) => _bangla == null
+      ? folded.contains(_text)
+      : BanglaText.near(BanglaText.normal(folded)).contains(
+          BanglaText.near(BanglaText.normal(_text)),
+        );
 
   /// The [items] that pass [test], which gets the way to match a word. Only
   /// if nothing matches as it was typed, the looser ways are tried, one after
@@ -148,6 +159,13 @@ class _Query {
     final index = _index;
     if (_text.isEmpty) {
       yield (_) => true;
+    } else if (_bangla case final typed?) {
+      final bangla = index?.bangla ?? BanglaIndex.basic(_repo.lemmas);
+      for (final found in bangla.readings(_repo.lemmas, typed)) {
+        yield (lemma) => found.containsKey(lemma.id);
+      }
+      final each = bangla.findEach(_repo.lemmas, typed);
+      yield (lemma) => each.any((found) => found.containsKey(lemma.id));
     } else if (index == null) {
       yield _inMemory;
     } else if (!_isArabic) {
@@ -179,10 +197,11 @@ class _Query {
     }
   }
 
-  /// By what the row shows: gloss, dictionary word and root.
+  /// By what the row shows: gloss, dictionary word and root. The gloss is the
+  /// English one in every language.
   bool _inMemory(Lemma lemma) => isIn(
     _folded[lemma] ??= [
-      foldForSearch(lemma.gloss),
+      foldForSearch(lemma.glossEn),
       foldForSearch(lemma.text),
       foldForSearch(_repo.rootOf(lemma)?.letters ?? ''),
     ].join('\n'),

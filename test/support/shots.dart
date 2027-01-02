@@ -68,15 +68,23 @@ class ShotEnv {
   /// Pass [empty] for a first-run store with nothing collected. The words of the
   /// Quran are in Amiri unless [font] says otherwise, whatever the app's
   /// default is; a font named here is loaded, so it is there in the first frame.
+  ///
+  /// The Quran data and the settings are in [language], English unless a test
+  /// is about Bangla. The data is shared by the tests of a file, so this puts
+  /// it back into English after a test that left it in Bangla. A test that
+  /// changes the language while it runs waits for the data with `dataIn` of
+  /// bangla.dart.
   static Future<ShotEnv> load(
     WidgetTester tester, {
     bool empty = false,
     ArabicFont font = ArabicFont.amiri,
+    AppLanguage language = AppLanguage.en,
   }) async {
     late ShotEnv env;
     await tester.runAsync(() async {
       await loadAppFonts();
       final repo = _repo ??= await QuranRepo.load();
+      await repo.setLanguage(language);
       // Surahs the screenshots open, loaded now so screens build at once.
       await repo.surah(1);
       await repo.surah(2);
@@ -88,7 +96,7 @@ class ShotEnv {
       );
       if (!empty) await _seed(repo, store);
       await repo.script(font);
-      store.updateSettings((s) => s.copyWith(arabicFont: font));
+      store.updateSettings((s) => s.copyWith(arabicFont: font, language: language));
       env = ShotEnv._(repo, store);
     });
     return env;

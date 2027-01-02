@@ -1,25 +1,118 @@
 /// Turns corpus grammar tags into words a learner reads.
 ///
-/// Nothing here touches Flutter widgets; it is plain data for the UI.
+/// Nothing here touches Flutter widgets; it is plain data for the UI. The words
+/// themselves are in `lib/l10n/grammar.dart`, in the language the app is in at
+/// the moment a function or getter is called: keep none of them.
 library;
 
+import '../l10n/l10n.dart';
 import 'models.dart';
 import 'quran_repo.dart';
 
-/// One labelled fact, e.g. label "Status", value "Genitive", arabic "مَجْرُور".
-class GrammarFact {
-  const GrammarFact(this.label, this.value, [this.arabic = '']);
+/// Which fact a [GrammarFact] is, whatever its label says.
+enum GrammarKey { status, number, gender, type, tense, person, voice, mood, kind }
 
+/// What a grammar fact can say, but for the person of a verb and the kind of a
+/// particle, which are put together from the tags.
+enum FactValue {
+  nominative(GrammarKey.status, 'مَرْفُوع'),
+  accusative(GrammarKey.status, 'مَنْصُوب'),
+  genitive(GrammarKey.status, 'مَجْرُور'),
+  singular(GrammarKey.number, 'مُفْرَد'),
+  dual(GrammarKey.number, 'مُثَنَّى'),
+  plural(GrammarKey.number, 'جَمْع'),
+  masculine(GrammarKey.gender, 'مُذَكَّر'),
+  feminine(GrammarKey.gender, 'مُؤَنَّث'),
+  withArticle(GrammarKey.type, 'مَعْرِفَة'),
+  properNoun(GrammarKey.type, 'مَعْرِفَة'),
+
+  /// A pronoun, a demonstrative or a relative pronoun.
+  definite(GrammarKey.type, 'مَعْرِفَة'),
+  mudafToPronoun(GrammarKey.type, 'مَعْرِفَة'),
+  indefinite(GrammarKey.type, 'نَكِرَة'),
+
+  /// Muḍāf to a noun, or a word that takes no tanwīn: the tags do not tell.
+  withoutTanwin(GrammarKey.type, ''),
+  past(GrammarKey.tense, 'مَاضٍ'),
+  presentFuture(GrammarKey.tense, 'مُضَارِع'),
+  command(GrammarKey.tense, 'أَمْر'),
+  active(GrammarKey.voice, 'مَعْلُوم'),
+  passive(GrammarKey.voice, 'مَجْهُول'),
+  indicative(GrammarKey.mood, 'مَرْفُوع'),
+  subjunctive(GrammarKey.mood, 'مَنْصُوب'),
+  jussive(GrammarKey.mood, 'مَجْزُوم'),
+
+  /// With the nūn of emphasis, which takes the place of the ending that shows a
+  /// mood.
+  withNun(GrammarKey.mood, 'نُون التَّوْكِيد');
+
+  const FactValue(this.key, this.arabic);
+
+  final GrammarKey key;
+
+  /// The Arabic grammar term, or empty.
+  final String arabic;
+}
+
+/// One labelled fact, e.g. label "Status", value "Genitive · jarr", arabic
+/// "مَجْرُور".
+///
+/// The value is kept in its parts, [main], [further] and [bracket], and put
+/// together in [value] only, so that nothing has to take a shown text apart. Which
+/// part says what depends on the language: in Bangla the Arabic term is [main],
+/// what it means is [further], and there is no [bracket].
+class GrammarFact {
+  const GrammarFact(
+    this.key,
+    this.label,
+    this.main, {
+    this.further = const [],
+    this.bracket = '',
+    this.bracketIsArticle = false,
+    this.arabic = '',
+  }) : isUnknown = false;
+
+  /// A fact the corpus says nothing about.
+  const GrammarFact.unknown(this.key, this.label)
+      : main = '',
+        further = const [],
+        bracket = '',
+        bracketIsArticle = false,
+        arabic = '',
+        isUnknown = true;
+
+  final GrammarKey key;
   final String label;
 
-  /// English value, or "—" when the corpus does not say.
-  final String value;
+  /// "Genitive"; empty when [isUnknown].
+  final String main;
+
+  /// What follows [main]: in English the Arabic term in Latin letters, in
+  /// Bangla the explanation.
+  final List<String> further;
+
+  /// What follows in brackets, without them; or empty.
+  final String bracket;
+
+  /// Whether [bracket] is the article itself, ال. Never in Bangla, where
+  /// [further] has a word for it.
+  final bool bracketIsArticle;
+
+  /// The corpus does not say.
+  final bool isUnknown;
 
   /// The Arabic grammar term, or empty.
   final String arabic;
 
-  bool get isKnown => value != '—';
+  /// The whole value: "Genitive · jarr", "Definite (ال)", or "—" when the
+  /// corpus does not say.
+  String get value => isUnknown ? '—' : _bracketed([main, ...further].join(' · '), bracket);
+
+  bool get isKnown => !isUnknown;
 }
+
+String _bracketed(String name, String bracket) =>
+    bracket.isEmpty ? name : '$name ($bracket)';
 
 /// Person, gender and number decoded from a tag such as `3MP`, `MS`, `F`.
 class Pgn {
@@ -33,6 +126,12 @@ class Pgn {
 
   /// `S`, `D`, `P` or empty.
   final String number;
+
+  bool get isMasculine => gender == 'M';
+  bool get isFeminine => gender == 'F';
+  bool get isSingular => number == 'S';
+  bool get isDual => number == 'D';
+  bool get isPlural => number == 'P';
 
   static final _re = RegExp(r'^([123])?([MF])?([SDP])?$');
 
@@ -52,85 +151,87 @@ class Pgn {
   }
 
   /// "3rd person masculine plural"
-  String get long => [
-        if (person > 0) '${const ['', '1st', '2nd', '3rd'][person]} person',
-        if (gender == 'M') 'masculine' else if (gender == 'F') 'feminine',
-        if (number == 'S') 'singular' else if (number == 'D') 'dual' else if (number == 'P') 'plural',
-      ].join(' ');
+  String get long => l10n.grammar.personLong(this);
 
   /// "3rd masc. plural"
-  String get compact => [
-        if (person > 0) const ['', '1st', '2nd', '3rd'][person],
-        if (gender == 'M') 'masc.' else if (gender == 'F') 'fem.',
-        if (number == 'S') 'singular' else if (number == 'D') 'dual' else if (number == 'P') 'plural',
-      ].join(' ');
+  String get compact => l10n.grammar.personCompact(this);
 
   /// "3rd masc. pl."
-  String get short => [
-        if (person > 0) const ['', '1st', '2nd', '3rd'][person],
-        if (gender == 'M') 'masc.' else if (gender == 'F') 'fem.',
-        if (number == 'S') 'sing.' else if (number == 'D') 'dual' else if (number == 'P') 'pl.',
-      ].join(' ');
+  String get short => l10n.grammar.personShort(this);
 }
 
-const _particleLabels = <String, String>{
-  'P': 'preposition',
-  'CONJ': 'conjunction',
-  'DET': 'definite article',
-  'NEG': 'negative particle',
-  'EMPH': 'emphatic lām',
-  'COND': 'conditional particle',
-  'INTG': 'question particle',
-  'ADDR': 'address suffix',
-  'SUB': 'subordinating particle',
-  'RES': 'restriction particle',
-  'DIST': 'distance lām',
-  'ATT': 'attention particle',
-  'CERT': 'particle of certainty',
-  'VOC': 'vocative particle',
-  'RSLT': 'result particle',
-  'PRO': 'prohibition particle',
-  'PRP': 'lām of purpose',
-  'IMPV': 'lām of command',
-  'CIRC': 'circumstantial wāw',
-  'SUP': 'supplemental particle',
-  'PREV': 'preventive mā',
-  'FUT': 'future particle',
-  'RET': 'retraction particle',
-  'EXP': 'exceptive particle',
-  'CAUS': 'particle of cause',
-  'EXL': 'explanation particle',
-  'AMD': 'amendment particle',
-  'ANS': 'answer particle',
-  'INC': 'inceptive particle',
-  'INT': 'particle of interpretation',
-  'EXH': 'exhortation particle',
-  'SUR': 'surprise particle',
-  'AVR': 'aversion particle',
-  'INL': 'disconnected letters',
-  'EQ': 'equalization particle',
-  'COM': 'comitative wāw',
-  'REM': 'resumption particle',
-  'ACC': 'accusative particle (inna and its sisters)',
-};
+/// What kind of noun a word is. The first of these whose tag a word has is its
+/// kind, so the order matters.
+enum NounKind {
+  activeParticiple('ACT_PCPL'),
+  passiveParticiple('PASS_PCPL'),
+  verbalNoun('VN'),
+  properNoun('PN'),
+  pronoun('PRON'),
+  demonstrative('DEM'),
+  relative('REL'),
+  time('T'),
+  place('LOC'),
+  verbLike('NV'),
+  letters('INL');
 
-/// The other piece with the tag EMPH: the نّ at the end of a verb, also written
-/// as an alif with tanwīn.
-const _nunOfEmphasis = 'nūn of emphasis';
+  const NounKind(this.tag);
 
-const _nounKindLabels = <String, String>{
-  'ACT_PCPL': 'active participle',
-  'PASS_PCPL': 'passive participle',
-  'VN': 'verbal noun',
-  'PN': 'proper noun',
-  'PRON': 'pronoun',
-  'DEM': 'demonstrative',
-  'REL': 'relative pronoun',
-  'T': 'time adverb',
-  'LOC': 'location adverb',
-  'NV': 'verb-like noun',
-  'INL': 'disconnected letters',
-};
+  /// The tag of the corpus.
+  final String tag;
+}
+
+/// What a particle does.
+enum ParticleKind {
+  preposition('P'),
+  conjunction('CONJ'),
+  article('DET'),
+  negative('NEG'),
+  emphasis('EMPH'),
+  condition('COND'),
+  question('INTG'),
+  address('ADDR'),
+  subordinating('SUB'),
+  restriction('RES'),
+  distance('DIST'),
+  attention('ATT'),
+  certainty('CERT'),
+  vocative('VOC'),
+  result('RSLT'),
+  prohibition('PRO'),
+  purpose('PRP'),
+  command('IMPV'),
+  circumstance('CIRC'),
+  supplemental('SUP'),
+  preventive('PREV'),
+  future('FUT'),
+  retraction('RET'),
+  exception('EXP'),
+  cause('CAUS'),
+  explanation('EXL'),
+  amendment('AMD'),
+  answer('ANS'),
+  inceptive('INC'),
+  interpretation('INT'),
+  exhortation('EXH'),
+  surprise('SUR'),
+  aversion('AVR'),
+  letters('INL'),
+  equalization('EQ'),
+  company('COM'),
+  resumption('REM'),
+  accusative('ACC');
+
+  const ParticleKind(this.tag);
+
+  /// The tag of the corpus.
+  final String tag;
+
+  static final _byTag = {for (final kind in values) kind.tag: kind};
+
+  /// The one with [tag], or null.
+  static ParticleKind? of(String tag) => _byTag[tag];
+}
 
 const _nounKindArabic = <String, String>{
   'ACT_PCPL': 'اِسْم فَاعِل',
@@ -150,31 +251,48 @@ const _nounKindArabic = <String, String>{
 /// For a verb "verb"; for a noun "noun", "active participle", "verbal noun",
 /// …; for a particle its function ("preposition", "negative particle", …).
 String kindLabel(TagSet tags) {
+  final text = l10n.grammar;
   switch (tags.pos) {
     case 'V':
-      return 'verb';
+      return text.verb;
     case 'N':
       // Two pieces that the corpus files with the nouns: the hamza in front of a
       // question, أَفَلَا, and the كُمْ of أَرَءَيْتَكُمْ. Not مَن and ما, which are nouns.
-      if (tags.isPrefix && tags.has('INTG')) return _particleLabels['INTG']!;
-      if (tags.isSuffix && tags.has('ADDR')) return _particleLabels['ADDR']!;
-      for (final e in _nounKindLabels.entries) {
-        if (tags.has(e.key)) return e.value;
+      if (tags.isPrefix && tags.has('INTG')) return text.particleKind(ParticleKind.question);
+      if (tags.isSuffix && tags.has('ADDR')) return text.particleKind(ParticleKind.address);
+      for (final kind in NounKind.values) {
+        if (tags.has(kind.tag)) return text.nounKind(kind);
       }
-      return tags.has('ADJ') ? 'adjective' : 'noun';
+      return tags.has('ADJ') ? text.adjective : text.noun;
     default:
-      if (tags.isSuffix && tags.has('EMPH')) return _nunOfEmphasis;
-      for (final t in tags.tags.skip(1)) {
-        final l = _particleLabels[t];
-        if (l != null) return l;
-      }
-      return 'particle';
+      final (:name, :bracket) = _particleName(tags);
+      return _bracketed(name, bracket);
   }
 }
 
+/// The name of the particle [tags] describes, and what stands in brackets
+/// after it.
+({String name, String bracket}) _particleName(TagSet tags) {
+  if (tags.isSuffix && tags.has('EMPH')) return (name: l10n.grammar.nunOfEmphasis, bracket: '');
+  return tags.tags.skip(1).map(_particleOf).nonNulls.firstOrNull ??
+      (name: l10n.grammar.particle, bracket: '');
+}
+
+/// The same for the single [tag], or null where it names no particle.
+({String name, String bracket})? _particleOf(String tag) => switch (ParticleKind.of(tag)) {
+  null => null,
+  final kind => (
+    name: l10n.grammar.particleKind(kind),
+    bracket: kind == ParticleKind.accusative ? l10n.grammar.accusativeRemark : '',
+  ),
+};
+
 /// The three-way class the user's notebook uses: "Ism", "Fi'l" or "Harf".
-String wordClass(TagSet tags) =>
-    switch (tags.pos) { 'V' => 'Fiʿl', 'N' => 'Ism', _ => 'Ḥarf' };
+String wordClass(TagSet tags) => switch (tags.pos) {
+  'V' => l10n.grammar.verbClass,
+  'N' => l10n.grammar.nounClass,
+  _ => l10n.grammar.particleClass,
+};
 
 /// Arabic for [wordClass].
 String wordClassArabic(TagSet tags) =>
@@ -182,9 +300,18 @@ String wordClassArabic(TagSet tags) =>
 
 /// Kind of a dictionary word, e.g. "verb", "active participle", "noun".
 String lemmaKindLabel(Lemma lemma) {
-  if (lemma.pos == 'V') return 'verb';
-  if (lemma.pos == 'N') return _nounKindLabels[lemma.kind] ?? 'noun';
-  return _particleLabels[lemma.kind] ?? 'particle';
+  final text = l10n.grammar;
+  if (lemma.pos == 'V') return text.verb;
+  if (lemma.pos == 'N') {
+    for (final kind in NounKind.values) {
+      if (kind.tag == lemma.kind) return text.nounKind(kind);
+    }
+    return text.noun;
+  }
+  return switch (_particleOf(lemma.kind)) {
+    (:final name, :final bracket) => _bracketed(name, bracket),
+    null => text.particle,
+  };
 }
 
 /// Arabic grammar term for the kind of [lemma], or empty.
@@ -197,13 +324,13 @@ String lemmaKindArabic(Lemma lemma) {
 /// What [Lemma.text] is: "Dictionary word", or for the few verbs that have no
 /// certain dictionary form the name of the form shown, e.g. "Imperfect".
 String lemmaTextLabel(Lemma lemma) => switch (lemma.textTags) {
-      '' => 'Dictionary word',
-      'IMPF' => 'Imperfect',
-      'IMPF|PASS' => 'Passive imperfect',
-      'PERF|PASS' => 'Passive perfect',
-      'IMPV' => 'Command',
-      _ => 'Form in the Quran',
-    };
+  '' => l10n.grammar.dictionaryForm,
+  'IMPF' => l10n.grammar.form(SarfForm.imperfect),
+  'IMPF|PASS' => l10n.grammar.passiveImperfect,
+  'PERF|PASS' => l10n.grammar.passivePerfect,
+  'IMPV' => l10n.grammar.form(SarfForm.command),
+  _ => l10n.grammar.formInQuran,
+};
 
 /// What is unusual about the entry of a word, or empty.
 ///
@@ -223,11 +350,10 @@ String lemmaTwinNote(QuranRepo repo, Lemma lemma) {
   String looks(Lemma l) => l.text.replaceFirst(RegExp('\u0650ي\$'), 'ي');
   for (final l in repo.lemmasOfRoot(root)) {
     if (l.id == lemma.id || l.isVerb != lemma.isVerb || looks(l) != looks(lemma)) continue;
-    if (!lemma.isVerb) return 'listed twice';
-    final family = familyInfo(l.form);
-    return l.form == lemma.form || family == null
-        ? 'listed twice'
-        : 'also under family ${family.roman}';
+    if (!lemma.isVerb) return l10n.grammar.listedTwice;
+    return l.form == lemma.form || familyInfo(l.form) == null
+        ? l10n.grammar.listedTwice
+        : l10n.grammar.alsoUnderFamily(l.form);
   }
   return '';
 }
@@ -235,18 +361,15 @@ String lemmaTwinNote(QuranRepo repo, Lemma lemma) {
 /// "4 places are family I": the places of [lemma] that belong to another verb
 /// of its root, or "2 places are nouns"; empty for most words. See
 /// [Lemma.otherForms].
-String lemmaOtherFamilies(Lemma lemma) => [
-      for (final MapEntry(key: form, value: places) in lemma.otherForms.entries)
-        switch ((familyInfo(form), places.length)) {
-          (null, 1) => '1 place is a noun',
-          (null, final n) => '$n places are nouns',
-          (final family?, 1) => '1 place is family ${family.roman}',
-          (final family?, final n) => '$n places are family ${family.roman}',
-        },
-    ].join(', ');
+String lemmaOtherFamilies(Lemma lemma) => l10n.common.list([
+  for (final MapEntry(key: form, value: places) in lemma.otherForms.entries)
+    familyInfo(form) == null
+        ? l10n.grammar.placesAreNouns(places.length)
+        : l10n.grammar.placesOfFamily(places.length, form),
+]);
 
 /// What stands in place of a family for a word that has none.
-const String noFamily = 'No verb family';
+String get noFamily => l10n.grammar.noFamily;
 
 /// The subject endings of a verb, without vowels: also تمو, which تم becomes before
 /// another pronoun (رَأَيْتُمُوهُ), تا of two women, and the ءو of تَبَوَّءُو.
@@ -262,20 +385,25 @@ String stripMarks(String text) => text.replaceAll(_marks, '');
 
 /// A short label for segment [index] of [word], e.g. "conjunction",
 /// "verb · imperfect", "subject pronoun · 3rd masc. pl.".
-String segmentLabel(Word word, int index) {
+String segmentLabel(Word word, int index) => segmentLabelParts(word, index).join(' · ');
+
+/// The parts of [segmentLabel]: what the piece is, and after it what is said
+/// further, e.g. `['verb', 'imperfect']`. Never empty.
+List<String> segmentLabelParts(Word word, int index) {
   final seg = word.segments[index];
   final tags = seg.tags;
+  final text = l10n.grammar;
 
   if (tags.has('PRON') && tags.isSuffix) {
     final pgn = Pgn.of(tags);
-    final who = pgn == null ? '' : ' · ${pgn.short}';
+    final who = [if (pgn != null) pgn.short];
     // What it attaches to: the nearest earlier piece that is not a suffix.
     var host = index - 1;
     while (host > 0 && word.segments[host].tags.isSuffix) {
       host--;
     }
     final hostTags = host >= 0 ? word.segments[host].tags : null;
-    if (hostTags == null) return 'pronoun$who';
+    if (hostTags == null) return [text.nounKind(NounKind.pronoun), ...who];
     if (hostTags.pos == 'V') {
       final verbPgn = Pgn.of(hostTags);
       final firstSuffix = index == host + 1;
@@ -290,51 +418,102 @@ String segmentLabel(Word word, int index) {
           samePerson &&
           !thirdSingular &&
           _subjectForms.contains(stripMarks(seg.form));
-      return '${isSubject ? 'subject' : 'object'} pronoun$who';
+      return [isSubject ? text.subjectPronoun : text.objectPronoun, ...who];
     }
-    if (hostTags.pos == 'N') return 'possessive pronoun$who';
-    return 'pronoun$who';
+    if (hostTags.pos == 'N') return [text.possessivePronoun, ...who];
+    return [text.nounKind(NounKind.pronoun), ...who];
   }
 
   if (tags.pos == 'V') {
     final tense = tags.has('PERF')
-        ? 'perfect'
+        ? text.perfect
         : tags.has('IMPF')
-            ? 'imperfect'
-            : tags.has('IMPV')
-                ? 'imperative'
-                : '';
-    return tense.isEmpty ? 'verb' : 'verb · $tense';
+        ? text.imperfect
+        : tags.has('IMPV')
+        ? text.imperative
+        : null;
+    return [text.verb, ?tense];
   }
-  return kindLabel(tags);
+  return [kindLabel(tags)];
 }
 
-/// The short English meaning of the particles written joined to a word, by tag
-/// and letters without vowels. A pair that is not here has none: no short
-/// English word is certain for it (the hamza of a question, the address suffix,
-/// the lām of distance, ha of attention, preventive mā, supplemental particles,
-/// the nūn of emphasis). The one ما tagged as a negative (38:70) is preventive mā.
-const _particleMeanings = <String, Map<String, String>>{
-  'P|P|PREF': {'ب': 'with, by, in', 'ل': 'for, to', 'ك': 'like, as', 'و': 'by', 'ت': 'by'},
-  'P|P|SUFF': {'ل': 'for, to'},
-  'P|CONJ|PREF': {'و': 'and', 'ف': 'and, then'},
-  'P|REM|PREF': {'و': 'and', 'ف': 'then, so'},
-  'P|CIRC|PREF': {'و': 'while'},
-  'P|COM|PREF': {'و': 'with'},
-  'P|RSLT|PREF': {'ف': 'then'},
-  // Also before a past tense or a command, where "so that" would be wrong.
-  'P|CAUS|PREF': {'ف': 'so'},
-  'P|PRP|PREF': {'ل': 'so that, to'},
-  'P|IMPV|PREF': {'ل': 'let'},
-  'P|EMPH|PREF': {'ل': 'surely'},
-  'P|FUT|PREF': {'س': 'will'},
-  'P|EQ|PREF': {'أ': 'whether', 'ء': 'whether'},
-  'P|DET|PREF': {'ٱل': 'the', 'ال': 'the', 'ل': 'the'},
-  'P|VOC|PREF': {'ي': 'O'},
-  'P|VOC|SUFF': {'م': 'O'},
-  'P|NEG': {'لا': 'not', 'لم': 'not', 'لن': 'will not'},
-  'P|PRO': {'لا': 'do not'},
-  'P|COND': {'لو': 'if'},
+/// What is said of a piece written joined to a word. They are told apart as
+/// finely as any language needs: English has "and" for two of them.
+enum ParticleMeaning {
+  ba,
+  li,
+  ka,
+
+  /// The وَ and the تَ of an oath.
+  oath,
+  joiningWa,
+  joiningFa,
+  newSentenceWa,
+  newSentenceFa,
+  circumstance,
+  company,
+
+  /// The فَ of the answer to a condition.
+  result,
+
+  /// Also before a past tense or a command, where "so that" would be wrong.
+  cause,
+  purpose,
+
+  /// The لْ of a command.
+  command,
+  emphasis,
+  future,
+  whether,
+  article,
+
+  /// The يَا before a name and the مَّ of ٱللَّهُمَّ.
+  calling,
+  la,
+  lam,
+  lan,
+  prohibition,
+  law,
+
+  /// The extra بِ, which has no meaning of its own: see [_extraBa].
+  onlyStress,
+}
+
+/// The meaning of the particles written joined to a word, by tag and letters
+/// without vowels. A pair that is not here has none: no short word is certain
+/// for it (the hamza of a question, the address suffix, the lām of distance, ha
+/// of attention, preventive mā, supplemental particles, the nūn of emphasis).
+/// The one ما tagged as a negative (38:70) is preventive mā.
+const _particleMeanings = <String, Map<String, ParticleMeaning>>{
+  'P|P|PREF': {
+    'ب': ParticleMeaning.ba,
+    'ل': ParticleMeaning.li,
+    'ك': ParticleMeaning.ka,
+    'و': ParticleMeaning.oath,
+    'ت': ParticleMeaning.oath,
+  },
+  'P|P|SUFF': {'ل': ParticleMeaning.li},
+  'P|CONJ|PREF': {'و': ParticleMeaning.joiningWa, 'ف': ParticleMeaning.joiningFa},
+  'P|REM|PREF': {'و': ParticleMeaning.newSentenceWa, 'ف': ParticleMeaning.newSentenceFa},
+  'P|CIRC|PREF': {'و': ParticleMeaning.circumstance},
+  'P|COM|PREF': {'و': ParticleMeaning.company},
+  'P|RSLT|PREF': {'ف': ParticleMeaning.result},
+  'P|CAUS|PREF': {'ف': ParticleMeaning.cause},
+  'P|PRP|PREF': {'ل': ParticleMeaning.purpose},
+  'P|IMPV|PREF': {'ل': ParticleMeaning.command},
+  'P|EMPH|PREF': {'ل': ParticleMeaning.emphasis},
+  'P|FUT|PREF': {'س': ParticleMeaning.future},
+  'P|EQ|PREF': {'أ': ParticleMeaning.whether, 'ء': ParticleMeaning.whether},
+  'P|DET|PREF': {
+    'ٱل': ParticleMeaning.article,
+    'ال': ParticleMeaning.article,
+    'ل': ParticleMeaning.article,
+  },
+  'P|VOC|PREF': {'ي': ParticleMeaning.calling},
+  'P|VOC|SUFF': {'م': ParticleMeaning.calling},
+  'P|NEG': {'لا': ParticleMeaning.la, 'لم': ParticleMeaning.lam, 'لن': ParticleMeaning.lan},
+  'P|PRO': {'لا': ParticleMeaning.prohibition},
+  'P|COND': {'لو': ParticleMeaning.law},
 };
 
 /// Where the لا of أَلَّا only adds stress and "not" would turn the sense
@@ -370,9 +549,6 @@ const _extraBa = {
   81025003, 82016004, 86014003, 88022003, 95008003,
 };
 
-/// What is shown for it.
-const _onlyStress = 'only for stress';
-
 /// The meaning of piece [index] of [word] where it is an attached particle,
 /// e.g. "with, by, in"; empty otherwise, and where the meaning is not certain.
 ///
@@ -383,11 +559,11 @@ String segmentMeaning(Word word, int index) {
   final seg = word.segments[index];
   final tags = seg.tags;
   final letters = stripMarks(seg.form);
-  final meaning = _particleMeanings[tags.toString()]?[letters] ?? '';
-  if (meaning.isEmpty) return '';
+  final meaning = _particleMeanings[tags.toString()]?[letters];
+  if (meaning == null) return '';
   if (tags.has('NEG') && _stressingLa.contains(word.loc.packed)) return '';
   if (letters == 'ب' && tags.toString() == 'P|P|PREF' && _extraBa.contains(word.loc.packed)) {
-    return _onlyStress;
+    return l10n.grammar.meaning(ParticleMeaning.onlyStress);
   }
   final next = index + 1 < word.segments.length ? word.segments[index + 1].tags : null;
   if (next != null) {
@@ -398,24 +574,37 @@ String segmentMeaning(Word word, int index) {
     // "With" goes with a noun only (3:142 has a verb).
     if (tags.has('COM') && next.pos == 'V') return '';
   }
-  return meaning;
+  return l10n.grammar.meaning(meaning);
 }
 
+/// The fact that says [value].
+GrammarFact _fact(FactValue value) {
+  final text = l10n.grammar.fact(value);
+  return GrammarFact(
+    value.key,
+    l10n.grammar.factLabel(value.key),
+    text.main,
+    further: [if (text.further.isNotEmpty) text.further],
+    bracket: text.bracket,
+    bracketIsArticle: value == FactValue.withArticle && text.bracket.isNotEmpty,
+    arabic: value.arabic,
+  );
+}
+
+/// The fact [key] with [value], or as unknown where that is null.
+GrammarFact _factOr(GrammarKey key, FactValue? value) =>
+    value == null ? GrammarFact.unknown(key, l10n.grammar.factLabel(key)) : _fact(value);
+
 /// Whether the word is definite, in the user's "type" terms.
-GrammarFact _typeFact(Word word) {
+FactValue _typeOf(Word word) {
   final tags = word.tags;
-  final hasArticle = word.segments.any((s) => s.tags.has('DET') && s.tags.isPrefix);
-  if (hasArticle) return const GrammarFact('Type', 'Definite (ال)', 'مَعْرِفَة');
-  if (tags.has('PN')) return const GrammarFact('Type', 'Definite (proper noun)', 'مَعْرِفَة');
-  if (tags.has('PRON') || tags.has('DEM') || tags.has('REL')) {
-    return const GrammarFact('Type', 'Definite', 'مَعْرِفَة');
-  }
-  if (tags.has('INDEF')) return const GrammarFact('Type', 'Indefinite', 'نَكِرَة');
+  if (word.segments.any((s) => s.tags.has('DET') && s.tags.isPrefix)) return FactValue.withArticle;
+  if (tags.has('PN')) return FactValue.properNoun;
+  if (tags.has('PRON') || tags.has('DEM') || tags.has('REL')) return FactValue.definite;
+  if (tags.has('INDEF')) return FactValue.indefinite;
   final after = word.segments.skip(word.mainSegment + 1);
-  if (after.any((s) => s.tags.has('PRON') && s.tags.isSuffix)) {
-    return const GrammarFact('Type', 'Definite (muḍāf to a pronoun)', 'مَعْرِفَة');
-  }
-  return const GrammarFact('Type', 'Muḍāf or without tanwīn', '');
+  if (after.any((s) => s.tags.has('PRON') && s.tags.isSuffix)) return FactValue.mudafToPronoun;
+  return FactValue.withoutTanwin;
 }
 
 /// The facts the user records for a word.
@@ -427,80 +616,79 @@ List<GrammarFact> grammarFacts(Word word) {
   final pgn = Pgn.of(tags);
   switch (tags.pos) {
     case 'N':
-      final status = tags.has('NOM')
-          ? const GrammarFact('Status', 'Nominative · rafʿ', 'مَرْفُوع')
-          : tags.has('ACC')
-              ? const GrammarFact('Status', 'Accusative · naṣb', 'مَنْصُوب')
+      return [
+        _factOr(
+          GrammarKey.status,
+          tags.has('NOM')
+              ? FactValue.nominative
+              : tags.has('ACC')
+              ? FactValue.accusative
               : tags.has('GEN')
-                  ? const GrammarFact('Status', 'Genitive · jarr', 'مَجْرُور')
-                  : const GrammarFact('Status', '—');
-      final number = switch (pgn?.number) {
-        'S' => const GrammarFact('Number', 'Singular', 'مُفْرَد'),
-        'D' => const GrammarFact('Number', 'Dual', 'مُثَنَّى'),
-        'P' => const GrammarFact('Number', 'Plural', 'جَمْع'),
-        // The corpus leaves the number off plain singulars.
-        _ => pgn != null && pgn.gender.isNotEmpty
-            ? const GrammarFact('Number', 'Singular', 'مُفْرَد')
-            : const GrammarFact('Number', '—'),
-      };
-      final gender = switch (pgn?.gender) {
-        'M' => const GrammarFact('Gender', 'Masculine', 'مُذَكَّر'),
-        'F' => const GrammarFact('Gender', 'Feminine', 'مُؤَنَّث'),
-        _ => const GrammarFact('Gender', '—'),
-      };
-      return [status, number, gender, _typeFact(word)];
+              ? FactValue.genitive
+              : null,
+        ),
+        _factOr(GrammarKey.number, switch (pgn?.number) {
+          'S' => FactValue.singular,
+          'D' => FactValue.dual,
+          'P' => FactValue.plural,
+          // The corpus leaves the number off plain singulars.
+          _ => pgn != null && pgn.gender.isNotEmpty ? FactValue.singular : null,
+        }),
+        _factOr(GrammarKey.gender, switch (pgn?.gender) {
+          'M' => FactValue.masculine,
+          'F' => FactValue.feminine,
+          _ => null,
+        }),
+        _fact(_typeOf(word)),
+      ];
     case 'V':
-      final tense = tags.has('PERF')
-          ? const GrammarFact('Tense', 'Past · māḍī', 'مَاضٍ')
-          : tags.has('IMPF')
-              ? const GrammarFact('Tense', 'Present-future · muḍāriʿ', 'مُضَارِع')
+      final person = l10n.grammar.factLabel(GrammarKey.person);
+      return [
+        _factOr(
+          GrammarKey.tense,
+          tags.has('PERF')
+              ? FactValue.past
+              : tags.has('IMPF')
+              ? FactValue.presentFuture
               : tags.has('IMPV')
-                  ? const GrammarFact('Tense', 'Command · amr', 'أَمْر')
-                  : const GrammarFact('Tense', '—');
-      final person = GrammarFact('Person', pgn == null ? '—' : _capitalise(pgn.long));
-      final voice = tags.has('PASS')
-          ? const GrammarFact('Voice', 'Passive', 'مَجْهُول')
-          : const GrammarFact('Voice', 'Active', 'مَعْلُوم');
-      final mood = switch (tags.value('MOOD')) {
-        'IND' => const GrammarFact('Mood', 'Indicative · marfūʿ', 'مَرْفُوع'),
-        'SUBJ' => const GrammarFact('Mood', 'Subjunctive · manṣūb', 'مَنْصُوب'),
-        'JUS' => const GrammarFact('Mood', 'Jussive · majzūm', 'مَجْزُوم'),
-        // The nun takes the place of the ending that shows a mood.
-        'EMPH' => const GrammarFact('Mood', 'With the $_nunOfEmphasis', 'نُون التَّوْكِيد'),
-        _ => const GrammarFact('Mood', '—'),
-      };
-      return [tense, person, voice, mood];
+              ? FactValue.command
+              : null,
+        ),
+        pgn == null
+            ? GrammarFact.unknown(GrammarKey.person, person)
+            : GrammarFact(GrammarKey.person, person, l10n.common.sentence(pgn.long)),
+        _fact(tags.has('PASS') ? FactValue.passive : FactValue.active),
+        _factOr(GrammarKey.mood, switch (tags.value('MOOD')) {
+          'IND' => FactValue.indicative,
+          'SUBJ' => FactValue.subjunctive,
+          'JUS' => FactValue.jussive,
+          'EMPH' => FactValue.withNun,
+          _ => null,
+        }),
+      ];
     default:
-      return [GrammarFact('Kind', _capitalise(kindLabel(tags)))];
+      final (:name, :bracket) = _particleName(tags);
+      return [
+        GrammarFact(
+          GrammarKey.kind,
+          l10n.grammar.factLabel(GrammarKey.kind),
+          l10n.common.sentence(name),
+          bracket: bracket,
+        ),
+      ];
   }
 }
-
-String _capitalise(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 /// One of the ten verb families (forms), or a pattern outside them.
 class FamilyInfo {
   const FamilyInfo({
-    required this.form,
-    required this.roman,
-    required this.perfect,
-    required this.imperfect,
-    required this.verbalNoun,
-    required this.activeParticiple,
-    required this.passiveParticiple,
-    required this.short,
-    required this.meaning,
-  });
-
-  const FamilyInfo._outside({
     required this.form,
     required this.perfect,
     required this.imperfect,
     required this.verbalNoun,
     required this.activeParticiple,
     this.passiveParticiple = '',
-    required this.short,
-    required this.meaning,
-  }) : roman = 'Outside the ten families';
+  });
 
   /// 1 to 10, or higher for a pattern that [isOutside].
   final int form;
@@ -510,7 +698,7 @@ class FamilyInfo {
   bool get isOutside => form > 10;
 
   /// "IV", or "Outside the ten families".
-  final String roman;
+  String get roman => isOutside ? l10n.grammar.outsideFamilies : l10n.grammar.familyNumber(form);
 
   /// Pattern on ف ع ل, e.g. "أَفْعَلَ".
   final String perfect;
@@ -522,127 +710,93 @@ class FamilyInfo {
   final String passiveParticiple;
 
   /// One short line, e.g. "to cause / to make (causative)".
-  final String short;
+  String get short => l10n.grammar.familyShort(form);
 
   /// What the family usually adds to the root meaning, in full.
-  final String meaning;
+  String get meaning => l10n.grammar.familyMeaning(form);
 
   /// "Family IV", or "Outside the ten families".
-  String get title => isOutside ? roman : 'Family $roman';
+  String get title => isOutside ? l10n.grammar.outsideFamilies : l10n.grammar.familyTitle(form);
 }
 
 const _families = <FamilyInfo>[
   FamilyInfo(
     form: 1,
-    roman: 'I',
     perfect: 'فَعَلَ',
     imperfect: 'يَفْعَلُ',
     verbalNoun: 'فَعْل',
     activeParticiple: 'فَاعِل',
     passiveParticiple: 'مَفْعُول',
-    short: 'the plain verb',
-    meaning: 'The base meaning of the root. The middle vowel and the verbal noun '
-        'vary from verb to verb and have to be learned.',
   ),
   FamilyInfo(
     form: 2,
-    roman: 'II',
     perfect: 'فَعَّلَ',
     imperfect: 'يُفَعِّلُ',
     verbalNoun: 'تَفْعِيل',
     activeParticiple: 'مُفَعِّل',
     passiveParticiple: 'مُفَعَّل',
-    short: 'to do it intensely, or make someone do it',
-    meaning: 'Doing it intensively or repeatedly, or making someone or something do it.',
   ),
   FamilyInfo(
     form: 3,
-    roman: 'III',
     perfect: 'فَاعَلَ',
     imperfect: 'يُفَاعِلُ',
     verbalNoun: 'مُفَاعَلَة / فِعَال',
     activeParticiple: 'مُفَاعِل',
     passiveParticiple: 'مُفَاعَل',
-    short: 'to do it with or towards someone',
-    meaning: 'Doing it to or with someone else; an action directed at another, '
-        'or an attempt.',
   ),
   FamilyInfo(
     form: 4,
-    roman: 'IV',
     perfect: 'أَفْعَلَ',
     imperfect: 'يُفْعِلُ',
     verbalNoun: 'إِفْعَال',
     activeParticiple: 'مُفْعِل',
     passiveParticiple: 'مُفْعَل',
-    short: 'to cause / to make (causative)',
-    meaning: 'Causing it: making someone or something do or become the root meaning.',
   ),
   FamilyInfo(
     form: 5,
-    roman: 'V',
     perfect: 'تَفَعَّلَ',
     imperfect: 'يَتَفَعَّلُ',
     verbalNoun: 'تَفَعُّل',
     activeParticiple: 'مُتَفَعِّل',
     passiveParticiple: 'مُتَفَعَّل',
-    short: 'to do it to oneself, step by step',
-    meaning: 'The reflexive of family II: doing it to oneself, gradually or with effort.',
   ),
   FamilyInfo(
     form: 6,
-    roman: 'VI',
     perfect: 'تَفَاعَلَ',
     imperfect: 'يَتَفَاعَلُ',
     verbalNoun: 'تَفَاعُل',
     activeParticiple: 'مُتَفَاعِل',
     passiveParticiple: 'مُتَفَاعَل',
-    short: 'to do it to one another',
-    meaning: 'Doing it to one another (reciprocal), or pretending to.',
   ),
   FamilyInfo(
     form: 7,
-    roman: 'VII',
     perfect: 'اِنْفَعَلَ',
     imperfect: 'يَنْفَعِلُ',
     verbalNoun: 'اِنْفِعَال',
     activeParticiple: 'مُنْفَعِل',
-    passiveParticiple: '',
-    short: 'it happens to the subject',
-    meaning: 'It happens to the subject: the passive or reflexive of family I.',
   ),
   FamilyInfo(
     form: 8,
-    roman: 'VIII',
     perfect: 'اِفْتَعَلَ',
     imperfect: 'يَفْتَعِلُ',
     verbalNoun: 'اِفْتِعَال',
     activeParticiple: 'مُفْتَعِل',
     passiveParticiple: 'مُفْتَعَل',
-    short: 'to do for oneself (reflexive)',
-    meaning: 'Doing it for oneself or with deliberate effort; often reflexive.',
   ),
   FamilyInfo(
     form: 9,
-    roman: 'IX',
     perfect: 'اِفْعَلَّ',
     imperfect: 'يَفْعَلُّ',
     verbalNoun: 'اِفْعِلَال',
     activeParticiple: 'مُفْعَلّ',
-    passiveParticiple: '',
-    short: 'to take on a colour or trait',
-    meaning: 'Taking on a colour or a physical trait.',
   ),
   FamilyInfo(
     form: 10,
-    roman: 'X',
     perfect: 'اِسْتَفْعَلَ',
     imperfect: 'يَسْتَفْعِلُ',
     verbalNoun: 'اِسْتِفْعَال',
     activeParticiple: 'مُسْتَفْعِل',
     passiveParticiple: 'مُسْتَفْعَل',
-    short: 'to seek it or ask for it',
-    meaning: 'Seeking it or asking for it, or considering something to have that quality.',
   ),
 ];
 
@@ -650,36 +804,27 @@ const _families = <FamilyInfo>[
 /// ([Lemma.form]), so that words of different patterns do not share a group on
 /// the page of a root, or a note; but no numeral is ever shown.
 const _outsideFamilies = <int, FamilyInfo>{
-  11: FamilyInfo._outside(
+  11: FamilyInfo(
     form: 11,
     perfect: 'اِفْعَالَّ',
     imperfect: 'يَفْعَالُّ',
     verbalNoun: 'اِفْعِيلَال',
     activeParticiple: 'مُفْعَالّ',
-    short: 'a rare pattern for colours',
-    meaning: 'Family IX with a long alif: a deep colour. It is too rare to be '
-        'one of the ten families.',
   ),
-  12: FamilyInfo._outside(
+  12: FamilyInfo(
     form: 12,
     perfect: 'فَعْلَلَ',
     imperfect: 'يُفَعْلِلُ',
     verbalNoun: 'فَعْلَلَة',
     activeParticiple: 'مُفَعْلِل',
     passiveParticiple: 'مُفَعْلَل',
-    short: 'a four-letter pattern',
-    meaning: 'Built on four letters instead of three, so it is none of the ten '
-        'families.',
   ),
-  13: FamilyInfo._outside(
+  13: FamilyInfo(
     form: 13,
     perfect: 'اِفْعَلَلَّ',
     imperfect: 'يَفْعَلِلُّ',
     verbalNoun: 'اِفْعِلَّال',
     activeParticiple: 'مُفْعَلِلّ',
-    short: 'a four-letter pattern',
-    meaning: 'Built on four letters instead of three, with the last one doubled, '
-        'so it is none of the ten families.',
   ),
 };
 
@@ -692,11 +837,17 @@ List<FamilyInfo> get allFamilies => _families;
 FamilyInfo? familyInfo(int form) =>
     form >= 1 && form <= _families.length ? _families[form - 1] : _outsideFamilies[form];
 
+/// Which form of a verb a cell of its short conjugation holds.
+enum SarfForm { perfect, imperfect, verbalNoun, activeParticiple, passiveParticiple, command }
+
 /// One cell of the short conjugation (ṣarf ṣaghīr) row.
 class SarfCell {
-  const SarfCell(this.label, this.arabicLabel, this.text, [this.note = '']);
+  const SarfCell(this.kind, this.label, this.arabicLabel, this.text, [this.note = '']);
 
-  /// "Perfect", "Imperfect", "Verbal noun", …
+  final SarfForm kind;
+
+  /// "Perfect", "Imperfect", "Verbal noun", …; to show, not to tell the cells
+  /// apart by: that is [kind].
   final String label;
 
   /// "مَاضٍ", "مُضَارِع", …
@@ -745,21 +896,27 @@ List<SarfCell> sarfOf(QuranRepo repo, Lemma lemma) {
   if (verb != null && verb.imperfect.isNotEmpty && verb.imperfectTag != '3MS|MOOD:IND') {
     final parts = verb.imperfectTag.split('|');
     final pgn = Pgn.of(TagSet(['V', parts.first]));
-    imperfectNote = [
+    imperfectNote = l10n.common.list([
       if (pgn != null) pgn.short,
-      if (parts.length > 1 && parts[1] == 'MOOD:SUBJ') 'subjunctive',
-      if (parts.length > 1 && parts[1] == 'MOOD:JUS') 'jussive',
-    ].join(', ');
+      if (parts.length > 1 && parts[1] == 'MOOD:SUBJ') l10n.grammar.subjunctive,
+      if (parts.length > 1 && parts[1] == 'MOOD:JUS') l10n.grammar.jussive,
+    ]);
   }
 
   String? orNull(String? s) => s == null || s.isEmpty ? null : s;
+  SarfCell cell(SarfForm form, String arabicLabel, String? text, [String note = '']) =>
+      SarfCell(form, l10n.grammar.form(form), arabicLabel, text, note);
   return [
-    SarfCell('Perfect', 'مَاضٍ', verb != null && verb.isCitation && verb.hasPerfect ? verb.text : null),
-    SarfCell('Imperfect', 'مُضَارِع', orNull(verb?.imperfect), imperfectNote),
-    SarfCell('Verbal noun', 'مَصْدَر', orNull(verbalNoun?.text)),
-    SarfCell('Active participle', 'اِسْم فَاعِل', orNull(active?.text)),
-    SarfCell('Passive participle', 'اِسْم مَفْعُول', orNull(passive?.text)),
-    SarfCell('Command', 'أَمْر', orNull(verb?.imperative)),
+    cell(
+      SarfForm.perfect,
+      'مَاضٍ',
+      verb != null && verb.isCitation && verb.hasPerfect ? verb.text : null,
+    ),
+    cell(SarfForm.imperfect, 'مُضَارِع', orNull(verb?.imperfect), imperfectNote),
+    cell(SarfForm.verbalNoun, 'مَصْدَر', orNull(verbalNoun?.text)),
+    cell(SarfForm.activeParticiple, 'اِسْم فَاعِل', orNull(active?.text)),
+    cell(SarfForm.passiveParticiple, 'اِسْم مَفْعُول', orNull(passive?.text)),
+    cell(SarfForm.command, 'أَمْر', orNull(verb?.imperative)),
   ];
 }
 
