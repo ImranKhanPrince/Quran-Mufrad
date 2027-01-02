@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/app.dart';
 import 'package:mufradat/core/core.dart';
 import 'package:mufradat/features/reader/reader_screen.dart';
+import 'package:mufradat/features/settings/backup_section.dart' show recoveryText;
 import 'package:mufradat/features/settings/licences_page.dart';
+import 'package:mufradat/l10n/l10n.dart' show setAppLanguage;
 import 'package:mufradat/ui/shell/shell.dart';
 import 'package:mufradat/ui/widgets/widgets.dart';
 
@@ -301,6 +303,25 @@ void main() {
         recoveryLine(RecoveryNotice(from: from, backupUnread: true)),
         'The backup could not be read.',
       );
+    }
+  });
+
+  test('in Bangla it says what the backup section says, as a sentence', () {
+    setAppLanguage(AppLanguage.bn);
+    addTearDown(() => setAppLanguage(AppLanguage.en));
+    for (final notice in const [
+      RecoveryNotice(from: DataCopy.backup),
+      RecoveryNotice(from: DataCopy.primary, records: 3),
+      RecoveryNotice(from: DataCopy.primary),
+      RecoveryNotice(from: DataCopy.primary, backupUnread: true),
+      RecoveryNotice(from: null, backupUnread: true),
+      RecoveryNotice(from: DataCopy.primary, merged: 1),
+      RecoveryNotice(from: DataCopy.primary, merged: 13),
+      RecoveryNotice(from: null),
+    ]) {
+      final title = recoveryText(notice).title;
+      expect(title, isNot(endsWith('।')));
+      expect(recoveryLine(notice), '$title।');
     }
   });
 }

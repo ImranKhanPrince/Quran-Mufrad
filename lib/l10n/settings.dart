@@ -280,13 +280,13 @@ final class SettingsBn implements SettingsText {
       ? 'একই শব্দ একাধিকবার ছিল, এখন একটিই।'
       : 'কিছু শব্দ একাধিকবার ছিল, এখন একবার করেই আছে।';
   @override
-  String get wordsRestored => 'ব্যাকআপ কপি থেকে আপনার শব্দগুলো ফিরিয়ে আনা হয়েছে।';
+  String get wordsRestored => 'ব্যাকআপ থেকে আপনার শব্দগুলো ফিরিয়ে আনা হয়েছে।';
   @override
-  String get backupNotRead => 'ব্যাকআপ পড়া যায়নি।';
+  String get backupNotRead => 'ব্যাকআপটি পড়া যায়নি।';
   @override
-  String get backupHasMore => 'ব্যাকআপে এমন কিছু পরিবর্তন আছে, যা এখানে নেই।';
+  String get backupHasMore => 'ব্যাকআপে এমন পরিবর্তন আছে যা এখানে নেই।';
   @override
-  String get someDamaged => 'আপনার কিছু শব্দ বা নোট নষ্ট হয়ে গেছে।';
+  String get someDamaged => 'আপনার কিছু শব্দ বা নোট নষ্ট হয়েছে।';
   @override
   String get wordsNotRead => 'আপনার সেভ করা শব্দগুলো পড়া যায়নি।';
 }
