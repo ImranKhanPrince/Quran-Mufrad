@@ -93,7 +93,7 @@ class _OccurrencesPageState extends State<OccurrencesPage> {
                               (context, index) => switch (_table.rows[index]) {
                                 SurahRow(:final surah, :final count) => ListHeading(
                                   text: TextSpan(
-                                    text: repo.meta(surah).nameEn,
+                                    text: repo.meta(surah).name,
                                     style: AppType.body.on(c.t1),
                                     children: [
                                       TextSpan(text: ' · $count', style: AppType.meta.on(c.t3)),

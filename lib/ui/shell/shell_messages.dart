@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import 'undo_bar.dart';
 
 /// What the app has to say about the user's words wherever he is, in the
@@ -43,22 +44,19 @@ class ShellMessages extends ChangeNotifier {
       final id = '${(now.from, now.keptAt, now.backupUnread, now.records, now.merged)}';
       if (id == _readId || (_recovery != null && id == _noticeId)) return;
       _noticeId = id;
-      _recovery = StandingMessage(recoveryLine(now), action: 'Details', onAction: onDetails);
+      _recovery = _message(() => recoveryLine(now));
     }
     notifyListeners();
   }
 
   void _onSaveFailed() {
     if (saveFailed.value == (_failure != null)) return;
-    _failure = saveFailed.value
-        ? StandingMessage(
-            'Your last changes could not be saved.',
-            action: 'Details',
-            onAction: onDetails,
-          )
-        : null;
+    _failure = saveFailed.value ? _message(() => l10n.settings.changesNotSaved) : null;
     notifyListeners();
   }
+
+  StandingMessage _message(String Function() text) =>
+      StandingMessage.live(text, action: () => l10n.common.details, onAction: onDetails);
 
   @override
   void dispose() {
@@ -70,11 +68,10 @@ class ShellMessages extends ChangeNotifier {
 
 /// [notice] in one line. It only speaks of restored words if there are any.
 String recoveryLine(RecoveryNotice notice) => switch (notice.from) {
-  _ when notice.merged == 1 => 'A word listed more than once is now one.',
-  _ when notice.merged > 1 => 'Words listed more than once are now one.',
-  DataCopy.previous || DataCopy.backup => 'Your words were restored from a backup copy.',
-  DataCopy.primary || null when notice.backupUnread => 'The backup could not be read.',
-  DataCopy.primary when notice.records == 0 => 'The backup has changes that are not here.',
-  DataCopy.primary => 'Some of your words or notes are damaged.',
-  null => 'Your saved words could not be read.',
+  _ when notice.merged > 0 => l10n.settings.wordsMerged(notice.merged),
+  DataCopy.previous || DataCopy.backup => l10n.settings.wordsRestored,
+  DataCopy.primary || null when notice.backupUnread => l10n.settings.backupNotRead,
+  DataCopy.primary when notice.records == 0 => l10n.settings.backupHasMore,
+  DataCopy.primary => l10n.settings.someDamaged,
+  null => l10n.settings.wordsNotRead,
 };

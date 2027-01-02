@@ -2443,7 +2443,9 @@ void main() {
             expect(now[key], had[key], reason: key);
           }
           expect(now['settings'], {
-            'language': 'bn', 'arabicFont': 'madinah', 'pieceMeanings': false,
+            'arabicFont': 'madinah',
+            'language': 'en', // the default of the tests
+            'pieceMeanings': false,
             ...had['settings'] as Map,
           });
           expect(store.notice.value, isNull);
@@ -2679,6 +2681,40 @@ void main() {
       final now = a.settings.value;
       expect((now.theme, now.language, now.pieceMeanings), (AppTheme.dark, AppLanguage.en, true));
       await heard.cancel();
+    });
+
+    test('a tab with nothing of its own puts the log back with its timer, not at once', () async {
+      // Every tab hears of a save at the same moment. One that wrote at once,
+      // only to put the log back, could write over what another tab, with a
+      // change of its own, is just saving. Real time: the timer is 1.5 s.
+      final a = await open(_Tab(browser), autosave: true);
+      addTearDown(a.dispose);
+      a.grade(amana, root: true, family: true, meaning: true);
+      await a.flush();
+      await pumpEventQueue();
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      // An older build in another tab saves a word, without the log.
+      final document = decode(browser.words!)..remove('reviewLog');
+      document['savedAt'] += 1000;
+      (document['words'] as Map)[kitab.key] = {'s': 'l', 'src': <int>[], 'a': 1, 'u': 1};
+      browser.words = jsonEncode(document);
+      var writes = 0;
+      final heard = browser.written.stream.listen((event) {
+        if (event.$2 == ChangedElsewhere.words) writes++;
+      });
+      addTearDown(heard.cancel);
+      browser.written.add((_Tab(browser), ChangedElsewhere.words));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(writes, 1, reason: 'only the other tab has written so far');
+      expect(decode(browser.words!)['reviewLog'], isNull);
+      expect(a.entries.map((entry) => entry.lemma), containsAll([amana, kitab]));
+      expect(a.reviewDays().single.reviews, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 2000));
+      expect(writes, 2);
+      expect(decode(browser.words!)['reviewLog'], isNotNull);
+      expect(wordsIn(browser.words), {amana.key, kitab.key});
+      await Future<void>.delayed(const Duration(milliseconds: 2000));
+      expect(writes, 2, reason: 'and then it is quiet');
     });
 
     test('a notice dismissed in one tab stays away from the other', () async {

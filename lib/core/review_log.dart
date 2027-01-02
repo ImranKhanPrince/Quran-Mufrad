@@ -43,7 +43,7 @@ class ReviewLog {
     if (json['answers'] case final Map<String, dynamic> answers) {
       for (final MapEntry(:key, :value) in answers.entries) {
         if (value is! List) continue;
-        _addAnswers(currentKey(key), value.whereType<int>().where((answer) => answer > 0));
+        _addAnswers(currentKey(key), value.whereType<int>().where(_isAnswer));
       }
     }
     _trim();
@@ -176,10 +176,24 @@ class ReviewLog {
   static List<int>? _row(Object? row) => switch (row) {
         // More columns may come from a later build.
         [final int reviews, final int later, final int known, ...]
-            when known >= 0 && later >= known && reviews >= later && reviews > 0 =>
+            when known >= 0 &&
+                later >= known &&
+                reviews >= later &&
+                reviews > 0 &&
+                reviews <= _mostInADay =>
           [reviews, later, known],
         _ => null,
       };
+
+  /// More reviews than one run can make in a day: such a row is not a count.
+  static const int _mostInADay = 1000000;
+
+  /// The answers of a file are seconds times 8. One that is no time before the
+  /// year 2200 (written in milliseconds, or broken) would stay the latest for
+  /// good, and could not be shown.
+  static const int _lastAnswer = 7258118400 * 8;
+
+  static bool _isAnswer(int answer) => answer > 0 && answer < _lastAnswer;
 
   static ReviewDay _sum(DateTime day, Iterable<List<int>> rows) => (
         day: day,

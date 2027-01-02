@@ -333,7 +333,7 @@ enum AppTheme { system, light, dark }
 @immutable
 class Settings {
   const Settings({
-    this.language = AppLanguage.bn,
+    AppLanguage? language,
     this.theme = AppTheme.system,
     this.arabicScale = 1.0,
     this.arabicFont = ArabicFont.madinah,
@@ -345,9 +345,13 @@ class Settings {
     this.sessionLength = 5,
     this.lastSurah = 1,
     this.lastAyah = 1,
-  });
+  }) : _language = language;
 
-  final AppLanguage language;
+  /// Null where nothing says: a `const` cannot have a variable as its default.
+  final AppLanguage? _language;
+
+  /// The language of the app's text and of the meanings.
+  AppLanguage get language => _language ?? defaultAppLanguage;
 
   final AppTheme theme;
 
@@ -370,7 +374,7 @@ class Settings {
   /// Tapping an uncollected word in the reader also collects it.
   final bool collectOnTap;
 
-  /// Show what particles (harf) and pronouns mean.
+  /// Show what each harf and pronoun means in the breakdown of a word.
   final bool pieceMeanings;
 
   /// The session length last chosen on the Revise start screen.
@@ -395,7 +399,7 @@ class Settings {
     int? lastAyah,
   }) =>
       Settings(
-        language: language ?? this.language,
+        language: language ?? _language,
         theme: theme ?? this.theme,
         arabicScale: (arabicScale ?? this.arabicScale).clamp(0.8, 1.6),
         arabicFont: arabicFont ?? this.arabicFont,
@@ -424,11 +428,13 @@ class Settings {
         'lastAyah': lastAyah,
       };
 
-  /// Reads what it can: for a value that is missing or of the wrong type the
-  /// one in [absent] stands. An older build writes only the settings it has.
-  static Settings _fromJson(Object? j, {Settings absent = const Settings()}) {
-    if (j is! Map<String, dynamic>) return absent;
-    return absent.copyWith(
+  /// Reads what it can: a value that is missing or of the wrong type stays as
+  /// it is [here]. That is the default at a start. With settings from another
+  /// window or from a file it is what the app has now: one of an older version
+  /// does not know every setting, and must not reset those.
+  static Settings _fromJson(Object? j, {Settings here = const Settings()}) {
+    if (j is! Map<String, dynamic>) return here;
+    return here.copyWith(
       language: AppLanguage.values.asNameMap()[j['language']],
       theme: AppTheme.values.asNameMap()[j['theme']],
       arabicScale: _as<num>(j['arabicScale'])?.toDouble(),
@@ -724,7 +730,7 @@ class UserStore {
       }
     }
     if (saved.settings case final own?) {
-      _settings.value = _sane(Settings._fromJson(own['settings'], absent: _settings.value));
+      _settings.value = _sane(Settings._fromJson(own['settings'], here: _settings.value));
       notice ??= RecoveryNotice.fromJson(own['notice']);
       _earlierDone = _as(own['earlierDone']);
       _moving = RecoveryNotice.fromJson(own['moving']);
@@ -1405,8 +1411,15 @@ class UserStore {
 
   Future<void> _saveWords() async {
     try {
+      final own = _wordsDirty;
       await _takeChanged();
       if (!_wordsDirty) return;
+      // Without changes of its own this window was only told of another one's
+      // save, and has something to put back that an older build left out. Every
+      // window hears of that save at the same moment: one that writes now
+      // could write over what another is just saving. The timer that
+      // _takeChanged has set writes it, after reading once more.
+      if (!own && _timed) return;
       _wordsDirty = false;
       final document = _document(past: _past);
       final savedAt = _savedAt;
@@ -1544,8 +1557,12 @@ class UserStore {
     if (_past.length == 1 && savedAtOf(text) == loaded.savedAt) return true;
     final backup = _Content.of(repo, decodeDocument(text));
     _backupAt = backup.savedAt;
-    // Whatever becomes of its words, its reviews are counted.
-    if (_log.unite(backup.log)) {
+    // Whatever becomes of its words, its reviews are counted. Answers to words
+    // that are not here are kept, but are no reason to write: they are never
+    // written. If the backup brings such a word back, the merge below writes.
+    final news = backup.log.hasMoreThan(_log, _isThere);
+    _log.unite(backup.log);
+    if (news) {
       _changes.fire();
       _scheduleSave();
     }
@@ -1788,8 +1805,12 @@ class UserStore {
       }
       if (_settingsDirty) return;
       final here = _settings.value;
-      _settings.value = Settings._fromJson(document['settings'], absent: here)
+      final theirs = document['settings'];
+      _settings.value = Settings._fromJson(theirs, here: here)
           .copyWith(lastSurah: here.lastSurah, lastAyah: here.lastAyah);
+      // A window of an older version has dropped what it does not know. The
+      // next start must find it again.
+      if (theirs is Map && !here._toJson().keys.every(theirs.containsKey)) _scheduleSettings();
     } catch (e) {
       debugPrint('Mufradat: the settings of another window are unreadable: $e');
     }
@@ -1838,8 +1859,7 @@ class UserStore {
       _merge(content, base: _Content());
     } else {
       _replaceWords(content);
-      _settings.value =
-          _sane(Settings._fromJson(document['settings'], absent: _settings.value));
+      _settings.value = _sane(Settings._fromJson(document['settings'], here: _settings.value));
       _scheduleSettings();
       // Replacing everything by mistake should not cost the backup as well.
       _wordsAtStart = 0;

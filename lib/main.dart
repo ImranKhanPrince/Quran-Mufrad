@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'core/core.dart';
+import 'l10n/l10n.dart';
 import 'ui/shell/launch.dart';
 
 void main() {
@@ -13,11 +14,16 @@ void main() {
 
 /// Everything the first frame shows, read side by side: the Quran data, the
 /// user's words, the surah he left off in, so that the reader opens with its
-/// text, and the Arabic font he chose, so that no other shows first.
+/// text, and the Arabic font he chose, so that no other shows first. The
+/// language is known before all that, also to the page that says that the data
+/// could not be read.
 @visibleForTesting
 Future<(QuranRepo, UserStore)> loadApp({Storage? storage}) async {
   final place = storage ?? Storage.platform();
-  final saved = SavedData.read(place);
+  final saved = SavedData.read(place).then((data) {
+    setAppLanguage(data.language);
+    return data;
+  });
   final repo = await QuranRepo.load(
     firstSurah: saved.then((data) => data.lastSurah),
     arabicFont: saved.then((data) => data.arabicFont),

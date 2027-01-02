@@ -2,17 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'app_nav.dart';
 import 'breakpoints.dart';
+import 'language_scope.dart';
 
-(String, AppIconData) _face(AppTab tab) => switch (tab) {
-  AppTab.read => ('Read', AppIcons.read),
-  AppTab.revise => ('Revise', AppIcons.revise),
-  AppTab.library => ('Library', AppIcons.library),
-  AppTab.dictionary => ('Dictionary', AppIcons.dictionary),
-  AppTab.settings => ('Settings', AppIcons.settings),
+AppIconData _iconOf(AppTab tab) => switch (tab) {
+  AppTab.read => AppIcons.read,
+  AppTab.revise => AppIcons.revise,
+  AppTab.library => AppIcons.library,
+  AppTab.dictionary => AppIcons.dictionary,
+  AppTab.settings => AppIcons.settings,
 };
 
 /// The system text size, or a little less where the longest label would not fit
@@ -24,7 +26,7 @@ TextScaler _labelScaler(BuildContext context, double width) {
   var widest = 0.0;
   for (final tab in AppTab.values) {
     painter
-      ..text = TextSpan(text: _face(tab).$1, style: style)
+      ..text = TextSpan(text: tab.label, style: style)
       ..layout();
     widest = math.max(widest, painter.width);
   }
@@ -126,7 +128,7 @@ class NavRail extends StatelessWidget {
                             width: double.infinity,
                             child: Tappable(
                               onTap: onMark,
-                              semanticLabel: 'The marks',
+                              semanticLabel: l10n.settings.marks,
                               outset: const EdgeInsets.fromLTRB(-6, -6, -5, -6),
                               focusOffset: 0,
                               child: const Center(
@@ -178,7 +180,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final (label, icon) = _face(tab);
+    final label = tab.label;
     final color = active ? c.t1 : c.t3;
     final top = line == _ActiveLine.top;
     return Tappable(
@@ -214,7 +216,7 @@ class _NavItem extends StatelessWidget {
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppIcon(icon, color: color),
+              AppIcon(_iconOf(tab), color: color),
               const SizedBox(height: 5),
               Text(
                 label,

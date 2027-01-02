@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'app_nav.dart';
@@ -133,8 +134,9 @@ class ShellController extends ChangeNotifier implements AppNav {
   @override
   void openRoot(RootInfo root, {Lemma? from, String? back}) {
     if (_top.root?.id == root.id) return; // already on this page
-    final label = isPageOpen ? 'Back' : back;
-    _open(_ShellPage(root: root), (_) => rootPage(root, from, label));
+    // Above another page it is the plain way back.
+    final overPage = isPageOpen;
+    _open(_ShellPage(root: root), (_) => rootPage(root, from, overPage ? l10n.common.back : back));
   }
 
   @override
@@ -206,7 +208,7 @@ class ShellController extends ChangeNotifier implements AppNav {
         content: const MarksKey(),
         actions: [
           AppButton.outlined(
-            'OK',
+            l10n.common.ok,
             height: 46,
             autofocus: true,
             onTap: () => Navigator.of(context).pop(),

@@ -32,18 +32,37 @@ class WordLoc {
   String toString() => label;
 }
 
+/// The texts that the app shows in place of the English ones of a list, such as
+/// the meanings of all dictionary words, by their position in it. Every item of the
+/// list holds on to the same one, so that the items stay the same objects when
+/// the language changes.
+///
+/// Only `QuranRepo` sets [list].
+class ShownTexts<T extends Object> {
+  /// Null while the app shows English.
+  List<T>? list;
+}
+
+/// The names of one surah in the language of the app. [others] are names that
+/// other printings have; the search finds them.
+typedef SurahNames = ({String name, String meaning, List<String> others});
+
 /// One row of the surah list.
+///
+/// [name] and [meaning] are for display, in the language of the app
+/// (`QuranRepo.language`). Do not keep them: they change with it.
 @immutable
 class SurahMeta {
   const SurahMeta({
     required this.number,
     required this.nameAr,
     required this.nameEn,
-    required this.meaning,
+    required String meaning,
     required this.ayahCount,
     required this.place,
     required this.bismillahPre,
-  });
+    this.shown,
+  }) : meaningEn = meaning;
 
   final int number;
 
@@ -54,7 +73,22 @@ class SurahMeta {
   final String nameEn;
 
   /// "The Cow"
-  final String meaning;
+  final String meaningEn;
+
+  /// The names of all surahs in the language of the app.
+  final ShownTexts<SurahNames>? shown;
+
+  SurahNames? get _names => shown?.list?[number - 1];
+
+  /// "Al-Baqarah", or "আল-বাকারা"
+  String get name => _names?.name ?? nameEn;
+
+  /// "The Cow", or "গাভী"
+  String get meaning => _names?.meaning ?? meaningEn;
+
+  /// Other names of it in the language of the app. None in English.
+  List<String> get otherNames => _names?.others ?? const [];
+
   final int ayahCount;
 
   /// "makkah" or "madinah".
@@ -132,7 +166,7 @@ class Lemma {
     required this.pos,
     required this.kind,
     required this.count,
-    required this.gloss,
+    required String gloss,
     required this.imperfect,
     required this.imperfectTag,
     required this.imperative,
@@ -140,7 +174,8 @@ class Lemma {
     this.textTags = '',
     this.hasPerfect = true,
     this.otherForms = const {},
-  });
+    this.shown,
+  }) : glossEn = gloss;
 
   /// Index into [QuranRepo.lemmas]. Not stable across data rebuilds; persist
   /// [key] instead.
@@ -191,7 +226,18 @@ class Lemma {
   /// it has that sense there ("he said" for قالَ), or else one of the other
   /// places. A few are chosen by hand (tool/meanings.py). A hint, not a
   /// definition.
-  final String gloss;
+  ///
+  /// For what is shown to the user take [gloss]. This one is for rules that are
+  /// about English, such as the search by an English word.
+  final String glossEn;
+
+  /// The meanings of all words in the language of the app.
+  final ShownTexts<String>? shown;
+
+  /// What the word means, in the language of the app: [glossEn], or the Bangla of
+  /// tool/bn/meanings.tsv. It changes with `QuranRepo.language`, so do not keep
+  /// anything made from it.
+  String get gloss => shown?.list?[id] ?? glossEn;
 
   /// An imperfect form attested in the Quran ("يُؤْمِنُ"), or empty. Where only
   /// a plural occurs (يَعْمَهُونَ) it is given without the plural ending.
@@ -270,7 +316,8 @@ class Word {
   /// Uthmani text, e.g. "يُؤْمِنُونَ". May end with a pause mark.
   final String text;
 
-  /// English word-by-word gloss, e.g. "believe".
+  /// What the word says in its place, e.g. "believe", in the language the app had
+  /// when the word was loaded.
   final String gloss;
 
   /// "yu'minūna"
@@ -304,7 +351,8 @@ class Ayah {
   final int surah;
   final int number;
 
-  /// Saheeh International.
+  /// Saheeh International, or in Bangla that of the Rowwad Translation Center: in
+  /// the language the app had when the ayah was loaded.
   final String translation;
   final List<Word> words;
 

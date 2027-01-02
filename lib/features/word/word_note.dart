@@ -185,7 +185,7 @@ class _WordNoteState extends State<WordNote> with WidgetsBindingObserver {
 
   Widget _buildField(BuildContext context) {
     final c = AppColors.of(context);
-    final style = AppType.note.copyWith(fontFamilyFallback: const [AppType.arabicFamily]);
+    final style = AppType.note.copyWith(fontFamilyFallback: AppType.typedFallback);
     final keyboardUser = FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): widget.controller.endEditing},

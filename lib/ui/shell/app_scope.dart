@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart' show setAppLanguage;
 
 /// Gives every screen the Quran data, the user's words, and the words of the
 /// Quran in the font he chose.
@@ -41,7 +42,7 @@ class AppScope extends InheritedWidget {
 }
 
 /// Hands [repo] and [store] down as an [AppScope], and keeps its script in line
-/// with the setting "Arabic font".
+/// with the setting "Arabic font" and the app's text with "Language".
 ///
 /// At the start the script must be in memory (`QuranRepo.load(arabicFont: …)`);
 /// if it could not be read, the app stays in Amiri. When the setting changes,
@@ -84,13 +85,15 @@ class _AppDataState extends State<AppData> {
   }
 
   void _follow() {
+    setAppLanguage(widget.store.settings.value.language);
     _font = widget.store.settings.value.arabicFont;
     _script = widget.repo.scriptIfLoaded(_font) ?? widget.repo.uthmani;
     widget.store.settings.addListener(_onSettings);
   }
 
   void _onSettings() {
-    final font = widget.store.settings.value.arabicFont;
+    final Settings(arabicFont: font, :language) = widget.store.settings.value;
+    setAppLanguage(language);
     if (font == _font) return;
     _font = font;
     final ready = widget.repo.scriptIfLoaded(font);

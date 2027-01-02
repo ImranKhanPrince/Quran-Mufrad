@@ -8,7 +8,7 @@ import 'package:mufradat/core/core.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('build-8: everything is there, nothing is said, and a review is counted', () async {
+  test('build-8: everything is there, nothing new is said, and a review is counted', () async {
     String file(String name) => File('test/support/saves/$name.json').readAsStringSync();
     final repo = await QuranRepo.load();
     final disk = MemoryStorage(file('build-8'))
@@ -25,11 +25,15 @@ void main() {
       expect(now.containsKey('reviewLog'), isFalse);
       expect(now['settings'], {
         ...jsonDecode(file('build-8-settings'))['settings'] as Map,
-        'language': 'bn', 'pieceMeanings': false,
+        'language': 'en', // the default of the tests
+        'pieceMeanings': false,
       });
     }
 
     same(store.exportJson());
+    // What the file already told its user still stands, and nothing is added.
+    final told = jsonDecode(file('build-8-settings')) as Map<String, dynamic>;
+    expect(store.notice.value!.toJson(), told['notice']);
     store.updateSettings((s) => s.copyWith(lastAyah: 41));
     await store.flush();
     expect(disk.data, file('build-8'), reason: 'nothing of the words is written again');

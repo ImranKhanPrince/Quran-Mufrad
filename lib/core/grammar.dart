@@ -6,20 +6,64 @@ library;
 import 'models.dart';
 import 'quran_repo.dart';
 
-/// One labelled fact, e.g. label "Status", value "Genitive", arabic "مَجْرُور".
-class GrammarFact {
-  const GrammarFact(this.label, this.value, [this.arabic = '']);
+/// Which fact a [GrammarFact] is, whatever its label says.
+enum GrammarKey { status, number, gender, type, tense, person, voice, mood, kind }
 
+/// One labelled fact, e.g. label "Status", value "Genitive · jarr", arabic
+/// "مَجْرُور".
+///
+/// The value is kept in its parts, [main], [further] and [bracket], and put
+/// together in [value] only, so that nothing has to take a shown text apart.
+class GrammarFact {
+  const GrammarFact(
+    this.key,
+    this.label,
+    this.main, {
+    this.further = const [],
+    this.bracket = '',
+    this.bracketIsArticle = false,
+    this.arabic = '',
+  }) : isUnknown = false;
+
+  /// A fact the corpus says nothing about.
+  const GrammarFact.unknown(this.key, this.label)
+      : main = '',
+        further = const [],
+        bracket = '',
+        bracketIsArticle = false,
+        arabic = '',
+        isUnknown = true;
+
+  final GrammarKey key;
   final String label;
 
-  /// English value, or "—" when the corpus does not say.
-  final String value;
+  /// "Genitive"; empty when [isUnknown].
+  final String main;
+
+  /// What follows [main], e.g. the Arabic term in Latin letters.
+  final List<String> further;
+
+  /// What follows in brackets, without them; or empty.
+  final String bracket;
+
+  /// Whether [bracket] is the article itself, ال.
+  final bool bracketIsArticle;
+
+  /// The corpus does not say.
+  final bool isUnknown;
 
   /// The Arabic grammar term, or empty.
   final String arabic;
 
-  bool get isKnown => value != '—';
+  /// The whole value: "Genitive · jarr", "Definite (ال)", or "—" when the
+  /// corpus does not say.
+  String get value => isUnknown ? '—' : _bracketed([main, ...further].join(' · '), bracket);
+
+  bool get isKnown => !isUnknown;
 }
+
+String _bracketed(String name, String bracket) =>
+    bracket.isEmpty ? name : '$name ($bracket)';
 
 /// Person, gender and number decoded from a tag such as `3MP`, `MS`, `F`.
 class Pgn {
@@ -73,6 +117,10 @@ class Pgn {
       ].join(' ');
 }
 
+/// The one particle whose name has a remark in brackets.
+const _accusativeParticle = 'accusative particle';
+const _innaAndSisters = 'inna and its sisters';
+
 const _particleLabels = <String, String>{
   'P': 'preposition',
   'CONJ': 'conjunction',
@@ -111,7 +159,7 @@ const _particleLabels = <String, String>{
   'EQ': 'equalization particle',
   'COM': 'comitative wāw',
   'REM': 'resumption particle',
-  'ACC': 'accusative particle (inna and its sisters)',
+  'ACC': '$_accusativeParticle ($_innaAndSisters)',
 };
 
 /// The other piece with the tag EMPH: the نّ at the end of a verb, also written
@@ -163,13 +211,21 @@ String kindLabel(TagSet tags) {
       }
       return tags.has('ADJ') ? 'adjective' : 'noun';
     default:
-      if (tags.isSuffix && tags.has('EMPH')) return _nunOfEmphasis;
-      for (final t in tags.tags.skip(1)) {
-        final l = _particleLabels[t];
-        if (l != null) return l;
-      }
-      return 'particle';
+      final (:name, :bracket) = _particleName(tags);
+      return _bracketed(name, bracket);
   }
+}
+
+/// The name of the particle [tags] describes, and what stands in brackets
+/// after it.
+({String name, String bracket}) _particleName(TagSet tags) {
+  if (tags.isSuffix && tags.has('EMPH')) return (name: _nunOfEmphasis, bracket: '');
+  for (final t in tags.tags.skip(1)) {
+    if (t == 'ACC') return (name: _accusativeParticle, bracket: _innaAndSisters);
+    final l = _particleLabels[t];
+    if (l != null) return (name: l, bracket: '');
+  }
+  return (name: 'particle', bracket: '');
 }
 
 /// The three-way class the user's notebook uses: "Ism", "Fi'l" or "Harf".
@@ -262,20 +318,24 @@ String stripMarks(String text) => text.replaceAll(_marks, '');
 
 /// A short label for segment [index] of [word], e.g. "conjunction",
 /// "verb · imperfect", "subject pronoun · 3rd masc. pl.".
-String segmentLabel(Word word, int index) {
+String segmentLabel(Word word, int index) => segmentLabelParts(word, index).join(' · ');
+
+/// The parts of [segmentLabel]: what the piece is, and after it what is said
+/// further, e.g. `['verb', 'imperfect']`. Never empty.
+List<String> segmentLabelParts(Word word, int index) {
   final seg = word.segments[index];
   final tags = seg.tags;
 
   if (tags.has('PRON') && tags.isSuffix) {
     final pgn = Pgn.of(tags);
-    final who = pgn == null ? '' : ' · ${pgn.short}';
+    final who = [if (pgn != null) pgn.short];
     // What it attaches to: the nearest earlier piece that is not a suffix.
     var host = index - 1;
     while (host > 0 && word.segments[host].tags.isSuffix) {
       host--;
     }
     final hostTags = host >= 0 ? word.segments[host].tags : null;
-    if (hostTags == null) return 'pronoun$who';
+    if (hostTags == null) return ['pronoun', ...who];
     if (hostTags.pos == 'V') {
       final verbPgn = Pgn.of(hostTags);
       final firstSuffix = index == host + 1;
@@ -290,10 +350,10 @@ String segmentLabel(Word word, int index) {
           samePerson &&
           !thirdSingular &&
           _subjectForms.contains(stripMarks(seg.form));
-      return '${isSubject ? 'subject' : 'object'} pronoun$who';
+      return ['${isSubject ? 'subject' : 'object'} pronoun', ...who];
     }
-    if (hostTags.pos == 'N') return 'possessive pronoun$who';
-    return 'pronoun$who';
+    if (hostTags.pos == 'N') return ['possessive pronoun', ...who];
+    return ['pronoun', ...who];
   }
 
   if (tags.pos == 'V') {
@@ -304,9 +364,9 @@ String segmentLabel(Word word, int index) {
             : tags.has('IMPV')
                 ? 'imperative'
                 : '';
-    return tense.isEmpty ? 'verb' : 'verb · $tense';
+    return ['verb', if (tense.isNotEmpty) tense];
   }
-  return kindLabel(tags);
+  return [kindLabel(tags)];
 }
 
 /// The short English meaning of the particles written joined to a word, by tag
@@ -403,19 +463,23 @@ String segmentMeaning(Word word, int index) {
 
 /// Whether the word is definite, in the user's "type" terms.
 GrammarFact _typeFact(Word word) {
+  GrammarFact type(String main, {String bracket = '', bool article = false, String arabic = ''}) =>
+      GrammarFact(GrammarKey.type, 'Type', main,
+          bracket: bracket, bracketIsArticle: article, arabic: arabic);
+  GrammarFact definite({String bracket = '', bool article = false}) =>
+      type('Definite', bracket: bracket, article: article, arabic: 'مَعْرِفَة');
+
   final tags = word.tags;
   final hasArticle = word.segments.any((s) => s.tags.has('DET') && s.tags.isPrefix);
-  if (hasArticle) return const GrammarFact('Type', 'Definite (ال)', 'مَعْرِفَة');
-  if (tags.has('PN')) return const GrammarFact('Type', 'Definite (proper noun)', 'مَعْرِفَة');
-  if (tags.has('PRON') || tags.has('DEM') || tags.has('REL')) {
-    return const GrammarFact('Type', 'Definite', 'مَعْرِفَة');
-  }
-  if (tags.has('INDEF')) return const GrammarFact('Type', 'Indefinite', 'نَكِرَة');
+  if (hasArticle) return definite(bracket: 'ال', article: true);
+  if (tags.has('PN')) return definite(bracket: 'proper noun');
+  if (tags.has('PRON') || tags.has('DEM') || tags.has('REL')) return definite();
+  if (tags.has('INDEF')) return type('Indefinite', arabic: 'نَكِرَة');
   final after = word.segments.skip(word.mainSegment + 1);
   if (after.any((s) => s.tags.has('PRON') && s.tags.isSuffix)) {
-    return const GrammarFact('Type', 'Definite (muḍāf to a pronoun)', 'مَعْرِفَة');
+    return definite(bracket: 'muḍāf to a pronoun');
   }
-  return const GrammarFact('Type', 'Muḍāf or without tanwīn', '');
+  return type('Muḍāf or without tanwīn');
 }
 
 /// The facts the user records for a word.
@@ -427,51 +491,68 @@ List<GrammarFact> grammarFacts(Word word) {
   final pgn = Pgn.of(tags);
   switch (tags.pos) {
     case 'N':
-      final status = tags.has('NOM')
-          ? const GrammarFact('Status', 'Nominative · rafʿ', 'مَرْفُوع')
-          : tags.has('ACC')
-              ? const GrammarFact('Status', 'Accusative · naṣb', 'مَنْصُوب')
-              : tags.has('GEN')
-                  ? const GrammarFact('Status', 'Genitive · jarr', 'مَجْرُور')
-                  : const GrammarFact('Status', '—');
-      final number = switch (pgn?.number) {
-        'S' => const GrammarFact('Number', 'Singular', 'مُفْرَد'),
-        'D' => const GrammarFact('Number', 'Dual', 'مُثَنَّى'),
-        'P' => const GrammarFact('Number', 'Plural', 'جَمْع'),
-        // The corpus leaves the number off plain singulars.
-        _ => pgn != null && pgn.gender.isNotEmpty
-            ? const GrammarFact('Number', 'Singular', 'مُفْرَد')
-            : const GrammarFact('Number', '—'),
-      };
-      final gender = switch (pgn?.gender) {
-        'M' => const GrammarFact('Gender', 'Masculine', 'مُذَكَّر'),
-        'F' => const GrammarFact('Gender', 'Feminine', 'مُؤَنَّث'),
-        _ => const GrammarFact('Gender', '—'),
-      };
-      return [status, number, gender, _typeFact(word)];
+      GrammarFact status(String main, String term, String arabic) =>
+          GrammarFact(GrammarKey.status, 'Status', main, further: [term], arabic: arabic);
+      GrammarFact number(String main, String arabic) =>
+          GrammarFact(GrammarKey.number, 'Number', main, arabic: arabic);
+      GrammarFact gender(String main, String arabic) =>
+          GrammarFact(GrammarKey.gender, 'Gender', main, arabic: arabic);
+      return [
+        tags.has('NOM')
+            ? status('Nominative', 'rafʿ', 'مَرْفُوع')
+            : tags.has('ACC')
+                ? status('Accusative', 'naṣb', 'مَنْصُوب')
+                : tags.has('GEN')
+                    ? status('Genitive', 'jarr', 'مَجْرُور')
+                    : const GrammarFact.unknown(GrammarKey.status, 'Status'),
+        switch (pgn?.number) {
+          'S' => number('Singular', 'مُفْرَد'),
+          'D' => number('Dual', 'مُثَنَّى'),
+          'P' => number('Plural', 'جَمْع'),
+          // The corpus leaves the number off plain singulars.
+          _ => pgn != null && pgn.gender.isNotEmpty
+              ? number('Singular', 'مُفْرَد')
+              : const GrammarFact.unknown(GrammarKey.number, 'Number'),
+        },
+        switch (pgn?.gender) {
+          'M' => gender('Masculine', 'مُذَكَّر'),
+          'F' => gender('Feminine', 'مُؤَنَّث'),
+          _ => const GrammarFact.unknown(GrammarKey.gender, 'Gender'),
+        },
+        _typeFact(word),
+      ];
     case 'V':
-      final tense = tags.has('PERF')
-          ? const GrammarFact('Tense', 'Past · māḍī', 'مَاضٍ')
-          : tags.has('IMPF')
-              ? const GrammarFact('Tense', 'Present-future · muḍāriʿ', 'مُضَارِع')
-              : tags.has('IMPV')
-                  ? const GrammarFact('Tense', 'Command · amr', 'أَمْر')
-                  : const GrammarFact('Tense', '—');
-      final person = GrammarFact('Person', pgn == null ? '—' : _capitalise(pgn.long));
-      final voice = tags.has('PASS')
-          ? const GrammarFact('Voice', 'Passive', 'مَجْهُول')
-          : const GrammarFact('Voice', 'Active', 'مَعْلُوم');
-      final mood = switch (tags.value('MOOD')) {
-        'IND' => const GrammarFact('Mood', 'Indicative · marfūʿ', 'مَرْفُوع'),
-        'SUBJ' => const GrammarFact('Mood', 'Subjunctive · manṣūb', 'مَنْصُوب'),
-        'JUS' => const GrammarFact('Mood', 'Jussive · majzūm', 'مَجْزُوم'),
-        // The nun takes the place of the ending that shows a mood.
-        'EMPH' => const GrammarFact('Mood', 'With the $_nunOfEmphasis', 'نُون التَّوْكِيد'),
-        _ => const GrammarFact('Mood', '—'),
-      };
-      return [tense, person, voice, mood];
+      GrammarFact tense(String main, String term, String arabic) =>
+          GrammarFact(GrammarKey.tense, 'Tense', main, further: [term], arabic: arabic);
+      GrammarFact voice(String main, String arabic) =>
+          GrammarFact(GrammarKey.voice, 'Voice', main, arabic: arabic);
+      GrammarFact mood(String main, String arabic, [String? term]) => GrammarFact(
+          GrammarKey.mood, 'Mood', main,
+          further: [?term], arabic: arabic);
+      return [
+        tags.has('PERF')
+            ? tense('Past', 'māḍī', 'مَاضٍ')
+            : tags.has('IMPF')
+                ? tense('Present-future', 'muḍāriʿ', 'مُضَارِع')
+                : tags.has('IMPV')
+                    ? tense('Command', 'amr', 'أَمْر')
+                    : const GrammarFact.unknown(GrammarKey.tense, 'Tense'),
+        pgn == null
+            ? const GrammarFact.unknown(GrammarKey.person, 'Person')
+            : GrammarFact(GrammarKey.person, 'Person', _capitalise(pgn.long)),
+        tags.has('PASS') ? voice('Passive', 'مَجْهُول') : voice('Active', 'مَعْلُوم'),
+        switch (tags.value('MOOD')) {
+          'IND' => mood('Indicative', 'مَرْفُوع', 'marfūʿ'),
+          'SUBJ' => mood('Subjunctive', 'مَنْصُوب', 'manṣūb'),
+          'JUS' => mood('Jussive', 'مَجْزُوم', 'majzūm'),
+          // The nun takes the place of the ending that shows a mood.
+          'EMPH' => mood('With the $_nunOfEmphasis', 'نُون التَّوْكِيد'),
+          _ => const GrammarFact.unknown(GrammarKey.mood, 'Mood'),
+        },
+      ];
     default:
-      return [GrammarFact('Kind', _capitalise(kindLabel(tags)))];
+      final (:name, :bracket) = _particleName(tags);
+      return [GrammarFact(GrammarKey.kind, 'Kind', _capitalise(name), bracket: bracket)];
   }
 }
 
@@ -692,11 +773,17 @@ List<FamilyInfo> get allFamilies => _families;
 FamilyInfo? familyInfo(int form) =>
     form >= 1 && form <= _families.length ? _families[form - 1] : _outsideFamilies[form];
 
+/// Which form of a verb a cell of its short conjugation holds.
+enum SarfForm { perfect, imperfect, verbalNoun, activeParticiple, passiveParticiple, command }
+
 /// One cell of the short conjugation (ṣarf ṣaghīr) row.
 class SarfCell {
-  const SarfCell(this.label, this.arabicLabel, this.text, [this.note = '']);
+  const SarfCell(this.kind, this.label, this.arabicLabel, this.text, [this.note = '']);
 
-  /// "Perfect", "Imperfect", "Verbal noun", …
+  final SarfForm kind;
+
+  /// "Perfect", "Imperfect", "Verbal noun", …; to show, not to tell the cells
+  /// apart by: that is [kind].
   final String label;
 
   /// "مَاضٍ", "مُضَارِع", …
@@ -754,12 +841,14 @@ List<SarfCell> sarfOf(QuranRepo repo, Lemma lemma) {
 
   String? orNull(String? s) => s == null || s.isEmpty ? null : s;
   return [
-    SarfCell('Perfect', 'مَاضٍ', verb != null && verb.isCitation && verb.hasPerfect ? verb.text : null),
-    SarfCell('Imperfect', 'مُضَارِع', orNull(verb?.imperfect), imperfectNote),
-    SarfCell('Verbal noun', 'مَصْدَر', orNull(verbalNoun?.text)),
-    SarfCell('Active participle', 'اِسْم فَاعِل', orNull(active?.text)),
-    SarfCell('Passive participle', 'اِسْم مَفْعُول', orNull(passive?.text)),
-    SarfCell('Command', 'أَمْر', orNull(verb?.imperative)),
+    SarfCell(SarfForm.perfect, 'Perfect', 'مَاضٍ',
+        verb != null && verb.isCitation && verb.hasPerfect ? verb.text : null),
+    SarfCell(SarfForm.imperfect, 'Imperfect', 'مُضَارِع', orNull(verb?.imperfect), imperfectNote),
+    SarfCell(SarfForm.verbalNoun, 'Verbal noun', 'مَصْدَر', orNull(verbalNoun?.text)),
+    SarfCell(SarfForm.activeParticiple, 'Active participle', 'اِسْم فَاعِل', orNull(active?.text)),
+    SarfCell(
+        SarfForm.passiveParticiple, 'Passive participle', 'اِسْم مَفْعُول', orNull(passive?.text)),
+    SarfCell(SarfForm.command, 'Command', 'أَمْر', orNull(verb?.imperative)),
   ];
 }
 

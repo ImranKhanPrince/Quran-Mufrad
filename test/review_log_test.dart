@@ -120,6 +120,39 @@ void main() {
       });
     });
 
+    test('a number that is no time, and a count that is none, are left out', () {
+      const at = 1798470360; // seconds
+      final log = ReviewLog.read({
+        'days': {
+          '2027-01-02': {
+            'ok': [2, 1, 1],
+            'huge': [2000000, 0, 0],
+          },
+        },
+        'answers': {
+          // The largest whole number of a browser, a time in milliseconds, a
+          // sound answer, and two that are not above nothing.
+          'w': [9007199254740991, at * 1000 * 8 + 7, at * 8 + 5, -3, 0],
+        },
+      }, (key) => key);
+      expect(log.answers('w').single, (
+        at: DateTime.fromMillisecondsSinceEpoch(at * 1000),
+        root: true,
+        family: false,
+        meaning: true,
+      ));
+      expect(log.toJson((_) => true), {
+        'days': {
+          '2027-01-02': {
+            'ok': [2, 1, 1],
+          },
+        },
+        'answers': {
+          'w': [at * 8 + 5],
+        },
+      });
+    });
+
     test('a study day begins at four', () {
       expect(studyDayOf(DateTime(2027, 1, 2, 3, 59)), DateTime(2027, 1, 1));
       expect(studyDayOf(DateTime(2027, 1, 2, 4)), DateTime(2027, 1, 2));
@@ -196,6 +229,29 @@ void main() {
       expect(other.lastAnswers(b), again.lastAnswers(b));
     });
 
+    test('answers to a word that is gone are no reason to write the words at a start', () async {
+      final phone = MemoryStorage();
+      final s = await open(phone);
+      grade(s, a);
+      await s.flush();
+      final backup = phone.backup!; // with the word and the answer to it
+      now = now.add(const Duration(minutes: 5));
+      s.remove(a);
+      await s.flush();
+      // The app was closed before the backup followed.
+      phone.backup = backup;
+      final words = phone.data;
+      now = now.add(const Duration(minutes: 5));
+      final next = await open(phone);
+      var told = 0;
+      next.changes.addListener(() => told++);
+      await next.flush();
+      expect(phone.data, words, reason: 'nothing is new, so the words are not written again');
+      expect(told, 0);
+      expect(count(next), 1, reason: 'the review of that day is still counted');
+      expect(next.entries, isEmpty);
+    });
+
     test('a backup that is not followed gives its reviews before it is written over', () async {
       final phone = MemoryStorage();
       final s = await open(phone);
@@ -234,11 +290,12 @@ void main() {
 
     test('settings an older build does not know stay as they are here', () async {
       final s = await open(MemoryStorage());
-      expect((s.settings.value.language, s.settings.value.pieceMeanings), (AppLanguage.bn, false));
-      s.updateSettings((x) => x.copyWith(language: AppLanguage.en, pieceMeanings: true));
+      // English is the default of the tests (test/flutter_test_config.dart).
+      expect((s.settings.value.language, s.settings.value.pieceMeanings), (AppLanguage.en, false));
+      s.updateSettings((x) => x.copyWith(language: AppLanguage.bn, pieceMeanings: true));
       s.importJson('{"app":"mufradat","words":{},"settings":{"theme":"dark"}}', merge: false);
       final now = s.settings.value;
-      expect((now.language, now.pieceMeanings, now.theme), (AppLanguage.en, true, AppTheme.dark));
+      expect((now.language, now.pieceMeanings, now.theme), (AppLanguage.bn, true, AppTheme.dark));
     });
   });
 }

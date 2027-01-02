@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/core.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/shell/shell.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/widgets/widgets.dart';
 import 'appearance_section.dart';
 import 'backup_section.dart';
+import 'language_section.dart';
 import 'licences_page.dart';
 import 'reading_section.dart';
 import 'settings_parts.dart';
@@ -17,7 +19,7 @@ typedef BackupPicker = Future<PickedBackup?> Function();
 /// Hands a copy of the data to the user, like [exportBackup].
 typedef BackupExporter = Future<bool> Function(UserStore store, {Rect? shareOrigin});
 
-/// Settings: backup, reading, appearance (design spec 9.2).
+/// Settings: language, backup, reading, appearance (design spec 9.2).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -86,9 +88,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Semantics(
                       header: true,
-                      child: Text('Settings', style: AppType.title.on(AppColors.of(context).t1)),
+                      child: Text(
+                        l10n.common.settings,
+                        style: AppType.title.on(AppColors.of(context).t1),
+                      ),
                     ),
                     const SizedBox(height: AppSpace.s12),
+                    const LanguageSection(),
                     BackupSection(pick: widget.pick, export: widget.export, clock: widget.clock),
                     const ReadingSection(),
                     const AppearanceSection(),
@@ -115,7 +121,7 @@ class _AboutSection extends StatelessWidget {
     return SettingsSection(
       children: [
         SettingsRow(
-          title: 'The marks',
+          title: l10n.settings.marks,
           onTap: AppNav.of(context).showMarksKey,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -127,7 +133,7 @@ class _AboutSection extends StatelessWidget {
           ),
         ),
         SettingsRow(
-          title: 'Text, fonts and licences',
+          title: l10n.settings.licences,
           onTap: () => Navigator.of(context).push(instantRoute<void>((_) => const LicencesPage())),
           trailing: chevron,
         ),
