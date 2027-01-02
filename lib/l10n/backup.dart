@@ -25,8 +25,6 @@ abstract interface class BackupText {
   String get exportCopy;
   String get import;
 
-  /// [import] where the long one has no room. The prose quotes [import].
-  String get importShort;
   String get exportFailed;
 
   // ------------------------------------------------------- how the backup is
@@ -149,8 +147,6 @@ final class BackupEn implements BackupText {
   String get exportCopy => 'Export a copy';
   @override
   String get import => 'Import';
-  @override
-  String get importShort => 'Import';
   @override
   String get exportFailed => 'The copy could not be exported.';
 
@@ -343,8 +339,6 @@ final class BackupBn implements BackupText {
   String get exportCopy => 'কপি এক্সপোর্ট করুন';
   @override
   String get import => 'ইমপোর্ট করুন';
-  @override
-  String get importShort => 'ইমপোর্ট';
   @override
   String get exportFailed => 'কপিটি এক্সপোর্ট করা যায়নি।';
 
