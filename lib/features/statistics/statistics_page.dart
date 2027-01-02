@@ -335,7 +335,9 @@ class _LastWeeksBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final s = l10n.statistics;
-    if (!weeks.counting) {
+    // Never counted, or nothing in the last four weeks: a learner back after a
+    // break sees when the days start again, not a chart of nothing.
+    if (!weeks.counting || weeks.total == 0) {
       return _Block(
         label: s.lastWeeks,
         children: [Text(s.countsFromNext, style: AppType.sys.on(c.t2))],

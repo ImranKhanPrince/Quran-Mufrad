@@ -480,6 +480,45 @@ void main() {
       expect(find.text('What you know'), findsOneWidget);
     });
 
+    for (final language in AppLanguage.values) {
+      testWidgets('back after a break of 40 days (${language.name}): when the days count again, '
+          'no chart of nothing', (tester) async {
+        final handle = tester.ensureSemantics();
+        final env = await ShotEnv.load(tester, language: language);
+        repo = env.repo;
+        var now = shotNow.subtract(const Duration(days: 40));
+        late UserStore store;
+        await tester.runAsync(() async {
+          store = await UserStore.open(
+            repo: repo,
+            storage: MemoryStorage(),
+            clock: () => now,
+            autosave: false,
+          );
+        });
+        final common = [...repo.lemmas]..sort((a, b) => b.count.compareTo(a.count));
+        store.collect(common.first);
+        store.collect(common[1]);
+        store.grade(common.first, root: true, family: true, meaning: true);
+        now = shotNow;
+        store.updateSettings((s) => s.copyWith(language: language));
+        await pumpPage(tester, repo, store);
+        expect(store.firstReviewDay, isNotNull);
+        final s = L10n.of(language).statistics;
+        expect(find.text(s.lastWeeks), findsOneWidget);
+        expect(find.text(s.countsFromNext), findsOneWidget);
+        expect(find.bySemanticsLabel(s.countsFromNext), findsOneWidget);
+        expect(find.byType(DayBars), findsNothing);
+        expect(find.text(s.revisedOn(0)), findsNothing);
+        expect(find.text(L10n.of(language).common.reviews(0).text), findsNothing);
+        expect(find.bySemanticsLabel(s.lastWeeksSpoken(0, 0)), findsNothing);
+        // The rest of the page is there as after any revision.
+        expect(find.text(L10n.of(language).word.whatYouKnow), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+    }
+
     testWidgets('all words remembered: no word worth another look', (tester) async {
       final handle = tester.ensureSemantics();
       await load(tester);
