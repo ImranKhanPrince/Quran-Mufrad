@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
 import 'package:mufradat/core/storage.dart';
 
-/// Random histories of a few starts each: words are collected, noted, removed
-/// and imported while saves fail, the shared folder is slow, silent or broken,
+/// Random histories of a few starts each: words are collected, revised, noted,
+/// removed and imported while saves fail, the shared folder is slow, silent or broken,
 /// the clock is set back, and the app is killed at any moment. The seeds are
 /// fixed, so a run always does the same. More of them:
 ///
@@ -95,6 +95,9 @@ class _Change {
   bool reached = false;
 }
 
+/// One answer he gave.
+typedef _Review = ({int word, DateTime at, int mask, bool later, bool known});
+
 class _History {
   _History(
     this.repo,
@@ -103,10 +106,14 @@ class _History {
     required this.damage,
     this.twins = false,
     this.quiet = false,
-  }) : random = Random(seed);
+  })  : random = Random(seed),
+        _grades = Random(seed);
 
   final QuranRepo repo;
   final Random random;
+
+  /// For the reviews alone.
+  final Random _grades;
   final bool imports;
   final bool damage;
 
@@ -165,11 +172,24 @@ class _History {
   final List<_Change> changes = [];
   int count = 0;
 
+  /// The reviews of every run, and the row that each run was first seen to count in.
+  final List<List<_Review>> reviews = [];
+  final Map<String, int> runOf = {};
+
+  /// The rows and answers that were in a save, and those in any file.
+  Map<String, List<int>> mustRows = {};
+  Map<String, Set<int>> mustAnswers = {};
+  Map<String, List<int>> anyRows = {};
+
+  /// Words that were away for a while: their answers may be gone.
+  final Set<int> wereAway = {};
+
   /// How many changes had been made when a document was written.
   final Map<String, int> made = {};
 
   String _change(int word, Set<String> gone, {bool removal = false}) {
     final token = 't${count}t';
+    if (removal) wereAway.add(word);
     changes.add(_Change(count++, word, gone, token: removal ? null : token));
     return token;
   }
@@ -363,6 +383,7 @@ class _History {
     final app = _Process(this,
         folder: last ? _Folder.fine : _Folder.values[random.nextInt(_Folder.values.length)],
         failing: last ? 0 : const [0.0, 0.0, 0.5, 1.0][random.nextInt(4)]);
+    reviews.add([]);
     log.add('START folder ${app.folder.name}, saves fail ${app.failing}');
     UserStore? opened;
     UserStore.open(repo: repo, storage: app, clock: clock).then((store) => opened = store);
@@ -382,6 +403,7 @@ class _History {
       store.flush();
       async.elapse(const Duration(seconds: 20));
       _check(store);
+      _checkReviews(store, clock());
       if (twins) _checkTwins(store, wasRead: wasRead);
     } else {
       for (var n = random.nextInt(7); n > 0; n--) {
@@ -486,8 +508,116 @@ class _History {
         if (!done) wrong.add('an import waits for ever');
       default:
         final token = _change(word, seen);
+        // Revised as well, now and then, with another random source: the rest
+        // of the history is as it would be without.
+        if (_grades.nextBool()) _grade(store, lemma, clock());
         store.setNote(lemma, token);
         log.add('  writes $word $token over $seen');
+    }
+  }
+
+  void _grade(UserStore store, Lemma lemma, DateTime at) {
+    final mask = _grades.nextInt(8);
+    final last = store.entryOf(lemma)?.sched.last ?? 0;
+    store.grade(lemma, root: mask % 2 >= 1, family: mask % 4 >= 2, meaning: mask >= 4);
+    final mark = store.markOf(lemma);
+    reviews.last.add((
+      word: lemma.id,
+      at: at,
+      mask: (mark.root ? 1 : 0) + (mark.family ? 2 : 0) + (mark.meaning ? 4 : 0),
+      later: last > 0 &&
+          studyDayOf(DateTime.fromMillisecondsSinceEpoch(last)).isBefore(studyDayOf(at)),
+      known: mark.allKnown,
+    ));
+    log.add('  revises ${lemma.id}, $mask');
+  }
+
+  static Map<String, List<int>> _rows(Map<String, dynamic> document) => {
+        for (final MapEntry(key: day, value: rows)
+            in ((document['reviewLog']?['days'] ?? const {}) as Map).entries)
+          for (final row in (rows as Map).entries) '$day ${row.key}': (row.value as List).cast<int>(),
+      };
+
+  static Map<String, Set<int>> _answers(Map<String, dynamic> document) => {
+        for (final MapEntry(:key, :value)
+            in ((document['reviewLog']?['answers'] ?? const {}) as Map).entries)
+          key as String: {...(value as List).cast<int>()},
+      };
+
+  /// Every review that was in a file once is counted, and none twice: each run
+  /// has one row a day at most, which says what it did up to some moment.
+  void _checkReviews(UserStore store, DateTime now) {
+    final document = jsonDecode(store.exportJson()) as Map<String, dynamic>;
+    final rows = _rows(document);
+    void missing(Map<String, List<int>> must, String what) {
+      for (final MapEntry(key: name, value: row) in must.entries) {
+        bool has(Map<String, List<int>> rows) {
+          final here = rows[name] ?? const [0, 0, 0];
+          return [for (var i = 0; i < 3; i++) here[i] >= row[i]].every((there) => there);
+        }
+
+        // A file that is set aside keeps its reviews like its words.
+        if (!has(rows) &&
+            !disk.kept.values.any((text) =>
+                text.endsWith('}') && has(_rows(jsonDecode(text) as Map<String, dynamic>)))) {
+          wrong.add(what);
+          log.add('MISSING $name $row');
+        }
+      }
+    }
+
+    missing(mustRows, 'reviews lost');
+    missing(anyRows, 'reviews lost that were in the backup');
+    final seen = <String>{};
+    for (final MapEntry(key: name, value: row) in rows.entries) {
+      final [day, run] = name.split(' ');
+      final own = [
+        for (final r in reviews[runOf[run]!])
+          if (dayStamp(studyDayOf(r.at)) == day) r,
+      ];
+      var (all, later, known) = (0, 0, 0);
+      final states = {'[0, 0, 0]'};
+      for (final r in own) {
+        all++;
+        if (r.later) later++;
+        if (r.later && r.known) known++;
+        states.add('${[all, later, known]}');
+      }
+      if (!states.contains('$row')) wrong.add('a count that never was');
+      if (!seen.add('$day ${runOf[run]}')) wrong.add('a run with two rows');
+    }
+    final sum = rows.values.fold(0, (sum, row) => sum + row[0]);
+    final shown = store.reviewDays(last: 400).fold(0, (sum, day) => sum + day.reviews);
+    if (sum != shown) wrong.add('the page says $shown, the file $sum');
+
+    for (final e in store.entries) {
+      final here = [
+        for (final a in store.lastAnswers(e.lemma))
+          a.at.millisecondsSinceEpoch ~/ 1000 * 8 +
+              (a.root ? 1 : 0) + (a.family ? 2 : 0) + (a.meaning ? 4 : 0),
+      ];
+      final given = {
+        for (final run in reviews)
+          for (final r in run)
+            if (r.word == e.lemma.id) r.at.millisecondsSinceEpoch ~/ 1000 * 8 + r.mask,
+      };
+      if (!given.containsAll(here)) wrong.add('an answer he never gave');
+      if (here.toSet().length != here.length) wrong.add('an answer twice');
+      if (wereAway.contains(e.lemma.id)) continue;
+      // Nor those to a word that was left with a file set aside, and collected anew.
+      bool aside(int answer) => disk.kept.values.any((text) =>
+          text.endsWith('}') &&
+          (_answers(jsonDecode(text) as Map<String, dynamic>)[e.lemma.key]?.contains(answer) ??
+              false));
+      final all = {
+        ...here,
+        ...?mustAnswers[e.lemma.key]?.where((answer) => !aside(answer)),
+      }.toList()
+        ..sort();
+      if ('${all.sublist(max(0, all.length - 5))}' != '$here') {
+        wrong.add('an answer lost');
+        log.add('ANSWER ${e.lemma.id} $here of $all');
+      }
     }
   }
 
@@ -501,6 +631,17 @@ class _History {
     ];
     if (keys.any(repo.movedKeys.containsKey)) wrong.add('a key that went is written');
     made[document] = count;
+    final rows = _rows(written);
+    for (final MapEntry(key: name, value: row) in rows.entries) {
+      runOf.putIfAbsent(name.split(' ').last, () => reviews.length - 1);
+      void raise(Map<String, List<int>> to) =>
+          to[name] = [for (var i = 0; i < 3; i++) max(row[i], to[name]?[i] ?? 0)];
+      raise(anyRows);
+      if (save) raise(mustRows);
+    }
+    if (save) {
+      _answers(written).forEach((key, value) => (mustAnswers[key] ??= {}).addAll(value));
+    }
     for (final change in changes) {
       if (change.number >= first && change.number < count) change.reached = true;
     }
@@ -530,6 +671,10 @@ class _History {
         previous != null && (backup == null || savedAtOf(previous)! >= savedAtOf(backup)!)
             ? (previous, backup)
             : (backup, previous);
+    final left = newer == null ? <String, dynamic>{} : jsonDecode(newer) as Map<String, dynamic>;
+    mustRows = _rows(left);
+    mustAnswers = _answers(left);
+    anyRows = {...mustRows};
     changes
       ..retainWhere((change) => _tokensIn(newer).contains(change.token))
       // The older one was written later, by another run, and he had taken it away.

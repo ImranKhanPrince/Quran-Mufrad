@@ -28,6 +28,16 @@ The release build is signed with this machine's debug key
 its words, only when it is signed with the same key, so keep a copy of that
 file, or set up a key of your own before the first install that matters.
 
+## Tests
+
+```sh
+flutter analyze --no-pub lib test tool
+flutter test
+```
+
+Every push runs both on GitHub as well (`.github/workflows/tests.yml`), with
+the tests in eight parts at the same time; the results are in the Actions tab.
+
 ## Where the words are kept
 
 - On Android the app keeps its own save in private storage and writes a copy
