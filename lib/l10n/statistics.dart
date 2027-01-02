@@ -158,7 +158,7 @@ final class StatisticsEn implements StatisticsText {
   String get howFirm => 'How firm your words are';
   @override
   String stageNote(WordStage stage) => switch (stage) {
-    WordStage.starting => 'first review still ahead',
+    WordStage.starting => 'new, or started again',
     WordStage.fresh => 'waits up to 3 days',
     WordStage.settling => 'waits 1 or 2 weeks',
     WordStage.firm => 'waits a month or more',
@@ -236,7 +236,7 @@ final class StatisticsBn implements StatisticsText {
   String get howFirm => 'শব্দগুলো কতটা পাকা';
   @override
   String stageNote(WordStage stage) => switch (stage) {
-    WordStage.starting => 'প্রথম রিভিশন এখনো সামনে',
+    WordStage.starting => 'নতুন, বা নতুন করে শুরু',
     WordStage.fresh => '৩ দিনের মধ্যে আবার আসে',
     WordStage.settling => '১ বা ২ সপ্তাহ পরে আবার আসে',
     WordStage.firm => '১ মাস বা আরও পরে আবার আসে',

@@ -444,7 +444,7 @@ void main() {
       expect(find.text(_en.shareAll(_en.percentOf(whole))), findsOneWidget);
       expect(find.text(_en.share), findsNothing);
       expect(
-        find.bySemanticsLabel(RegExp(r'^Starting, first review still ahead, 5 words$')),
+        find.bySemanticsLabel(RegExp(r'^Starting, new, or started again, 5 words$')),
         findsOneWidget,
       );
       handle.dispose();

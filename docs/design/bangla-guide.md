@@ -428,6 +428,7 @@ Accepted as the translators chose them unless marked (new) or (changed).
 | not all known | কিছু অজানা ছিল | never পারেননি |
 | review (one graded card); answers | উত্তর, {n}টি উত্তর; শেষ উত্তরগুলো | (changed) রিভিশন is the whole session or the day |
 | waits N days (stage notes) | {n} দিনের মধ্যে / পরে আবার আসে | (changed) no বিরতি |
+| new, or started again (stage note of শুরু) | নতুন, বা নতুন করে শুরু | also true of a word put back by “Back to learning” |
 | not asked any more | রিভিশনে আর আসে না | |
 | Ready to revise | রিভিশনের জন্য তৈরি | |
 | also “x” (search) | এ ছাড়া “x” | |
