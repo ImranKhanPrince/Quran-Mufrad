@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufradat/core/core.dart';
+import 'package:mufradat/l10n/l10n.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -222,7 +223,8 @@ void main() {
     });
 
     test('how long a word still waits', () {
-      String label(int due, int now) => Sched(due: due).waitLabel(now);
+      String label(int due, int now) =>
+          l10n.revise.waitPhrase(Sched(due: due).waitLabel(now));
       expect(label(at(1, 6, 4), at(1, 5, 21)), 'in 1 day');
       expect(label(at(1, 8, 4), at(1, 5, 21)), 'in 3 days');
       expect(label(at(1, 8, 4), at(1, 7, 6)), 'in 1 day');
@@ -236,7 +238,7 @@ void main() {
         (5, 'in 1 month'), (6, 'in 2 months'), (7, 'in 4 months'), (8, 'in 8 months'),
       ]) {
         final next = review(Sched(box: box - 1), allCorrect: true, nowMs: at(3, 20, 22));
-        expect(next.waitLabel(at(3, 20, 22)), wait);
+        expect(l10n.revise.waitPhrase(next.waitLabel(at(3, 20, 22))), wait);
       }
     });
   });

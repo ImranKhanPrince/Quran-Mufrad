@@ -17,6 +17,13 @@ const Duration missDelay = Duration(minutes: 10);
 /// means tomorrow at whatever hour the user sits down.
 const int dueHour = 4;
 
+/// What [Sched.waitLabel] counts in.
+enum WaitKind { soon, laterToday, days, months }
+
+/// How long a word still waits. [count] is the number of days or months, and 0
+/// for the two kinds without one. The words for it are those of `l10n.revise`.
+typedef Wait = ({WaitKind kind, int count});
+
 /// The scheduling state of one word.
 class Sched {
   const Sched({this.box = 0, this.due = 0, this.reviews = 0, this.lapses = 0, this.last = 0});
@@ -36,22 +43,22 @@ class Sched {
   /// Time of the last review, 0 if never.
   final int last;
 
-  /// How long the word still waits at [nowMs], to follow "Comes back":
-  /// "soon" (within the hour, or due already), "later today", "in 3 days",
-  /// "in 2 months". Counted in calendar days up to [due].
-  String waitLabel(int nowMs) {
-    if (due - nowMs <= const Duration(hours: 1).inMilliseconds) return 'soon';
+  /// How long the word still waits at [nowMs]: soon (within the hour, or due
+  /// already), later today, or a number of days or months. Counted in calendar
+  /// days up to [due].
+  Wait waitLabel(int nowMs) {
+    if (due - nowMs <= const Duration(hours: 1).inMilliseconds) {
+      return (kind: WaitKind.soon, count: 0);
+    }
     final from = DateTime.fromMillisecondsSinceEpoch(nowMs);
     final to = DateTime.fromMillisecondsSinceEpoch(due);
     // In UTC every day has 24 hours, also when summer time begins or ends.
     final days = DateTime.utc(to.year, to.month, to.day)
         .difference(DateTime.utc(from.year, from.month, from.day))
         .inDays;
-    if (days == 0) return 'later today';
-    if (days == 1) return 'in 1 day';
-    if (days < 30) return 'in $days days';
-    final months = (days / 30).round();
-    return months == 1 ? 'in 1 month' : 'in $months months';
+    if (days == 0) return (kind: WaitKind.laterToday, count: 0);
+    if (days < 30) return (kind: WaitKind.days, count: days);
+    return (kind: WaitKind.months, count: (days / 30).round());
   }
 }
 
