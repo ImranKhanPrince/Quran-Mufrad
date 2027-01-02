@@ -376,7 +376,7 @@ final class _Notes {
       return before != null && _isJarr(before) ? _Role.afterHarf : _Role.alone;
     }
     // What it hangs on: the nearest earlier piece that is not a suffix, as in
-    // segmentLabelParts.
+    // joinedPronounRole.
     var host = index - 1;
     while (host > 0 && segments[host].tags.isSuffix) {
       host--;
@@ -384,11 +384,8 @@ final class _Notes {
     if (host < 0) return _Role.alone;
     final hostTags = segments[host].tags;
     if (hostTags.pos == 'V') {
-      // segmentLabelParts alone knows the subject endings; it says so in the
-      // language that is on, as l10n does at the same moment.
-      return segmentLabelParts(word, index).first == l10n.grammar.subjectPronoun
-          ? _Role.subject
-          : _Role.object;
+      // grammar.dart knows the subject endings.
+      return joinedPronounRole(word, index) == PronounRole.subject ? _Role.subject : _Role.object;
     }
     if (hostTags.pos == 'P') return _isJarr(hostTags) ? _Role.afterHarf : _Role.afterInna;
     if (host == word.mainSegment && _placeHosts.contains(word.lemmaId) ||

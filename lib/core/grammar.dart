@@ -54,49 +54,72 @@ enum FactValue {
   final String arabic;
 }
 
-/// One labelled fact, e.g. label "Status", value "Genitive · jarr", arabic
-/// "مَجْرُور".
+/// How the [GrammarFact.remark] of a fact stands beside its [GrammarFact.main].
+enum RemarkKind {
+  /// After it: in English the Arabic term in Latin letters ("Genitive · jarr"),
+  /// in Bangla what the term means. Also where there is no remark.
+  after,
+
+  /// A remark that [GrammarFact.value] writes in brackets: "Definite (proper
+  /// noun)".
+  inBrackets,
+
+  /// The remark is the article itself, ال, which [GrammarFact.value] writes in
+  /// brackets; [GrammarFact.shown] says in words that the word has it. Never in
+  /// Bangla, whose remark is a word for it already.
+  article,
+}
+
+/// One labelled fact, e.g. label "Status", main "Genitive", remark "jarr",
+/// arabic "مَجْرُور".
 ///
-/// The value is kept in its parts, [main], [further] and [bracket], and put
-/// together in [value] only, so that nothing has to take a shown text apart. Which
-/// part says what depends on the language: in Bangla the Arabic term is [main],
-/// what it means is [further], and there is no [bracket].
+/// The value is kept in its parts and put together in one place, [shown], so
+/// that nothing has to take a shown text apart. Which part says what depends on
+/// the language: in Bangla the Arabic term is [main], what it means is
+/// [remark], and nothing stands in brackets.
 class GrammarFact {
   const GrammarFact(
     this.key,
-    this.label,
     this.main, {
-    this.further = const [],
-    this.bracket = '',
-    this.bracketIsArticle = false,
+    this.remark = '',
+    this.remarkKind = RemarkKind.after,
     this.arabic = '',
-  }) : isUnknown = false;
+  }) : pgn = null,
+       isUnknown = false;
+
+  /// The person of a verb, which [pgn] says.
+  const GrammarFact.person(Pgn this.pgn)
+    : key = GrammarKey.person,
+      main = '',
+      remark = '',
+      remarkKind = RemarkKind.after,
+      arabic = '',
+      isUnknown = false;
 
   /// A fact the corpus says nothing about.
-  const GrammarFact.unknown(this.key, this.label)
-      : main = '',
-        further = const [],
-        bracket = '',
-        bracketIsArticle = false,
-        arabic = '',
-        isUnknown = true;
+  const GrammarFact.unknown(this.key)
+    : main = '',
+      remark = '',
+      remarkKind = RemarkKind.after,
+      arabic = '',
+      pgn = null,
+      isUnknown = true;
 
   final GrammarKey key;
-  final String label;
 
-  /// "Genitive"; empty when [isUnknown].
+  /// "Status": the name of [key], in the language that is on.
+  String get label => l10n.grammar.factLabel(key);
+
+  /// "Genitive"; empty when [isUnknown] and for the person, which [pgn] says.
   final String main;
 
-  /// What follows [main]: in English the Arabic term in Latin letters, in
-  /// Bangla the explanation.
-  final List<String> further;
+  /// What is said beside [main], or empty; [remarkKind] says how it stands.
+  final String remark;
 
-  /// What follows in brackets, without them; or empty.
-  final String bracket;
+  final RemarkKind remarkKind;
 
-  /// Whether [bracket] is the article itself, ال. Never in Bangla, where
-  /// [further] has a word for it.
-  final bool bracketIsArticle;
+  /// The person, gender and number, for the fact of [GrammarKey.person] only.
+  final Pgn? pgn;
 
   /// The corpus does not say.
   final bool isUnknown;
@@ -104,15 +127,31 @@ class GrammarFact {
   /// The Arabic grammar term, or empty.
   final String arabic;
 
-  /// The whole value: "Genitive · jarr", "Definite (ال)", or "—" when the
-  /// corpus does not say.
-  String get value => isUnknown ? '—' : _bracketed([main, ...further].join(' · '), bracket);
-
   bool get isKnown => !isUnknown;
+
+  /// What the Grammar section shows: the value, and the remark after it in
+  /// smaller type, or empty. The person in its compact form, "3rd masc.
+  /// plural". Of a known fact only.
+  ({String value, String remark}) get shown => (
+    value: pgn?.compact ?? main,
+    remark: remarkKind == RemarkKind.article ? l10n.word.withArticle : remark,
+  );
+
+  /// The whole value in one line: "Genitive · jarr", "Definite (ال)", "3rd
+  /// person masculine plural", or "—" when the corpus does not say.
+  ///
+  /// A reference for tests, shown nowhere: the screen shows [shown]. Its
+  /// punctuation is English and it is not to be translated.
+  String get value => switch (this) {
+    _ when isUnknown => '—',
+    GrammarFact(pgn: final pgn?) => l10n.common.sentence(pgn.long),
+    _ when remark.isEmpty => main,
+    GrammarFact(remarkKind: RemarkKind.after) => '$main · $remark',
+    _ => _bracketed(main, remark),
+  };
 }
 
-String _bracketed(String name, String bracket) =>
-    bracket.isEmpty ? name : '$name ($bracket)';
+String _bracketed(String name, String bracket) => bracket.isEmpty ? name : '$name ($bracket)';
 
 /// Person, gender and number decoded from a tag such as `3MP`, `MS`, `F`.
 class Pgn {
@@ -150,7 +189,8 @@ class Pgn {
     return null;
   }
 
-  /// "3rd person masculine plural"
+  /// "3rd person masculine plural": the reference of [GrammarFact.value], shown
+  /// nowhere.
   String get long => l10n.grammar.personLong(this);
 
   /// "3rd masc. plural"
@@ -385,7 +425,64 @@ String stripMarks(String text) => text.replaceAll(_marks, '');
 
 /// A short label for segment [index] of [word], e.g. "conjunction",
 /// "verb · imperfect", "subject pronoun · 3rd masc. pl.".
+///
+/// A reference for tests, shown nowhere: the screen shows the parts of
+/// [segmentLabelParts]. Its " · " is English and it is not to be translated.
 String segmentLabel(Word word, int index) => segmentLabelParts(word, index).join(' · ');
+
+/// What a pronoun written joined to a word is to the piece it hangs on.
+enum PronounRole {
+  /// The doer of the verb it hangs on: the وا of قَالُوا.
+  subject,
+
+  /// What the verb it hangs on is done to: the هُ of رَأَيْتُمُوهُ.
+  object,
+
+  /// The owner of the noun it hangs on: the هِمْ of رَبِّهِمْ.
+  possessive,
+
+  /// Neither: it hangs on a particle, or on nothing.
+  plain,
+}
+
+/// The role of piece [index] of [word] where it is a pronoun written joined to
+/// the piece before it (a suffix tagged `PRON`); null for any other piece.
+/// [segmentLabelParts] names a joined pronoun by it.
+PronounRole? joinedPronounRole(Word word, int index) {
+  final seg = word.segments[index];
+  final tags = seg.tags;
+  if (!tags.has('PRON') || !tags.isSuffix) return null;
+  // What it attaches to: the nearest earlier piece that is not a suffix.
+  var host = index - 1;
+  while (host > 0 && word.segments[host].tags.isSuffix) {
+    host--;
+  }
+  if (host < 0) return PronounRole.plain;
+  final hostTags = word.segments[host].tags;
+  switch (hostTags.pos) {
+    case 'V':
+      final pgn = Pgn.of(tags);
+      final verbPgn = Pgn.of(hostTags);
+      final firstSuffix = index == host + 1;
+      final samePerson =
+          verbPgn != null &&
+          pgn != null &&
+          verbPgn.person == pgn.person &&
+          verbPgn.number == pgn.number &&
+          (verbPgn.gender == pgn.gender || pgn.gender.isEmpty || verbPgn.gender.isEmpty);
+      final thirdSingular = verbPgn != null && verbPgn.person == 3 && verbPgn.number == 'S';
+      final isSubject =
+          firstSuffix &&
+          samePerson &&
+          !thirdSingular &&
+          _subjectForms.contains(stripMarks(seg.form));
+      return isSubject ? PronounRole.subject : PronounRole.object;
+    case 'N':
+      return PronounRole.possessive;
+    default:
+      return PronounRole.plain;
+  }
+}
 
 /// The parts of [segmentLabel]: what the piece is, and after it what is said
 /// further, e.g. `['verb', 'imperfect']`. Never empty.
@@ -394,34 +491,17 @@ List<String> segmentLabelParts(Word word, int index) {
   final tags = seg.tags;
   final text = l10n.grammar;
 
-  if (tags.has('PRON') && tags.isSuffix) {
+  if (joinedPronounRole(word, index) case final role?) {
     final pgn = Pgn.of(tags);
-    final who = [if (pgn != null) pgn.short];
-    // What it attaches to: the nearest earlier piece that is not a suffix.
-    var host = index - 1;
-    while (host > 0 && word.segments[host].tags.isSuffix) {
-      host--;
-    }
-    final hostTags = host >= 0 ? word.segments[host].tags : null;
-    if (hostTags == null) return [text.nounKind(NounKind.pronoun), ...who];
-    if (hostTags.pos == 'V') {
-      final verbPgn = Pgn.of(hostTags);
-      final firstSuffix = index == host + 1;
-      final samePerson = verbPgn != null &&
-          pgn != null &&
-          verbPgn.person == pgn.person &&
-          verbPgn.number == pgn.number &&
-          (verbPgn.gender == pgn.gender || pgn.gender.isEmpty || verbPgn.gender.isEmpty);
-      final thirdSingular =
-          verbPgn != null && verbPgn.person == 3 && verbPgn.number == 'S';
-      final isSubject = firstSuffix &&
-          samePerson &&
-          !thirdSingular &&
-          _subjectForms.contains(stripMarks(seg.form));
-      return [isSubject ? text.subjectPronoun : text.objectPronoun, ...who];
-    }
-    if (hostTags.pos == 'N') return [text.possessivePronoun, ...who];
-    return [text.nounKind(NounKind.pronoun), ...who];
+    return [
+      switch (role) {
+        PronounRole.subject => text.subjectPronoun,
+        PronounRole.object => text.objectPronoun,
+        PronounRole.possessive => text.possessivePronoun,
+        PronounRole.plain => text.nounKind(NounKind.pronoun),
+      },
+      if (pgn != null) pgn.short,
+    ];
   }
 
   if (tags.pos == 'V') {
@@ -580,20 +660,23 @@ String segmentMeaning(Word word, int index) {
 /// The fact that says [value].
 GrammarFact _fact(FactValue value) {
   final text = l10n.grammar.fact(value);
+  final (further, bracket) = (text.further, text.bracket);
   return GrammarFact(
     value.key,
-    l10n.grammar.factLabel(value.key),
     text.main,
-    further: [if (text.further.isNotEmpty) text.further],
-    bracket: text.bracket,
-    bracketIsArticle: value == FactValue.withArticle && text.bracket.isNotEmpty,
+    remark: further.isNotEmpty ? further : bracket,
+    remarkKind: further.isNotEmpty || bracket.isEmpty
+        ? RemarkKind.after
+        : value == FactValue.withArticle
+        ? RemarkKind.article
+        : RemarkKind.inBrackets,
     arabic: value.arabic,
   );
 }
 
 /// The fact [key] with [value], or as unknown where that is null.
 GrammarFact _factOr(GrammarKey key, FactValue? value) =>
-    value == null ? GrammarFact.unknown(key, l10n.grammar.factLabel(key)) : _fact(value);
+    value == null ? GrammarFact.unknown(key) : _fact(value);
 
 /// Whether the word is definite, in the user's "type" terms.
 FactValue _typeOf(Word word) {
@@ -642,7 +725,6 @@ List<GrammarFact> grammarFacts(Word word) {
         _fact(_typeOf(word)),
       ];
     case 'V':
-      final person = l10n.grammar.factLabel(GrammarKey.person);
       return [
         _factOr(
           GrammarKey.tense,
@@ -654,9 +736,7 @@ List<GrammarFact> grammarFacts(Word word) {
               ? FactValue.command
               : null,
         ),
-        pgn == null
-            ? GrammarFact.unknown(GrammarKey.person, person)
-            : GrammarFact(GrammarKey.person, person, l10n.common.sentence(pgn.long)),
+        pgn == null ? const GrammarFact.unknown(GrammarKey.person) : GrammarFact.person(pgn),
         _fact(tags.has('PASS') ? FactValue.passive : FactValue.active),
         _factOr(GrammarKey.mood, switch (tags.value('MOOD')) {
           'IND' => FactValue.indicative,
@@ -671,9 +751,9 @@ List<GrammarFact> grammarFacts(Word word) {
       return [
         GrammarFact(
           GrammarKey.kind,
-          l10n.grammar.factLabel(GrammarKey.kind),
           l10n.common.sentence(name),
-          bracket: bracket,
+          remark: bracket,
+          remarkKind: bracket.isEmpty ? RemarkKind.after : RemarkKind.inBrackets,
         ),
       ];
   }
@@ -846,8 +926,9 @@ class SarfCell {
 
   final SarfForm kind;
 
-  /// "Perfect", "Imperfect", "Verbal noun", …; to show, not to tell the cells
-  /// apart by: that is [kind].
+  /// "Perfect", "Imperfect", "Verbal noun", …; not to tell the cells apart by:
+  /// that is [kind]. Shown nowhere at the moment: the panel names a form by
+  /// `l10n.word.form`.
   final String label;
 
   /// "مَاضٍ", "مُضَارِع", …
